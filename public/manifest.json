@@ -1,9 +1,13 @@
 {
-	"short_name": "React App",
-	"name": "Create React App Sample",
-	"icons": [],
-	"start_url": ".",
-	"display": "standalone",
-	"theme_color": "#000000",
-	"background_color": "#ffffff"
+  "short_name": "Pokédex",
+  "name": "Pokédex",
+  "description": "A game companion Pokédex built on PokeAPI",
+  "icons": [
+    { "src": "favicon.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#0a285f",
+  "background_color": "#e9e7db"
 }

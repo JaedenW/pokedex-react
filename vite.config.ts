@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { port: 3000 },
-  // Keep CRA's output folder so the gh-pages deploy script still works
+  // CRA's output folder, kept so existing hosting settings still find it
   build: { outDir: 'build' },
   test: { include: ['src/**/*.test.ts'] },
 });

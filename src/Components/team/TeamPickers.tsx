@@ -9,6 +9,7 @@ import { pokemonSpriteUrl } from '../../api/sprites';
 import { rankMatch, searchNames } from '../../Utils/search';
 import { formatDexNumber, getDisplayName } from '../../Utils/text';
 import { cn } from '../../Utils/cn';
+import { moveValuesIn } from '../../Utils/history';
 import { DamageClassPill } from '../MoveRow';
 import TypeBadge from '../TypeBadge';
 import { CloseIcon } from '../Icons';
@@ -145,14 +146,17 @@ export function PokemonPicker({
 
 function MovePickRow({
   name,
+  game,
   selected,
   onPick,
 }: {
   name: string;
+  game: string;
   selected: boolean;
   onPick: () => void;
 }) {
   const move = useMove(name);
+  const values = moveValuesIn(move, game);
   return (
     <li>
       <button
@@ -164,11 +168,11 @@ function MovePickRow({
         <span className="min-w-0 flex-1 t-body leading-tight font-bold">
           {getDisplayName(name)}
         </span>
-        <TypeBadge name={move.type.name} size="sm" linked={false} />
+        <TypeBadge name={values.type.name} size="sm" linked={false} />
         <DamageClassPill name={move.damage_class.name} />
         <span className="w-20 text-right t-small text-pk-muted">
-          {move.power ? `${move.power} pow` : '—'}
-          {move.accuracy ? ` · ${move.accuracy}` : ''}
+          {values.power ? `${values.power} pow` : '—'}
+          {values.accuracy ? ` · ${values.accuracy}` : ''}
         </span>
       </button>
     </li>
@@ -240,6 +244,7 @@ export function MovePicker({
                 }
               >
                 <MovePickRow
+                  game={game}
                   name={name}
                   selected={selected.includes(name)}
                   onPick={() => onPick(name)}
@@ -271,21 +276,24 @@ export function MovePicker({
 /** A chosen move, coloured by type, with a button to remove it. */
 export function MoveChip({
   name,
+  game,
   onRemove,
 }: {
   name: string;
+  game: string;
   onRemove: () => void;
 }) {
   const move = useMove(name);
+  const values = moveValuesIn(move, game);
   return (
     <div className="flex items-center gap-2 rounded-xl border border-pk-line bg-white py-1.5 pr-1.5 pl-3">
-      <TypeBadge name={move.type.name} size="sm" linked={false} />
+      <TypeBadge name={values.type.name} size="sm" linked={false} />
       <span className="min-w-0 flex-1 truncate t-small font-bold">
         {getDisplayName(name)}
       </span>
       <span className="t-label text-pk-muted">
-        {move.power
-          ? move.power
+        {values.power
+          ? values.power
           : move.damage_class.name === 'status'
             ? ''
             : '—'}

@@ -83,6 +83,7 @@ export default function MemberCard({
           >
             <MoveChip
               name={move}
+              game={game}
               onRemove={() =>
                 onChange({
                   ...member,

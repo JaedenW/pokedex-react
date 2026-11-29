@@ -6,9 +6,10 @@ import {
   relationsInGeneration,
   teamDefence,
   teamNotes,
+  typesInGeneration,
   type TeamMember,
 } from '../../Utils/teamPlan';
-import { statsInGeneration } from '../../Utils/history';
+import { moveValuesIn, statsInGeneration } from '../../Utils/history';
 import { STAT_LABELS, baseStatTotal } from '../../Utils/stats';
 import { TYPES, formatMultiplier } from '../../Utils/typeChart';
 import { getDisplayName } from '../../Utils/text';
@@ -38,9 +39,11 @@ const COVERAGE_TONE: Record<number, string> = {
 
 export default function TeamAnalysis({
   team,
+  game,
   generation,
 }: {
   team: TeamMember[];
+  game: string;
   generation: number;
 }) {
   const members = useSuspenseQueries({
@@ -67,12 +70,15 @@ export default function TeamAnalysis({
     )
   );
 
+  // a move's type as it was in this game (Charm was Normal before X / Y)
+  const existing: readonly string[] = typesInGeneration(generation);
   const damagingTypes = [
     ...new Set(
       moveResults
         .map((r) => r.data)
         .filter((move) => move.damage_class.name !== 'status')
-        .map((move) => move.type.name)
+        .map((move) => moveValuesIn(move, game).type.name)
+        .filter((type) => existing.includes(type))
     ),
   ];
   const usingMoves = damagingTypes.length > 0;

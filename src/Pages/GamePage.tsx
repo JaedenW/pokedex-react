@@ -53,7 +53,7 @@ export default function GamePage() {
       />
 
       <dl className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <StatTile label="Pokémon" value={roster?.size ?? '—'} />
+        <StatTile label="Regional dex" value={roster?.size ?? '—'} />
         <StatTile label="Types" value={typesInGeneration(generation).length} />
         <StatTile label="Pokédexes" value={group.pokedexes.length} />
         <StatTile label="Regions" value={group.regions.length} />

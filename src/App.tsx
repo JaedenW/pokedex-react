@@ -40,7 +40,7 @@ const GuideEntryPage = React.lazy(() => import('./Pages/GuideEntryPage'));
 const NotFoundPage = React.lazy(() => import('./Pages/NotFoundPage'));
 
 function App() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { dex } = useSelection();
   const scrollRef = React.useRef<HTMLElement>(null);
 
@@ -54,7 +54,7 @@ function App() {
         data-scroll-root
         className="fixed inset-x-0 top-(--header-h) bottom-(--tabbar-h) overflow-y-scroll overscroll-contain lg:bottom-0"
       >
-        <ErrorBoundary resetKey={pathname}>
+        <ErrorBoundary resetKey={pathname + search}>
           <React.Suspense
             fallback={
               <>

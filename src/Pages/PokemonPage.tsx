@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Link,
   Navigate,
+  useLocation,
   useNavigate,
   useParams,
   useSearchParams,
@@ -246,18 +247,20 @@ function PokemonView({ species }: { species: PokemonSpecies }) {
 
 export default function PokemonPage() {
   const { name = '' } = useParams();
+  const { search } = useLocation();
   const { data } = useSuspenseQuery({
     queryKey: ['resolve-species', name],
     queryFn: () => resolveSpecies(name),
   });
 
+  // an id or form name moves to the species page, keeping the rest of the link
   if ('redirect' in data) {
-    return (
-      <Navigate to={`/pokemon/${data.redirect}?form=${data.form}`} replace />
-    );
+    const params = new URLSearchParams(search);
+    params.set('form', data.form);
+    return <Navigate to={`/pokemon/${data.redirect}?${params}`} replace />;
   }
   if (data.species.name !== name) {
-    return <Navigate to={pokemonHref(data.species.name)} replace />;
+    return <Navigate to={pokemonHref(data.species.name) + search} replace />;
   }
   return <PokemonView key={data.species.name} species={data.species} />;
 }

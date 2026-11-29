@@ -57,16 +57,16 @@ export default function TeamPage() {
     [groups]
   );
 
-  function update(next: { team?: TeamMember[] }) {
+  // Edits read the team from the live address: React Router hands the updater
+  // the params of the last render, which lags behind quick successive edits
+  function update(change: (current: TeamMember[]) => TeamMember[]) {
     startTransition(() => {
       setParams(
-        (current) => {
-          const updated = new URLSearchParams(current);
-          if (next.team) {
-            const value = serializeTeam(next.team);
-            if (value) updated.set('team', value);
-            else updated.delete('team');
-          }
+        () => {
+          const updated = new URLSearchParams(window.location.search);
+          const value = serializeTeam(change(parseTeam(updated.get('team'))));
+          if (value) updated.set('team', value);
+          else updated.delete('team');
           return updated;
         },
         { replace: true }
@@ -84,13 +84,15 @@ export default function TeamPage() {
     }
   }
 
-  function shift(index: number, direction: -1 | 1) {
-    const next = [...team];
-    [next[index], next[index + direction]] = [
-      next[index + direction],
-      next[index],
-    ];
-    update({ team: next });
+  function shift(name: string, direction: -1 | 1) {
+    update((current) => {
+      const index = current.findIndex((m) => m.name === name);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= current.length) return current;
+      const next = [...current];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
   }
 
   return (
@@ -142,7 +144,7 @@ export default function TeamPage() {
             <button
               type="button"
               disabled={!team.length}
-              onClick={() => update({ team: [] })}
+              onClick={() => update(() => [])}
               className={buttonClass('secondary', 'md')}
             >
               Clear
@@ -189,14 +191,18 @@ export default function TeamPage() {
                     generation={generation}
                     roster={roster}
                     onChange={(changed) =>
-                      update({
-                        team: team.map((m, i) => (i === index ? changed : m)),
-                      })
+                      update((current) =>
+                        current.map((m) =>
+                          m.name === changed.name ? changed : m
+                        )
+                      )
                     }
                     onRemove={() =>
-                      update({ team: team.filter((_, i) => i !== index) })
+                      update((current) =>
+                        current.filter((m) => m.name !== member.name)
+                      )
                     }
-                    onShift={(direction) => shift(index, direction)}
+                    onShift={(direction) => shift(member.name, direction)}
                   />
                 </React.Suspense>
               ))}
@@ -211,7 +217,7 @@ export default function TeamPage() {
 
         {team.length > 0 && (
           <React.Suspense fallback={<Loading />}>
-            <TeamAnalysis team={team} generation={generation} />
+            <TeamAnalysis team={team} game={game} generation={generation} />
           </React.Suspense>
         )}
       </div>
@@ -223,7 +229,11 @@ export default function TeamPage() {
         generation={generation}
         taken={team.map((m) => m.name)}
         onPick={(name) => {
-          update({ team: [...team, { name, moves: [] }] });
+          update((current) =>
+            current.some((m) => m.name === name) || current.length >= MAX_TEAM
+              ? current
+              : [...current, { name, moves: [] }]
+          );
           setPicking(false);
         }}
       />
