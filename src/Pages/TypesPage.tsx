@@ -17,8 +17,8 @@ import { cn } from '../Utils/cn';
 import type { Type } from '../types/pokeapi';
 
 const CELL: Record<number, { text: string; tone: string }> = {
-  2: { text: '2', tone: 'bg-green-500 text-white' },
-  0.5: { text: '½', tone: 'bg-red-400 text-white' },
+  2: { text: '2', tone: 'bg-green-700 text-white' },
+  0.5: { text: '½', tone: 'bg-red-600 text-white' },
   0: { text: '0', tone: 'bg-pk-ink text-white' },
 };
 
@@ -118,11 +118,11 @@ function Chart() {
       </div>
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 t-small text-pk-muted">
         <span>
-          <b className="rounded bg-green-500 px-2 text-white">2</b> super
+          <b className="rounded bg-green-700 px-2 text-white">2</b> super
           effective
         </span>
         <span>
-          <b className="rounded bg-red-400 px-2 text-white">½</b> not very
+          <b className="rounded bg-red-600 px-2 text-white">½</b> not very
           effective
         </span>
         <span>
@@ -197,7 +197,7 @@ export default function TypesPage() {
             to={`/type/${type}`}
             className="flex flex-col items-center gap-2 ds-frame ds-frame-hover p-4 transition motion-safe:hover:-translate-y-0.5"
           >
-            <TypeIcon name={type} className="size-14" />
+            <TypeIcon name={type} className="size-14" decorative />
             <TypeBadge name={type} linked={false} size="sm" />
           </Link>
         ))}

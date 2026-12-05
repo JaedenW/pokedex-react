@@ -58,12 +58,15 @@ export default function Navbar() {
       <button
         type="button"
         onClick={openSearch}
-        aria-label="Search"
+        aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
         className="hidden h-11 w-44 items-center gap-2.5 rounded-full bg-pk-navy-deep/60 px-4 text-left t-small text-white/75 shadow-[inset_0_2px_3px_rgb(0_0_0/0.35)] ring-1 ring-white/30 transition hover:bg-white/20 xl:flex xl:w-72"
       >
         <SearchIcon className="size-5 shrink-0" />
         <span className="flex-1 truncate">Search…</span>
-        <kbd className="hidden rounded-md border border-white/30 px-1.5 py-0.5 t-label text-white/70 xl:inline">
+        <kbd
+          aria-hidden="true"
+          className="hidden rounded-md border border-white/30 px-1.5 py-0.5 t-label text-white/70 xl:inline"
+        >
           {isMac ? '⌘K' : 'Ctrl K'}
         </kbd>
       </button>

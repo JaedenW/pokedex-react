@@ -12,6 +12,7 @@ import NotFoundPage from './NotFoundPage';
 import { guideResource } from '../Utils/guide';
 import { STAT_LABELS } from '../Utils/stats';
 import {
+  englishEffect,
   englishName,
   firstEnglish,
   getDisplayName,
@@ -436,7 +437,7 @@ export default function GuideEntryPage() {
 
   const about =
     firstEnglish(entry.descriptions)?.description ??
-    firstEnglish(entry.effect_entries)?.effect;
+    englishEffect(entry.effect_entries)?.effect;
 
   return (
     <Page>

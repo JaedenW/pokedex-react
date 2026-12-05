@@ -35,6 +35,8 @@ const SIDES: { title: string; rows: { label: string; key: string }[] }[] = [
   },
 ];
 
+const FIRST_FORM_ID = 10000;
+
 export default function TypePage() {
   const { name = '' } = useParams();
   const type = useTypeData(name);
@@ -61,6 +63,12 @@ export default function TypePage() {
       }));
   }, [type, dex]);
 
+  // alternate forms (megas, regional forms) have ids past the species range
+  const speciesCount = type.pokemon.filter(
+    (p) => idFromUrl(p.pokemon.url) < FIRST_FORM_ID
+  ).length;
+  const formCount = type.pokemon.length - speciesCount;
+
   const colour = typeColours[name] ?? '#68A090';
 
   return (
@@ -80,7 +88,7 @@ export default function TypePage() {
           </>
         }
         title={getDisplayName(name)}
-        subtitle={`${type.pokemon.length} Pokémon and ${type.moves.length} moves`}
+        subtitle={`${speciesCount} Pokémon${formCount ? `, ${formCount} more forms` : ''} and ${type.moves.length} moves`}
         badges={
           <Link
             to={`/moves?type=${name}`}

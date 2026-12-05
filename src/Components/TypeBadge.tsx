@@ -1,5 +1,9 @@
 import { Link } from 'react-router';
-import { typeColours } from '../Utils/typeColours';
+import {
+  DEFAULT_TYPE_COLOUR,
+  typeColours,
+  typeTextColour,
+} from '../Utils/typeColours';
 import { getDisplayName } from '../Utils/text';
 import { cn } from '../Utils/cn';
 import { typeIconUrl } from '../api/sprites';
@@ -27,14 +31,17 @@ export default function TypeBadge({
   className,
 }: TypeBadgeProps) {
   const classes = cn(
-    'inline-flex items-center gap-1.5 rounded-lg font-bold text-white ring-1 ring-black/10 ring-inset',
+    'inline-flex items-center gap-1.5 rounded-lg font-bold ring-1 ring-black/10 ring-inset',
     SIZES[size],
     linked &&
       // small badges keep their look but get a thumb-sized tap area
       'relative transition after:absolute after:inset-x-0 after:-inset-y-2 hover:brightness-110',
     className
   );
-  const style = { backgroundColor: typeColours[name] ?? '#68A090' };
+  const style = {
+    backgroundColor: typeColours[name] ?? DEFAULT_TYPE_COLOUR,
+    color: typeTextColour(name),
+  };
   const content = (
     <>
       {icon && typeIconUrl(name) && (
@@ -67,13 +74,16 @@ export default function TypeBadge({
 export function TypeIcon({
   name,
   className,
+  decorative = false,
 }: {
   name: string;
   className?: string;
+  /** Silent for screen readers, when the type is named right beside it */
+  decorative?: boolean;
 }) {
+  const label = decorative ? undefined : getDisplayName(name);
   return (
     <span
-      title={getDisplayName(name)}
       className={cn(
         'inline-flex items-center justify-center rounded-full',
         className
@@ -82,7 +92,8 @@ export function TypeIcon({
     >
       <img
         src={typeIconUrl(name)}
-        alt={getDisplayName(name)}
+        alt={label ?? ''}
+        title={label}
         className="size-full"
         loading="lazy"
       />

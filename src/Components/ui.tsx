@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import Spinner from './Spinner';
 import { CloseIcon, SearchIcon } from './Icons';
 import { cn } from '../Utils/cn';
+import { textOn } from '../Utils/typeColours';
 
 /* ---------- layout ---------- */
 
@@ -130,6 +131,8 @@ export function Chip({
   colour?: string;
   className?: string;
 }) {
+  // a coloured chip takes whichever text colour reads on it
+  const text = active && colour ? textOn(colour) : null;
   return (
     <button
       type="button"
@@ -138,6 +141,7 @@ export function Chip({
       style={
         active && colour
           ? {
+              color: text ?? undefined,
               backgroundColor: colour,
               backgroundImage:
                 'linear-gradient(to bottom, rgb(255 255 255 / 0.35) 50%, transparent 50%)',
@@ -147,7 +151,12 @@ export function Chip({
       className={cn(
         'inline-flex h-10 shrink-0 items-center rounded-full px-4 t-small font-bold whitespace-nowrap ds-key transition',
         active
-          ? 'ds-gloss text-white ds-text-dark'
+          ? cn(
+              'ds-gloss',
+              text === null || text === '#ffffff'
+                ? 'text-white ds-text-dark'
+                : ''
+            )
           : 'ds-gloss-silver text-pk-ink hover:brightness-105',
         className
       )}

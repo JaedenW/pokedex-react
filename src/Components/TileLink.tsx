@@ -32,7 +32,9 @@ export default function TileLink({
       )}
     >
       <span className="flex items-start justify-between gap-2">
-        <span className="t-h3 ds-text">{title}</span>
+        <span className="min-w-0 t-h3 break-words hyphens-auto ds-text">
+          {title}
+        </span>
         {badge}
       </span>
       {children && (

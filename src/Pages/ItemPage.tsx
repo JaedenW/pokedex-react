@@ -12,21 +12,25 @@ import { useSelection } from '../Utils/selection';
 import { cn } from '../Utils/cn';
 import {
   compareVersionGroups,
-  firstEnglish,
+  englishEffect,
   getDisplayName,
   versionGroupLabel,
 } from '../Utils/text';
 import type { Item, ItemCategory, Machine } from '../types/pokeapi';
 
+// PokeAPI gives 0 for an item that can't be bought or sold
+const hasPrice = (value: number | null): value is number =>
+  value !== null && value > 0;
+
 const priceText = (value: number | null, currency: string) =>
-  value === null
+  !hasPrice(value)
     ? '—'
     : `${value.toLocaleString()}${currency === 'poke-dollar' ? '' : ` ${getDisplayName(currency)}`}`;
 
 /** Buying and selling prices, with the selected game listed first. */
 function Prices({ item, game }: { item: Item; game: string | null }) {
   const rows = [...item.prices]
-    .filter((p) => p.purchase_price !== null || p.sell_price !== null)
+    .filter((p) => hasPrice(p.purchase_price) || hasPrice(p.sell_price))
     .sort(
       (a, b) =>
         Number(b.version_group.name === game) -
@@ -117,7 +121,7 @@ export default function ItemPage() {
   const item = useItem(name);
   useDocumentTitle(getDisplayName(name));
 
-  const effect = firstEnglish(item.effect_entries);
+  const effect = englishEffect(item.effect_entries);
   const { game } = useSelection();
   const category = useApi<ItemCategory>(`item-category/${item.category.name}`);
 

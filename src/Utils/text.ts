@@ -1,10 +1,18 @@
 import type { FlavorTextEntry, NamedAPIResource } from '../types/pokeapi';
 
 export function getDisplayName(name: string, delim = '-') {
-  return name
-    .split(delim)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+  return (
+    name
+      // Z-Crystals come twice: "pikanium-z--held" and "pikanium-z--bag"
+      .replace(/--(held|bag)$/, ' ($1)')
+      .split(delim)
+      .map((word) =>
+        word === 'pokemon'
+          ? 'Pokémon'
+          : word.charAt(0).toUpperCase() + word.slice(1)
+      )
+      .join(' ')
+  );
 }
 
 export function getPokedexLabel(pokedexName: string, regionName?: string) {
@@ -46,6 +54,29 @@ export const cleanFlavorText = (text: string) =>
     .replace(/[\n\f­]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+
+/** Effect text, with PokeAPI's stray spaces before punctuation removed. */
+export const cleanEffectText = (text: string) =>
+  cleanFlavorText(text).replace(/\s+([:;,!?])/g, '$1');
+
+/** The English effect entry, its text tidied. */
+export function englishEffect<
+  T extends {
+    effect: string;
+    short_effect?: string;
+    language: NamedAPIResource;
+  },
+>(entries: T[] = []): T | undefined {
+  const entry = entries.find((e) => e.language.name === 'en');
+  if (!entry) return undefined;
+  return {
+    ...entry,
+    effect: cleanEffectText(entry.effect),
+    ...(entry.short_effect !== undefined && {
+      short_effect: cleanEffectText(entry.short_effect),
+    }),
+  };
+}
 
 type WithLanguage = { language: NamedAPIResource };
 

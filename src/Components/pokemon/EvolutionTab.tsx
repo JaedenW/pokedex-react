@@ -26,7 +26,7 @@ function EvolutionCard({
       to={pokemonHref(species.name)}
       aria-current={current ? 'page' : undefined}
       className={cn(
-        'flex w-40 shrink-0 flex-col items-center rounded-xl border-2 bg-white p-3 text-center transition hover:shadow-lift',
+        'flex w-36 shrink-0 flex-col items-center rounded-xl border-2 bg-white p-3 text-center transition hover:shadow-lift sm:w-40',
         current ? 'border-pk-navy shadow-card' : 'border-pk-line'
       )}
     >
@@ -35,7 +35,7 @@ function EvolutionCard({
         alt=""
         loading="lazy"
         decoding="async"
-        className="size-28 object-contain"
+        className="size-24 object-contain sm:size-28"
       />
       <span className="mt-1 t-label text-pk-muted">{formatDexNumber(id)}</span>
       <span className="t-body leading-tight font-bold">
@@ -45,7 +45,14 @@ function EvolutionCard({
   );
 }
 
-function Requirement({ link }: { link: ChainLink }) {
+function Requirement({
+  link,
+  down = false,
+}: {
+  link: ChainLink;
+  /** Always point down, for a fan of branches laid out below */
+  down?: boolean;
+}) {
   // PokeAPI repeats identical requirements for regional variants
   const requirements = [
     ...new Set(link.evolution_details.map(describeEvolution)),
@@ -53,13 +60,42 @@ function Requirement({ link }: { link: ChainLink }) {
   const text = requirements.length ? requirements.join(' or ') : 'Evolves';
   return (
     <div className="flex max-w-48 flex-col items-center text-center t-small leading-tight text-pk-muted">
-      <ChevronRightIcon className="size-6 shrink-0 rotate-90 text-pk-red sm:rotate-0" />
+      <ChevronRightIcon
+        className={cn(
+          'size-6 shrink-0 rotate-90 text-pk-red',
+          !down && 'sm:rotate-0'
+        )}
+      />
       <span>{text}</span>
     </div>
   );
 }
 
+// more branches than this fan out in a grid below, as for Eevee
+const MAX_SIDE_BRANCHES = 2;
+
 function Branch({ link, current }: { link: ChainLink; current: string }) {
+  if (link.evolves_to.length > MAX_SIDE_BRANCHES) {
+    return (
+      <div className="flex flex-col items-center gap-3">
+        <EvolutionCard
+          species={link.species}
+          current={link.species.name === current}
+        />
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+          {link.evolves_to.map((next) => (
+            <div
+              key={next.species.name}
+              className="flex flex-col items-center gap-2"
+            >
+              <Requirement link={next} down />
+              <Branch link={next} current={current} />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col items-center gap-2 sm:flex-row">
       <EvolutionCard
@@ -89,7 +125,7 @@ export default function EvolutionTab({ species }: { species: PokemonSpecies }) {
 
   return (
     <Panel title="Evolution chain">
-      <div className="flex justify-center overflow-x-auto py-2">
+      <div className="flex justify-center-safe overflow-x-auto py-2">
         <Branch link={chain} current={species.name} />
       </div>
       {!evolves && (

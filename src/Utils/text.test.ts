@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cleanEffectText,
   cleanFlavorText,
   compareVersionGroups,
   englishFlavorText,
@@ -18,6 +19,23 @@ describe('getDisplayName', () => {
   it('capitalises each word', () => {
     expect(getDisplayName('mr-mime')).toBe('Mr Mime');
     expect(getDisplayName('double_damage_to', '_')).toBe('Double Damage To');
+  });
+
+  it('spells Pokémon with its accent', () => {
+    expect(getDisplayName('all-other-pokemon')).toBe('All Other Pokémon');
+  });
+
+  it('labels the held and bag versions of Z-Crystals', () => {
+    expect(getDisplayName('pikanium-z--held')).toBe('Pikanium Z (held)');
+    expect(getDisplayName('pikanium-z--bag')).toBe('Pikanium Z (bag)');
+  });
+});
+
+describe('cleanEffectText', () => {
+  it('drops stray spaces before punctuation', () => {
+    expect(cleanEffectText('Used in battle\n:  Catches a wild Pokémon.')).toBe(
+      'Used in battle: Catches a wild Pokémon.'
+    );
   });
 });
 

@@ -5,7 +5,7 @@ import DetailBanner from '../Components/DetailBanner';
 import ItemImage from '../Components/ItemImage';
 import TypeBadge from '../Components/TypeBadge';
 import { Page, Panel, StatTile, buttonClass } from '../Components/ui';
-import { firstEnglish, getDisplayName } from '../Utils/text';
+import { englishEffect, getDisplayName } from '../Utils/text';
 import type { Berry } from '../types/pokeapi';
 
 // the strongest flavour on any berry
@@ -17,7 +17,7 @@ export default function BerryPage() {
   const item = useItem(berry.item.name);
   const title = `${getDisplayName(name)} Berry`;
   useDocumentTitle(title);
-  const effect = firstEnglish(item.effect_entries);
+  const effect = englishEffect(item.effect_entries);
 
   return (
     <Page>

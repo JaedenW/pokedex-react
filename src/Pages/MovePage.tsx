@@ -16,6 +16,7 @@ import { STAT_LABELS } from '../Utils/stats';
 import { typeColours } from '../Utils/typeColours';
 import {
   compareVersionGroups,
+  englishEffect,
   firstEnglish,
   formatGeneration,
   getDisplayName,
@@ -66,7 +67,7 @@ function History({ move }: { move: Move }) {
             <span className="t-small text-pk-muted">
               Before {versionGroupLabel(change.version_group.name)}:
             </span>{' '}
-            {firstEnglish(change.effect_entries)?.effect}
+            {englishEffect(change.effect_entries)?.effect}
           </li>
         ))}
       </ul>
@@ -179,7 +180,7 @@ export default function MovePage() {
 
   const { game } = useSelection();
   const values = moveValuesIn(move, game);
-  const effect = firstEnglish(move.effect_entries);
+  const effect = englishEffect(move.effect_entries);
   const meta = move.meta;
   const ailment =
     meta?.ailment.name !== 'none' ? meta?.ailment.name : undefined;

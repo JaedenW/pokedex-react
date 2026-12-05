@@ -81,53 +81,59 @@ export default function MovesPage() {
             onChange={(value) => setParam('q', value || null)}
             className="min-w-52 flex-1"
           />
-          <SelectBox
-            label="Type"
-            value={type}
-            onChange={(value) => setParam('type', value || null)}
-            className="w-44"
-          >
-            <option value="">All types</option>
-            {TYPES.map((t) => (
-              <option key={t} value={t}>
-                {getDisplayName(t)}
-              </option>
-            ))}
-          </SelectBox>
-          <SelectBox
-            label="Sort by"
-            value={sort}
-            onChange={(value) =>
-              setParam('sort', value === 'id' ? null : value)
-            }
-            className="w-40"
-          >
-            <option value="id">Oldest first</option>
-            <option value="name">Name A–Z</option>
-          </SelectBox>
+          {/* side by side on phones, so the list starts on the first screen */}
+          <div className="flex w-full gap-3 sm:w-auto">
+            <SelectBox
+              label="Type"
+              value={type}
+              onChange={(value) => setParam('type', value || null)}
+              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+            >
+              <option value="">All types</option>
+              {TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {getDisplayName(t)}
+                </option>
+              ))}
+            </SelectBox>
+            <SelectBox
+              label="Sort by"
+              value={sort}
+              onChange={(value) =>
+                setParam('sort', value === 'id' ? null : value)
+              }
+              className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+            >
+              <option value="id">Oldest first</option>
+              <option value="name">Name A–Z</option>
+            </SelectBox>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Chip active={!damageClass} onClick={() => setParam('class', null)}>
-            Any class
-          </Chip>
-          {CLASSES.map((c) => (
-            <Chip
-              key={c}
-              active={damageClass === c}
-              onClick={() => setParam('class', damageClass === c ? null : c)}
-            >
-              {getDisplayName(c)}
+        <div className="flex items-center gap-3">
+          {/* one swipeable row on phones */}
+          <div className="-mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <Chip active={!damageClass} onClick={() => setParam('class', null)}>
+              Any class
             </Chip>
-          ))}
-          {game && (
-            <Chip
-              active={!showAll}
-              onClick={() => setParam('all', showAll ? null : '1')}
-            >
-              Up to {versionGroupLabel(game)}
-            </Chip>
-          )}
-          <span className="ml-auto t-small text-pk-muted">
+            {CLASSES.map((c) => (
+              <Chip
+                key={c}
+                active={damageClass === c}
+                onClick={() => setParam('class', damageClass === c ? null : c)}
+              >
+                {getDisplayName(c)}
+              </Chip>
+            ))}
+            {game && (
+              <Chip
+                active={!showAll}
+                onClick={() => setParam('all', showAll ? null : '1')}
+              >
+                Up to {versionGroupLabel(game)}
+              </Chip>
+            )}
+          </div>
+          <span className="shrink-0 t-small text-pk-muted">
             {items.length} shown
           </span>
         </div>

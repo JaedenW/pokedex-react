@@ -217,7 +217,7 @@ export function GameSelectorButton({ className }: { className?: string }) {
       onFocus={warm}
       onTouchStart={warm}
       aria-haspopup="dialog"
-      aria-label={`Game and Pokédex: ${game ? versionGroupLabel(game) : 'All games'}, ${dexLabel(dex)}. Change`}
+      aria-label={`${game ? versionGroupLabel(game) : 'All games'} ${dexLabel(dex)}: change game or Pokédex`}
       className={cn(
         'flex h-11 min-w-0 items-center gap-2 rounded-full ds-gloss-yellow px-3.5 text-left text-pk-navy ds-key transition hover:brightness-105',
         className
@@ -227,7 +227,7 @@ export function GameSelectorButton({ className }: { className?: string }) {
       <span className="min-w-0 flex-1 leading-none">
         <span className="block truncate t-label font-bold">
           {game ? versionGroupLabel(game) : 'All games'}
-        </span>
+        </span>{' '}
         <span className="block truncate t-label opacity-70">
           {dexLabel(dex)}
         </span>

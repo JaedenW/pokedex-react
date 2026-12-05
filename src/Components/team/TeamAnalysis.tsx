@@ -33,11 +33,11 @@ const STAT_ORDER = [
 ];
 
 const COVERAGE_TONE: Record<number, string> = {
-  4: 'bg-green-600 text-white',
-  2: 'bg-green-500 text-white',
+  4: 'bg-green-800 text-white',
+  2: 'bg-green-700 text-white',
   1: 'bg-white text-pk-muted',
-  0.5: 'bg-red-400 text-white',
-  0.25: 'bg-red-500 text-white',
+  0.5: 'bg-red-600 text-white',
+  0.25: 'bg-red-800 text-white',
   0: 'bg-pk-ink text-white',
 };
 

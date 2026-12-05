@@ -106,7 +106,7 @@ export default function PokemonHero({
           key={art}
           src={art}
           alt={`${displayName}${form === 'Default' ? '' : ` (${form})`}`}
-          className="relative mx-auto my-8 size-64 object-contain drop-shadow-xl sm:size-80"
+          className="relative mx-auto my-6 size-48 object-contain drop-shadow-xl sm:my-8 sm:size-80"
           decoding="async"
         />
       </div>

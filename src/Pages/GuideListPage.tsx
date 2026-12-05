@@ -8,7 +8,7 @@ import { Page, Panel } from '../Components/ui';
 import NotFoundPage from './NotFoundPage';
 import { guideResource, type GuideResource } from '../Utils/guide';
 import { STAT_LABELS } from '../Utils/stats';
-import { firstEnglish, getDisplayName } from '../Utils/text';
+import { englishEffect, firstEnglish, getDisplayName } from '../Utils/text';
 import { cn } from '../Utils/cn';
 import type {
   Characteristic,
@@ -144,7 +144,7 @@ function ContestEffects({ resource }: { resource: string }) {
           </p>
           {effect.effect_entries && (
             <p className="mt-1 t-small text-pk-muted">
-              {firstEnglish(effect.effect_entries)?.effect}
+              {englishEffect(effect.effect_entries)?.effect}
             </p>
           )}
           <p className="mt-2 t-label text-pk-muted">

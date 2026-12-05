@@ -75,7 +75,6 @@ function NeighbourLink({
   return (
     <Link
       to={pokemonHref(neighbour.species.name)}
-      aria-label={`${direction === 'prev' ? 'Previous' : 'Next'}: ${getDisplayName(neighbour.species.name)}`}
       className="flex h-12 max-w-44 min-w-0 items-center gap-1 rounded-full ds-gloss-silver py-0.5 pr-3 pl-2 ds-key transition hover:brightness-105 sm:max-w-56"
     >
       {direction === 'prev' && <ChevronLeftIcon className="size-5 shrink-0" />}
@@ -85,9 +84,12 @@ function NeighbourLink({
         className="hidden size-10 shrink-0 [image-rendering:pixelated] sm:block"
       />
       <span className="min-w-0 text-left">
+        <span className="sr-only">
+          {direction === 'prev' ? 'Previous:' : 'Next:'}{' '}
+        </span>
         <span className="block t-label leading-none text-pk-muted">
           {formatDexNumber(neighbour.number)}
-        </span>
+        </span>{' '}
         <span
           className="block truncate t-small leading-tight font-bold"
           title={getDisplayName(neighbour.species.name)}
