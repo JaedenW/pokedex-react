@@ -44,7 +44,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id'];
 
 type Resolved =
-  { species: PokemonSpecies } | { redirect: string; form: string };
+  { species: PokemonSpecies } | { redirect: string; form: string | null };
 
 // Links may name a species ("charizard"), a form ("charizard-mega-x") or an id
 async function resolveSpecies(name: string): Promise<Resolved> {
@@ -57,7 +57,11 @@ async function resolveSpecies(name: string): Promise<Resolved> {
   } catch (error) {
     if (!(error instanceof HttpError && error.status === 404)) throw error;
     const pokemon = await fetchJson<Pokemon>(apiUrl(`pokemon/${name}`));
-    return { redirect: pokemon.species.name, form: pokemon.name };
+    // the default form ("deoxys-normal") is the species page as it is
+    return {
+      redirect: pokemon.species.name,
+      form: pokemon.is_default ? null : pokemon.name,
+    };
   }
 }
 
@@ -78,13 +82,16 @@ function NeighbourLink({
       <img
         src={pokemonSpriteUrl(idFromUrl(neighbour.species.url))}
         alt=""
-        className="size-10 shrink-0 [image-rendering:pixelated]"
+        className="hidden size-10 shrink-0 [image-rendering:pixelated] sm:block"
       />
       <span className="min-w-0 text-left">
         <span className="block t-label leading-none text-pk-muted">
           {formatDexNumber(neighbour.number)}
         </span>
-        <span className="block truncate t-small leading-tight font-bold">
+        <span
+          className="block truncate t-small leading-tight font-bold"
+          title={getDisplayName(neighbour.species.name)}
+        >
           {getDisplayName(neighbour.species.name)}
         </span>
       </span>
@@ -181,7 +188,8 @@ function PokemonView({ species }: { species: PokemonSpecies }) {
         <PokemonHero
           species={species}
           pokemon={pokemon}
-          dexNumber={number}
+          // the National number is always shown, so don't repeat it
+          dexNumber={pokedex === 'national' ? undefined : number}
           dexLabel={dexLabel}
           teamHref={teamHref}
           generation={generation}
@@ -256,8 +264,10 @@ export default function PokemonPage() {
   // an id or form name moves to the species page, keeping the rest of the link
   if ('redirect' in data) {
     const params = new URLSearchParams(search);
-    params.set('form', data.form);
-    return <Navigate to={`/pokemon/${data.redirect}?${params}`} replace />;
+    if (data.form) params.set('form', data.form);
+    else params.delete('form');
+    const query = params.size ? `?${params}` : '';
+    return <Navigate to={`/pokemon/${data.redirect}${query}`} replace />;
   }
   if (data.species.name !== name) {
     return <Navigate to={pokemonHref(data.species.name) + search} replace />;

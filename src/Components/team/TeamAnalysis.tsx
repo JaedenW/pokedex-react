@@ -9,7 +9,11 @@ import {
   typesInGeneration,
   type TeamMember,
 } from '../../Utils/teamPlan';
-import { moveValuesIn, statsInGeneration } from '../../Utils/history';
+import {
+  movesLearnableIn,
+  moveValuesIn,
+  statsInGeneration,
+} from '../../Utils/history';
 import { STAT_LABELS, baseStatTotal } from '../../Utils/stats';
 import { TYPES, formatMultiplier } from '../../Utils/typeChart';
 import { getDisplayName } from '../../Utils/text';
@@ -52,7 +56,16 @@ export default function TeamAnalysis({
   const typeResults = useSuspenseQueries({
     queries: TYPES.map((type) => apiQuery<Type>(`type/${type}`)),
   });
-  const moveNames = [...new Set(team.flatMap((member) => member.moves))];
+  // only moves each member can learn in this game; switching games keeps the
+  // old picks on the cards, flagged, but they no longer count
+  const moveNames = [
+    ...new Set(
+      team.flatMap((member, i) => {
+        const learnable = movesLearnableIn(members[i].data.pokemon, game);
+        return member.moves.filter((move) => learnable.has(move));
+      })
+    ),
+  ];
   const moveResults = useSuspenseQueries({
     queries: moveNames.map((name) => apiQuery<Move>(`move/${name}`)),
   });

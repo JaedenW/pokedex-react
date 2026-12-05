@@ -9,7 +9,11 @@ import { pokemonSpriteUrl } from '../../api/sprites';
 import { rankMatch, searchNames } from '../../Utils/search';
 import { formatDexNumber, getDisplayName } from '../../Utils/text';
 import { cn } from '../../Utils/cn';
-import { moveValuesIn } from '../../Utils/history';
+import {
+  damageClassIn,
+  movesLearnableIn,
+  moveValuesIn,
+} from '../../Utils/history';
 import { DamageClassPill } from '../MoveRow';
 import TypeBadge from '../TypeBadge';
 import { CloseIcon } from '../Icons';
@@ -147,11 +151,13 @@ export function PokemonPicker({
 function MovePickRow({
   name,
   game,
+  generation,
   selected,
   onPick,
 }: {
   name: string;
   game: string;
+  generation: number;
   selected: boolean;
   onPick: () => void;
 }) {
@@ -169,7 +175,9 @@ function MovePickRow({
           {getDisplayName(name)}
         </span>
         <TypeBadge name={values.type.name} size="sm" linked={false} />
-        <DamageClassPill name={move.damage_class.name} />
+        <DamageClassPill
+          name={damageClassIn(move, values.type.name, generation)}
+        />
         <span className="w-20 text-right t-small text-pk-muted">
           {values.power ? `${values.power} pow` : '—'}
           {values.accuracy ? ` · ${values.accuracy}` : ''}
@@ -186,6 +194,7 @@ export function MovePicker({
   onClose,
   pokemon,
   game,
+  generation,
   selected,
   onPick,
 }: {
@@ -193,6 +202,7 @@ export function MovePicker({
   onClose: () => void;
   pokemon: Pokemon;
   game: string;
+  generation: number;
   selected: string[];
   onPick: (move: string) => void;
 }) {
@@ -201,16 +211,7 @@ export function MovePicker({
 
   // every move it can know in this game
   const learnable = React.useMemo(
-    () =>
-      [
-        ...new Set(
-          pokemon.moves
-            .filter((m) =>
-              m.version_group_details.some((d) => d.version_group.name === game)
-            )
-            .map((m) => m.move.name)
-        ),
-      ].sort(),
+    () => [...movesLearnableIn(pokemon, game)].sort(),
     [pokemon, game]
   );
   const shown = learnable.filter(
@@ -245,6 +246,7 @@ export function MovePicker({
               >
                 <MovePickRow
                   game={game}
+                  generation={generation}
                   name={name}
                   selected={selected.includes(name)}
                   onPick={() => onPick(name)}
@@ -277,19 +279,34 @@ export function MovePicker({
 export function MoveChip({
   name,
   game,
+  learnable,
   onRemove,
 }: {
   name: string;
   game: string;
+  /** false when the Pokémon can't learn it in this game (the game changed) */
+  learnable: boolean;
   onRemove: () => void;
 }) {
   const move = useMove(name);
   const values = moveValuesIn(move, game);
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-pk-line bg-white py-1.5 pr-1.5 pl-3">
+    <div
+      className={cn(
+        'flex items-center gap-2 rounded-xl border bg-white py-1.5 pr-1.5 pl-3',
+        learnable ? 'border-pk-line' : 'border-pk-red/60'
+      )}
+    >
       <TypeBadge name={values.type.name} size="sm" linked={false} />
-      <span className="min-w-0 flex-1 truncate t-small font-bold">
-        {getDisplayName(name)}
+      <span className="min-w-0 flex-1 t-small font-bold">
+        <span className={cn('block truncate', !learnable && 'line-through')}>
+          {getDisplayName(name)}
+        </span>
+        {!learnable && (
+          <span className="block t-label leading-tight text-pk-red">
+            Not in this game
+          </span>
+        )}
       </span>
       <span className="t-label text-pk-muted">
         {values.power

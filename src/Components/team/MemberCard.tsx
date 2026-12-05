@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import { officialArtworkUrl } from '../../api/sprites';
 import { pokemonHref } from '../../Utils/dex';
-import { learnsMovesIn } from '../../Utils/history';
+import { learnsMovesIn, movesLearnableIn } from '../../Utils/history';
 import { memberTypesInGeneration, MAX_MOVES } from '../../Utils/teamPlan';
 import type { TeamMember } from '../../Utils/teamPlan';
 import { getDisplayName } from '../../Utils/text';
@@ -41,6 +41,10 @@ export default function MemberCard({
   const available =
     !roster || roster.has(member.name) || learnsMovesIn(pokemon, game);
   const name = getDisplayName(member.name);
+  const learnable = React.useMemo(
+    () => movesLearnableIn(pokemon, game),
+    [pokemon, game]
+  );
   const control =
     'flex size-9 items-center justify-center rounded-full border border-pk-line bg-white transition hover:border-pk-navy disabled:opacity-30 disabled:hover:border-pk-line';
 
@@ -84,6 +88,7 @@ export default function MemberCard({
             <MoveChip
               name={move}
               game={game}
+              learnable={learnable.has(move)}
               onRemove={() =>
                 onChange({
                   ...member,
@@ -142,6 +147,7 @@ export default function MemberCard({
         onClose={() => setPicking(false)}
         pokemon={pokemon}
         game={game}
+        generation={generation}
         selected={member.moves}
         onPick={(move) => {
           onChange({ ...member, moves: [...member.moves, move] });

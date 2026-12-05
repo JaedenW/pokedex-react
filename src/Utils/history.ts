@@ -69,6 +69,39 @@ export const learnsMovesIn = (pokemon: Pokemon, game: string) =>
     move.version_group_details.some((d) => d.version_group.name === game)
   );
 
+/** The moves a Pokémon can learn in a game, by any method. */
+export const movesLearnableIn = (pokemon: Pokemon, game: string) =>
+  new Set(
+    pokemon.moves
+      .filter((move) =>
+        move.version_group_details.some((d) => d.version_group.name === game)
+      )
+      .map((move) => move.move.name)
+  );
+
+// before Gen 4 a damaging move was physical or special by its type alone
+const SPECIAL_TYPES = new Set([
+  'fire',
+  'water',
+  'grass',
+  'electric',
+  'ice',
+  'psychic',
+  'dragon',
+  'dark',
+]);
+
+/** A move's damage class in a generation, given its type in that game. */
+export function damageClassIn(
+  move: Move,
+  type: string,
+  generation: number
+): string {
+  const current = move.damage_class.name;
+  if (current === 'status' || generation >= 4) return current;
+  return SPECIAL_TYPES.has(type) ? 'special' : 'physical';
+}
+
 /** Abilities in a generation; they only arrived in generation 3. */
 export function abilitiesInGeneration(
   pokemon: Pokemon,

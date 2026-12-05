@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   abilitiesInGeneration,
+  damageClassIn,
   learnsMovesIn,
+  movesLearnableIn,
   moveHistory,
   moveValuesIn,
   statsInGeneration,
@@ -195,6 +197,29 @@ describe('learnsMovesIn', () => {
   it('finds a Pokémon outside the regional Pokédex', () => {
     expect(learnsMovesIn(charizard, 'platinum')).toBe(true);
     expect(learnsMovesIn(charizard, 'sword-shield')).toBe(false);
+  });
+
+  it('lists the moves it can learn in one game', () => {
+    expect(movesLearnableIn(charizard, 'platinum')).toEqual(
+      new Set(['flamethrower'])
+    );
+    expect(movesLearnableIn(charizard, 'sword-shield').size).toBe(0);
+  });
+});
+
+describe('damageClassIn', () => {
+  const move = (damageClass: string) =>
+    ({ damage_class: r(damageClass) }) as unknown as Move;
+
+  it('takes physical or special from the type before Gen 4', () => {
+    expect(damageClassIn(move('physical'), 'fire', 3)).toBe('special');
+    expect(damageClassIn(move('special'), 'ghost', 3)).toBe('physical');
+    expect(damageClassIn(move('physical'), 'dark', 2)).toBe('special');
+  });
+
+  it('keeps the move’s own class from Gen 4, and status moves always', () => {
+    expect(damageClassIn(move('physical'), 'fire', 4)).toBe('physical');
+    expect(damageClassIn(move('status'), 'fire', 1)).toBe('status');
   });
 });
 
