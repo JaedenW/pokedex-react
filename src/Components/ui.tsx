@@ -2,6 +2,7 @@ import React, { type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import Spinner from './Spinner';
 import { CloseIcon, SearchIcon } from './Icons';
+import { useDialog } from '../Hooks/useDialog';
 import { cn } from '../Utils/cn';
 import { textOn } from '../Utils/typeColours';
 
@@ -19,7 +20,7 @@ export function Page({
   return (
     <div
       className={cn(
-        'mx-auto w-full px-4 py-5 sm:px-6 sm:py-8 lg:px-8',
+        'mx-auto w-full px-[min(1rem,4vw)] py-5 sm:px-6 sm:py-8 lg:px-8',
         wide ? 'max-w-7xl' : 'max-w-6xl',
         className
       )}
@@ -79,6 +80,21 @@ export function Loading({ className }: { className?: string }) {
   );
 }
 
+/** How many results a filter leaves, read aloud when it changes. */
+export function ResultCount({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <p role="status" className={cn('t-small text-pk-muted', className)}>
+      {children}
+    </p>
+  );
+}
+
 export function EmptyState({
   title,
   children,
@@ -97,7 +113,7 @@ export function EmptyState({
 /* ---------- controls ---------- */
 
 const BUTTON_BASE =
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap transition motion-safe:active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-40';
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap transition max-w-full motion-safe:active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-40';
 const BUTTON_VARIANT = {
   primary: 'ds-gloss ds-key ds-text-dark text-white hover:brightness-110',
   accent: 'ds-gloss-yellow ds-key text-pk-navy hover:brightness-105',
@@ -177,23 +193,59 @@ export function Tabs<T extends string>({
   value,
   onChange,
   className,
+  id,
+  label,
 }: {
   tabs: TabItem<T>[];
   value: T;
   onChange: (id: T) => void;
   className?: string;
+  /** Ties the tabs to their <TabPanel> */
+  id: string;
+  label: string;
 }) {
+  const listRef = React.useRef<HTMLDivElement>(null);
+
+  // on phones the row scrolls sideways; keep the active tab in sight
+  React.useEffect(() => {
+    const list = listRef.current;
+    const tab = document.getElementById(`${id}-tab-${value}`);
+    if (!list || !tab) return;
+    const middle = tab.offsetLeft + tab.offsetWidth / 2 - list.offsetLeft;
+    list.scrollLeft = middle - list.clientWidth / 2;
+  }, [id, value]);
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    const index = tabs.findIndex((tab) => tab.id === value);
+    const target = {
+      ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    onChange(tabs[target].id);
+    document.getElementById(`${id}-tab-${tabs[target].id}`)?.focus();
+  }
+
   return (
     <div
+      ref={listRef}
       role="tablist"
+      aria-label={label}
+      onKeyDown={onKeyDown}
       className={cn('flex gap-2 overflow-x-auto px-1 pt-1 pb-2', className)}
     >
       {tabs.map((tab) => (
         <button
           key={tab.id}
+          id={`${id}-tab-${tab.id}`}
           type="button"
           role="tab"
           aria-selected={tab.id === value}
+          aria-controls={`${id}-panel`}
+          tabIndex={tab.id === value ? 0 : -1}
           onClick={() => onChange(tab.id)}
           className={cn(
             'h-11 shrink-0 rounded-full px-5 t-body font-bold whitespace-nowrap ds-key transition',
@@ -205,6 +257,30 @@ export function Tabs<T extends string>({
           {tab.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** What the active one of the <Tabs> with the same id shows. */
+export function TabPanel({
+  id,
+  value,
+  children,
+  className,
+}: {
+  id: string;
+  value: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      id={`${id}-panel`}
+      role="tabpanel"
+      aria-labelledby={`${id}-tab-${value}`}
+      className={className}
+    >
+      {children}
     </div>
   );
 }
@@ -255,7 +331,7 @@ export function SelectBox({
   className?: string;
 }) {
   return (
-    <label className={cn('block', className)}>
+    <label className={cn('block max-w-full', className)}>
       <span className="sr-only">{label}</span>
       <select
         value={value}
@@ -322,23 +398,16 @@ export function Modal({
   children: ReactNode;
   className?: string;
 }) {
+  const overlayRef = React.useRef<HTMLDivElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    if (!open) return;
-    panelRef.current?.focus();
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  useDialog(open, onClose, overlayRef, panelRef);
 
   if (!open) return null;
 
   // a portal, so the dialog covers the header and tab bar too
   return createPortal(
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-[60] bg-pk-navy-deep/60 backdrop-blur-sm"
       onMouseDown={onClose}
     >

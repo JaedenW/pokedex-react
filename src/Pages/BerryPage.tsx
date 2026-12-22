@@ -11,6 +11,9 @@ import type { Berry } from '../types/pokeapi';
 // the strongest flavour on any berry
 const MAX_POTENCY = 40;
 
+const withUnit = (value: number | null, unit: string) =>
+  value === null ? '—' : `${value} ${unit}`;
+
 export default function BerryPage() {
   const { name = '' } = useParams();
   const berry = useApi<Berry>(`berry/${name}`);
@@ -50,19 +53,23 @@ export default function BerryPage() {
         <StatTile
           label="Firmness"
           value={
-            <Link
-              to={`/guide/berry-firmness/${berry.firmness.name}`}
-              className="t-body"
-            >
-              {getDisplayName(berry.firmness.name)}
-            </Link>
+            berry.firmness ? (
+              <Link
+                to={`/guide/berry-firmness/${berry.firmness.name}`}
+                className="t-body"
+              >
+                {getDisplayName(berry.firmness.name)}
+              </Link>
+            ) : (
+              '—'
+            )
           }
         />
-        <StatTile label="Size" value={`${berry.size} mm`} />
-        <StatTile label="Growth" value={`${berry.growth_time} h`} />
-        <StatTile label="Max harvest" value={berry.max_harvest} />
-        <StatTile label="Smoothness" value={berry.smoothness} />
-        <StatTile label="Soil dryness" value={berry.soil_dryness} />
+        <StatTile label="Size" value={withUnit(berry.size, 'mm')} />
+        <StatTile label="Growth" value={withUnit(berry.growth_time, 'h')} />
+        <StatTile label="Max harvest" value={berry.max_harvest ?? '—'} />
+        <StatTile label="Smoothness" value={berry.smoothness ?? '—'} />
+        <StatTile label="Soil dryness" value={berry.soil_dryness ?? '—'} />
       </dl>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -91,10 +98,18 @@ export default function BerryPage() {
           </ul>
         </Panel>
         <Panel title="Natural Gift">
-          <div className="flex items-center gap-3">
-            <TypeBadge name={berry.natural_gift_type.name} icon />
-            <span className="t-body">Power {berry.natural_gift_power}</span>
-          </div>
+          {berry.natural_gift_type ? (
+            <div className="flex items-center gap-3">
+              <TypeBadge name={berry.natural_gift_type.name} icon />
+              <span className="t-body">
+                Power {berry.natural_gift_power ?? '—'}
+              </span>
+            </div>
+          ) : (
+            <p className="t-body text-pk-muted">
+              No Natural Gift is recorded for this berry.
+            </p>
+          )}
           {effect && <p className="mt-4 t-body">{effect.effect}</p>}
         </Panel>
       </div>

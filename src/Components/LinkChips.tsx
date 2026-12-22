@@ -1,5 +1,5 @@
-import React from 'react';
 import { Link } from 'react-router';
+import { useVisibleCount } from '../Hooks/useVisibleCount';
 import { EmptyState, buttonClass } from './ui';
 
 export interface ChipLink {
@@ -17,7 +17,10 @@ export default function LinkChips({
   items: ChipLink[];
   emptyTitle?: string;
 }) {
-  const [count, setCount] = React.useState(BATCH);
+  const [count, showMore] = useVisibleCount(
+    BATCH,
+    `${items[0]?.to}|${items.length}`
+  );
 
   if (!items.length) return <EmptyState title={emptyTitle} />;
 
@@ -39,7 +42,7 @@ export default function LinkChips({
         <div className="mt-4 text-center">
           <button
             type="button"
-            onClick={() => setCount((c) => c + BATCH)}
+            onClick={showMore}
             className={buttonClass('primary', 'md')}
           >
             Show more ({items.length - count} left)

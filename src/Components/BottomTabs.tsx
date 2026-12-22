@@ -21,13 +21,13 @@ export default function BottomTabs() {
             to={section.to(pokedex)}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'm-1 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl border-[3px] t-label font-bold transition',
+              'm-1 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl border-[3px] t-bar font-bold transition short:my-0 short:flex-row short:gap-2',
               active
                 ? 'ds-gloss-yellow text-pk-navy ds-key'
                 : 'border-transparent text-white/80 active:bg-white/15'
             )}
           >
-            <section.icon className="size-6" />
+            <section.icon className="size-6 max-h-[8vw] max-w-[8vw] shrink-0" />
             {section.label}
           </Link>
         );

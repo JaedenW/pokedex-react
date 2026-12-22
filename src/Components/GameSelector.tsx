@@ -219,20 +219,18 @@ export function GameSelectorButton({ className }: { className?: string }) {
       aria-haspopup="dialog"
       aria-label={`${game ? versionGroupLabel(game) : 'All games'} ${dexLabel(dex)}: change game or Pokédex`}
       className={cn(
-        'flex h-11 min-w-0 items-center gap-2 rounded-full ds-gloss-yellow px-3.5 text-left text-pk-navy ds-key transition hover:brightness-105',
+        'flex h-11 min-w-0 items-center gap-[min(0.5rem,2vw)] rounded-full ds-gloss-yellow px-[min(0.875rem,3.5vw)] text-left text-pk-navy ds-key transition hover:brightness-105',
         className
       )}
     >
-      <PokeballIcon className="size-5 shrink-0" />
+      <PokeballIcon className="size-[min(1.25rem,5vw)] shrink-0" />
       <span className="min-w-0 flex-1 leading-none">
-        <span className="block truncate t-label font-bold">
+        <span className="block truncate t-bar font-bold">
           {game ? versionGroupLabel(game) : 'All games'}
         </span>{' '}
-        <span className="block truncate t-label opacity-70">
-          {dexLabel(dex)}
-        </span>
+        <span className="block truncate t-bar opacity-70">{dexLabel(dex)}</span>
       </span>
-      <ChevronDownIcon className="size-4 shrink-0" />
+      <ChevronDownIcon className="size-[min(1rem,4vw)] shrink-0" />
     </button>
   );
 }

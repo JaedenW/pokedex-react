@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
 import { pathFromUrl, useApi } from '../api/pokeapi';
+import { useGame } from '../Hooks/useGame';
+import { memberTypesInGeneration } from '../Utils/teamPlan';
 import { getDefaultVariety } from '../Utils/species';
 import { pokemonHref } from '../Utils/dex';
 import { formatDexNumber, getDisplayName } from '../Utils/text';
@@ -30,6 +32,10 @@ export default function PokemonCard({ species, number }: GridEntry) {
   const pokemon = useApi<Pokemon>(
     pathFromUrl(getDefaultVariety(speciesData).pokemon.url)
   );
+  const { generation } = useGame();
+  const types = generation
+    ? memberTypesInGeneration(pokemon, generation)
+    : pokemon.types.map((t) => t.type.name);
 
   return (
     <Link
@@ -38,7 +44,7 @@ export default function PokemonCard({ species, number }: GridEntry) {
     >
       <div
         className="relative grid h-36 place-items-center"
-        style={{ background: typeGlow(pokemon.types[0]?.type.name) }}
+        style={{ background: typeGlow(types[0]) }}
       >
         <span className="absolute top-1.5 left-1.5 rounded-full border-2 border-pk-navy-deep ds-gloss px-2.5 pt-0.5 pb-0 t-label text-white ds-text-dark">
           {formatDexNumber(number)}
@@ -52,10 +58,12 @@ export default function PokemonCard({ species, number }: GridEntry) {
         />
       </div>
       <div className="border-t-[3px] border-pk-navy-deep bg-linear-to-b from-white to-pk-silver px-3 pt-2.5 pb-3 text-center">
-        <h2 className="truncate t-h3 text-pk-ink ds-text">{displayName}</h2>
+        <h2 className="truncate t-h3 text-pk-ink ds-text max-[24rem]:text-2xl">
+          {displayName}
+        </h2>
         <div className="mt-2 flex h-7 justify-center gap-1.5">
-          {pokemon.types.map(({ type, slot }) => (
-            <TypeBadge key={slot} name={type.name} linked={false} size="sm" />
+          {types.map((type) => (
+            <TypeBadge key={type} name={type} linked={false} size="sm" />
           ))}
         </div>
       </div>

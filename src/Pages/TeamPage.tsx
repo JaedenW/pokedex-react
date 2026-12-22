@@ -1,6 +1,13 @@
 import React from 'react';
 import { useSearchParams } from 'react-router';
-import { useVersionGroup, useVersionGroups } from '../api/pokeapi';
+import {
+  idFromUrl,
+  moveIndexPath,
+  speciesIndexPath,
+  useApi,
+  useVersionGroup,
+  useVersionGroups,
+} from '../api/pokeapi';
 import { useGameRoster } from '../Hooks/useGame';
 import { useSelection } from '../Utils/selection';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
@@ -20,12 +27,18 @@ import {
 import { DEFAULT_GAME, generationNumber } from '../Utils/games';
 import {
   MAX_TEAM,
+  knownTeam,
   parseTeam,
   serializeTeam,
   typesInGeneration,
   type TeamMember,
 } from '../Utils/teamPlan';
-import { compareVersionGroups, versionGroupLabel } from '../Utils/text';
+import {
+  compareVersionGroups,
+  getDisplayName,
+  versionGroupLabel,
+} from '../Utils/text';
+import type { NamedAPIResourceList } from '../types/pokeapi';
 
 export default function TeamPage() {
   useDocumentTitle('Team planner');
@@ -46,7 +59,23 @@ export default function TeamPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const teamParam = params.get('team');
-  const team = React.useMemo(() => parseTeam(teamParam), [teamParam]);
+  const speciesIndex = useApi<NamedAPIResourceList>(speciesIndexPath);
+  const moveIndex = useApi<NamedAPIResourceList>(moveIndexPath);
+  // a mistyped name in a link must not take the rest of the team with it
+  const readTeam = React.useMemo(() => {
+    const species = new Set(
+      speciesIndex.results.flatMap((s) => [s.name, String(idFromUrl(s.url))])
+    );
+    const moves = new Set(moveIndex.results.map((m) => m.name));
+    return (value: string | null) =>
+      knownTeam(parseTeam(value), species, moves);
+  }, [speciesIndex, moveIndex]);
+  const { team, unknown } = React.useMemo(
+    () => readTeam(teamParam),
+    [readTeam, teamParam]
+  );
+  // what Clear removed, until the team is started again
+  const [cleared, setCleared] = React.useState<TeamMember[]>([]);
 
   const groups = useVersionGroups();
   const versionGroup = useVersionGroup(game);
@@ -64,7 +93,9 @@ export default function TeamPage() {
       setParams(
         () => {
           const updated = new URLSearchParams(window.location.search);
-          const value = serializeTeam(change(parseTeam(updated.get('team'))));
+          const value = serializeTeam(
+            change(readTeam(updated.get('team')).team)
+          );
           if (value) updated.set('team', value);
           else updated.delete('team');
           return updated;
@@ -143,11 +174,15 @@ export default function TeamPage() {
             </button>
             <button
               type="button"
-              disabled={!team.length}
-              onClick={() => update(() => [])}
+              disabled={!team.length && !cleared.length}
+              onClick={() => {
+                // the same button brings the team back
+                setCleared(team);
+                update(() => (team.length ? [] : cleared));
+              }}
               className={buttonClass('secondary', 'md')}
             >
-              Clear
+              {!team.length && cleared.length ? 'Undo clear' : 'Clear'}
             </button>
           </div>
         </div>
@@ -174,6 +209,12 @@ export default function TeamPage() {
             )
           }
         >
+          {unknown.length > 0 && (
+            <p role="status" className="mb-3 t-body text-pk-muted">
+              Left out, as no Pokémon or move has that name:{' '}
+              {unknown.map((name) => getDisplayName(name)).join(', ')}.
+            </p>
+          )}
           {team.length ? (
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {team.map((member, index) => (
@@ -190,10 +231,12 @@ export default function TeamPage() {
                     game={game}
                     generation={generation}
                     roster={roster}
-                    onChange={(changed) =>
+                    onMoves={(change) =>
                       update((current) =>
                         current.map((m) =>
-                          m.name === changed.name ? changed : m
+                          m.name === member.name
+                            ? { ...m, moves: change(m.moves) }
+                            : m
                         )
                       )
                     }

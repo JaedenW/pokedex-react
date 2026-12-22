@@ -2,7 +2,8 @@ import { Link } from 'react-router';
 import { idFromUrl, pathFromUrl, useEvolutionChain } from '../../api/pokeapi';
 import { officialArtworkUrl } from '../../api/sprites';
 import { pokemonHref } from '../../Utils/dex';
-import { describeEvolution } from '../../Utils/evolution';
+import { evolutionWays } from '../../Utils/evolution';
+import { useSelection } from '../../Utils/selection';
 import { formatDexNumber, getDisplayName } from '../../Utils/text';
 import { cn } from '../../Utils/cn';
 import { ChevronRightIcon } from '../Icons';
@@ -47,17 +48,22 @@ function EvolutionCard({
 
 function Requirement({
   link,
+  from,
   down = false,
 }: {
   link: ChainLink;
+  /** The species it evolves from */
+  from: string;
   /** Always point down, for a fan of branches laid out below */
   down?: boolean;
 }) {
-  // PokeAPI repeats identical requirements for regional variants
-  const requirements = [
-    ...new Set(link.evolution_details.map(describeEvolution)),
-  ];
-  const text = requirements.length ? requirements.join(' or ') : 'Evolves';
+  const { game } = useSelection();
+  const { ways, varies } = evolutionWays(
+    link.evolution_details,
+    link.species.name,
+    from,
+    game
+  );
   return (
     <div className="flex max-w-48 flex-col items-center text-center t-small leading-tight text-pk-muted">
       <ChevronRightIcon
@@ -66,7 +72,21 @@ function Requirement({
           !down && 'sm:rotate-0'
         )}
       />
-      <span>{text}</span>
+      {ways.length ? (
+        <ul className="space-y-1">
+          {ways.map(({ form, text }) => (
+            <li key={`${form}${text}`}>
+              {form && <strong className="text-pk-ink">{form}: </strong>}
+              {text}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span>Evolves</span>
+      )}
+      {varies && (
+        <p className="mt-1 t-label normal-case">Differs in some games</p>
+      )}
     </div>
   );
 }
@@ -88,7 +108,7 @@ function Branch({ link, current }: { link: ChainLink; current: string }) {
               key={next.species.name}
               className="flex flex-col items-center gap-2"
             >
-              <Requirement link={next} down />
+              <Requirement link={next} from={link.species.name} down />
               <Branch link={next} current={current} />
             </div>
           ))}
@@ -109,7 +129,7 @@ function Branch({ link, current }: { link: ChainLink; current: string }) {
               key={next.species.name}
               className="flex flex-col items-center gap-2 sm:flex-row"
             >
-              <Requirement link={next} />
+              <Requirement link={next} from={link.species.name} />
               <Branch link={next} current={current} />
             </div>
           ))}

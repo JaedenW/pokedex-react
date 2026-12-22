@@ -11,10 +11,11 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { apiUrl, idFromUrl, usePokemon } from '../api/pokeapi';
 import { pokemonSpriteUrl } from '../api/sprites';
 import { usePrevNext, type Neighbour } from '../Hooks/usePrevNext';
+import { dialogOpen } from '../Hooks/useDialog';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { BackButton } from '../Components/PageHeader';
 import { ChevronLeftIcon, ChevronRightIcon } from '../Components/Icons';
-import { Loading, Page, Tabs, buttonClass } from '../Components/ui';
+import { Loading, Page, TabPanel, Tabs, buttonClass } from '../Components/ui';
 import PokemonHero from '../Components/pokemon/PokemonHero';
 import OverviewTab from '../Components/pokemon/OverviewTab';
 import GalleryTab from '../Components/pokemon/GalleryTab';
@@ -91,7 +92,7 @@ function NeighbourLink({
           {formatDexNumber(neighbour.number)}
         </span>{' '}
         <span
-          className="block truncate t-small leading-tight font-bold"
+          className="block truncate t-small leading-tight font-bold max-[24rem]:text-base"
           title={getDisplayName(neighbour.species.name)}
         >
           {getDisplayName(neighbour.species.name)}
@@ -129,10 +130,23 @@ function PokemonView({ species }: { species: PokemonSpecies }) {
     );
   }
 
+  // the tabs stick to the top; a new one starts from its beginning
+  const tabsRef = React.useRef<HTMLDivElement>(null);
+  function chooseTab(id: TabId) {
+    setParam('tab', id === 'overview' ? null : id);
+    const anchor = tabsRef.current;
+    const scroller = anchor?.closest('[data-scroll-root]');
+    if (!anchor || !scroller) return;
+    const above =
+      anchor.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    if (above < 0) scroller.scrollTop += above;
+  }
+
   // ← / → move through the Pokédex
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target as HTMLElement;
+      if (event.defaultPrevented || dialogOpen()) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (
         /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) ||
@@ -180,7 +194,7 @@ function PokemonView({ species }: { species: PokemonSpecies }) {
     <Page>
       <div className="mb-4 flex items-center gap-2">
         <BackButton fallback={`/dex/${pokedex}`} />
-        <div className="ml-auto flex min-w-0 gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap justify-end gap-2">
           {prev && <NeighbourLink neighbour={prev} direction="prev" />}
           {next && <NeighbourLink neighbour={next} direction="next" />}
         </div>
@@ -217,15 +231,18 @@ function PokemonView({ species }: { species: PokemonSpecies }) {
           </div>
         )}
 
-      <div className="sticky top-0 z-30 -mx-4 mt-6 bg-pk-cream/95 px-4 pt-1 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div ref={tabsRef} className="mt-6" />
+      <div className="sticky top-0 z-30 -mx-[min(1rem,4vw)] bg-pk-cream/95 px-[min(1rem,4vw)] pt-1 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <Tabs
+          id="pokemon"
+          label={`About ${getDisplayName(species.name)}`}
           tabs={TABS.map((t) => ({ id: t.id, label: t.label }))}
           value={tab}
-          onChange={(id) => setParam('tab', id === 'overview' ? null : id)}
+          onChange={chooseTab}
         />
       </div>
 
-      <div className="pt-5">
+      <TabPanel id="pokemon" value={tab} className="pt-5">
         <React.Suspense fallback={<Loading />}>
           {tab === 'overview' && (
             <OverviewTab species={species} pokemon={pokemon} />
@@ -250,7 +267,7 @@ function PokemonView({ species }: { species: PokemonSpecies }) {
           )}
           {tab === 'locations' && <LocationsTab key={game} pokemon={pokemon} />}
         </React.Suspense>
-      </div>
+      </TabPanel>
     </Page>
   );
 }

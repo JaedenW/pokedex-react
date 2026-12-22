@@ -57,3 +57,23 @@ describe('searchNames', () => {
     ]);
   });
 });
+
+describe('accents and labels', () => {
+  it('ignores accents', () => {
+    expect(rankMatch('Poké Ball', 'poke-ball')).toBe(0);
+    expect(rankMatch('Flabébé', 'flabebe')).toBe(0);
+  });
+
+  it('also matches the label an entry is shown with', () => {
+    const guides = [
+      { name: 'nature', label: 'Natures' },
+      { name: 'egg-group', label: 'Egg groups' },
+      { name: 'legends-za', label: 'Legends: Z-A' },
+    ];
+    const find = (query: string) =>
+      searchNames(query, guides, 5).map((g) => g.name);
+    expect(find('natures')).toEqual(['nature']);
+    expect(find('egg groups')).toEqual(['egg-group']);
+    expect(find('z-a')).toEqual(['legends-za']);
+  });
+});

@@ -1,8 +1,8 @@
 import React from 'react';
-import { useLocation } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { prefetchPokemonCard } from '../Utils/prefetchPokemonCard';
 import { useLoadMoreOnVisible } from '../Hooks/useLoadMoreOnVisible';
+import { useVisibleCount } from '../Hooks/useVisibleCount';
 import PokemonCard, { type GridEntry } from './PokemonCard';
 import PokemonCardSkeleton from './PokemonCardSkeleton';
 import PokemonTile from './PokemonTile';
@@ -11,9 +11,6 @@ import { EmptyState } from './ui';
 const BATCH_SIZE = { cards: 24, compact: 60 };
 // Lets the visible batch start its requests before the next batch is warmed
 const PREFETCH_DELAY_MS = 600;
-
-// How far each history entry had loaded, so Back shows the same list again
-const loadedByEntry = new Map<string, number>();
 
 interface PokemonGridProps {
   entries: GridEntry[];
@@ -24,7 +21,7 @@ interface PokemonGridProps {
   emptyHint?: React.ReactNode;
 }
 
-export default function PokemonGrid({
+function PokemonGrid({
   entries,
   view = 'cards',
   resetKey,
@@ -32,29 +29,10 @@ export default function PokemonGrid({
   emptyHint,
 }: PokemonGridProps) {
   const queryClient = useQueryClient();
-  const { key } = useLocation();
   const batch = BATCH_SIZE[view];
 
-  const [visibleCount, setVisibleCount] = React.useState(
-    () => loadedByEntry.get(key) ?? batch
-  );
-  const [previousKey, setPreviousKey] = React.useState(resetKey);
-  if (resetKey !== previousKey) {
-    // a new dex, search or filter starts again from the first batch, but
-    // marking a Pokémon as caught inside a filtered list must not jump back
-    setPreviousKey(resetKey);
-    setVisibleCount(batch);
-  }
-
-  React.useEffect(() => {
-    loadedByEntry.set(key, visibleCount);
-  }, [key, visibleCount]);
-
+  const [visibleCount, loadMore] = useVisibleCount(batch, resetKey);
   const hasMore = visibleCount < entries.length;
-  const loadMore = React.useCallback(
-    () => setVisibleCount((count) => count + batch),
-    [batch]
-  );
   const sentinelRef = useLoadMoreOnVisible(loadMore, hasMore, visibleCount);
 
   React.useEffect(() => {
@@ -99,3 +77,6 @@ export default function PokemonGrid({
     </div>
   );
 }
+
+// typing in a filter re-renders the page around it on every key
+export default React.memo(PokemonGrid);

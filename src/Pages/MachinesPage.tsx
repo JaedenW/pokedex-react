@@ -20,7 +20,7 @@ import {
   SelectBox,
   buttonClass,
 } from '../Components/ui';
-import { DEFAULT_GAME } from '../Utils/games';
+import { DEFAULT_GAME, baseGame } from '../Utils/games';
 import { useSelection } from '../Utils/selection';
 import { rankMatch } from '../Utils/search';
 import { compareVersionGroups, versionGroupLabel } from '../Utils/text';
@@ -34,79 +34,91 @@ function machineOrder(item: string) {
   return [KIND_ORDER[kind] ?? 3, Number(number)] as const;
 }
 
+// enough lookups at once to keep the connection busy
+const LOOKAHEAD = 48;
+
+const byMachineOrder = (a: string, b: string) => {
+  const [kindA, numberA] = machineOrder(a);
+  const [kindB, numberB] = machineOrder(b);
+  return kindA - kindB || numberA - numberB;
+};
+
 /**
  * PokeAPI can't list a game's machines directly: each machine item says which
- * record applies per game, and that record names the move.
+ * record applies per game, and that record names the move. That is hundreds of
+ * lookups, so they run in list order, some way ahead of the finished start of
+ * the list, which `machines` holds and which grows as you read.
  */
 function useGameMachines(game: string) {
+  // how far down the list lookups may run
+  const [reach, setReach] = React.useState(LOOKAHEAD);
   const category = useApi<ItemCategory>('item-category/all-machines');
-  const items = useQueries({
-    queries: category.items.map((item) => apiQuery<Item>(`item/${item.name}`)),
-  });
-  const references = items.flatMap((result) =>
-    (result.data?.machines ?? []).filter(
-      (machine) => machine.version_group.name === game
-    )
+  const names = React.useMemo(
+    () => category.items.map((item) => item.name).sort(byMachineOrder),
+    [category]
   );
-  const machines = useQueries({
-    queries: references.map((reference) =>
-      apiQuery<Machine>(pathFromUrl(reference.machine.url))
-    ),
+  const items = useQueries({
+    queries: names.map((name, index) => ({
+      ...apiQuery<Item>(`item/${name}`),
+      enabled: index < reach,
+    })),
   });
+  // DLC adds to its base game's machines
+  const references = items.map((result) =>
+    [game, baseGame(game)]
+      .map((name) =>
+        result.data?.machines.find((m) => m.version_group.name === name)
+      )
+      .find(Boolean)
+  );
+  const wanted = references.flatMap((reference) =>
+    reference ? [pathFromUrl(reference.machine.url)] : []
+  );
+  const records = useQueries({
+    queries: wanted.map((path) => apiQuery<Machine>(path)),
+  });
+  const recordOf = new Map(wanted.map((path, i) => [path, records[i]]));
 
-  const done =
-    items.filter((r) => !r.isPending).length +
-    machines.filter((r) => !r.isPending).length;
-  const total = items.length + references.length;
-  const loaded = machines.flatMap((r) => (r.data ? [r.data] : []));
-  const failed = [...items, ...machines].filter((r) => r.isError);
+  const machines: Machine[] = [];
+  let settled = 0;
+  for (const [index, item] of items.entries()) {
+    const reference = references[index];
+    const record =
+      reference && recordOf.get(pathFromUrl(reference.machine.url));
+    if (item.isPending || record?.isPending) break;
+    settled++;
+    if (record?.data) machines.push(record.data);
+  }
+  React.useEffect(() => setReach(settled + LOOKAHEAD), [settled]);
+  const failed = [...items, ...records].filter((r) => r.isError);
 
   return {
-    done,
-    total,
-    ready: done === total,
-    machines: loaded,
+    progress: Math.round((settled / items.length) * 100),
+    ready: settled === items.length,
+    machines,
     failed: failed.length,
     retry: () => failed.forEach((r) => void r.refetch()),
   };
 }
 
 function MachineList({ game, query }: { game: string; query: string }) {
-  const { done, total, ready, machines, failed, retry } = useGameMachines(game);
+  const { progress, ready, machines, failed, retry } = useGameMachines(game);
 
-  const rows = React.useMemo(
-    () =>
-      [...machines]
-        .sort((a, b) => {
-          const [kindA, numberA] = machineOrder(a.item.name);
-          const [kindB, numberB] = machineOrder(b.item.name);
-          return kindA - kindB || numberA - numberB;
-        })
-        .filter(
-          (machine) =>
-            !query ||
-            rankMatch(query, machine.move.name) !== Infinity ||
-            rankMatch(query, machine.item.name) !== Infinity
-        )
-        .map((machine) => ({
-          name: machine.move.name,
-          label: machine.item.name,
-        })),
-    [machines, query]
+  const rows = machines
+    .filter(
+      (machine) =>
+        !query ||
+        rankMatch(query, machine.move.name) !== Infinity ||
+        rankMatch(query, machine.item.name) !== Infinity
+    )
+    .map((machine) => ({ name: machine.move.name, label: machine.item.name }));
+
+  const status = !ready && (
+    <p className="mb-4 ds-frame px-4 py-3 t-body text-pk-muted">
+      Still looking up this game’s machines: {progress}%
+    </p>
   );
-
-  if (!ready) {
-    return (
-      <div className="ds-frame p-5 text-center">
-        <Loading className="h-24" />
-        <p className="t-body text-pk-muted">
-          Looking up this game’s machines: {done} of {total}
-        </p>
-      </div>
-    );
-  }
-
-  const warning = failed > 0 && (
+  const warning = ready && failed > 0 && (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 ds-frame px-4 py-3">
       <p className="t-body">
         This list is incomplete: {failed} lookups failed.
@@ -121,6 +133,14 @@ function MachineList({ game, query }: { game: string; query: string }) {
     </div>
   );
 
+  if (!rows.length && !ready) {
+    return (
+      <>
+        {status}
+        <Loading className="h-24" />
+      </>
+    );
+  }
   if (!machines.length) {
     if (warning) return warning;
     return (
@@ -134,6 +154,7 @@ function MachineList({ game, query }: { game: string; query: string }) {
 
   return (
     <>
+      {status}
       {warning}
       <MoveRowList
         items={rows}

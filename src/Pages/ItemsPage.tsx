@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import {
   itemCategoryIndexPath,
   itemIndexPath,
@@ -8,6 +8,8 @@ import {
 } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useLoadMoreOnVisible } from '../Hooks/useLoadMoreOnVisible';
+import { useUrlFilters } from '../Hooks/useUrlFilters';
+import { useVisibleCount } from '../Hooks/useVisibleCount';
 import ItemImage from '../Components/ItemImage';
 import PageHeader from '../Components/PageHeader';
 import SectionTabs, { ITEM_TABS } from '../Components/SectionTabs';
@@ -15,6 +17,7 @@ import {
   EmptyState,
   Page,
   Panel,
+  ResultCount,
   SearchInput,
   SelectBox,
 } from '../Components/ui';
@@ -29,25 +32,15 @@ export default function ItemsPage() {
   useDocumentTitle('Items');
   const index = useApi<NamedAPIResourceList>(itemIndexPath);
   const categories = useApi<NamedAPIResourceList>(itemCategoryIndexPath);
-  const [params, setParams] = useSearchParams();
-  const [isPending, startTransition] = React.useTransition();
-  const query = params.get('q') ?? '';
+  const {
+    params,
+    query,
+    deferredQuery: deferred,
+    setQuery,
+    setParam,
+    isPending,
+  } = useUrlFilters();
   const category = params.get('category') ?? '';
-  const deferred = React.useDeferredValue(query);
-
-  function setParam(key: string, value: string | null) {
-    startTransition(() => {
-      setParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          if (value) next.set(key, value);
-          else next.delete(key);
-          return next;
-        },
-        { replace: true }
-      );
-    });
-  }
 
   const inCategory = useOptionalApi<ItemCategory>(
     category && `item-category/${category}`
@@ -63,18 +56,9 @@ export default function ItemsPage() {
   }, [index, inCategory, deferred]);
 
   const resetKey = `${deferred}|${category}`;
-  const [count, setCount] = React.useState(BATCH);
-  const [previousKey, setPreviousKey] = React.useState(resetKey);
-  if (resetKey !== previousKey) {
-    setPreviousKey(resetKey);
-    setCount(BATCH);
-  }
+  const [count, showMore] = useVisibleCount(BATCH, resetKey);
   const hasMore = count < items.length;
-  const sentinelRef = useLoadMoreOnVisible(
-    React.useCallback(() => setCount((c) => c + BATCH), []),
-    hasMore,
-    count
-  );
+  const sentinelRef = useLoadMoreOnVisible(showMore, hasMore, count);
 
   return (
     <Page>
@@ -87,7 +71,7 @@ export default function ItemsPage() {
             label="Search items"
             placeholder="Search items…"
             value={query}
-            onChange={(value) => setParam('q', value || null)}
+            onChange={setQuery}
             className="min-w-52 flex-1"
           />
           <SelectBox
@@ -104,6 +88,9 @@ export default function ItemsPage() {
             ))}
           </SelectBox>
         </div>
+        {(query || category) && (
+          <ResultCount className="mt-3">{items.length} shown</ResultCount>
+        )}
       </Panel>
 
       <div className={cn('transition-opacity', isPending && 'opacity-60')}>

@@ -80,7 +80,7 @@ export default function PokemonHero({
   const genus = firstEnglish(species.genera)?.genus;
 
   return (
-    <article className="grid gap-4 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
+    <article className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
       <div
         className="relative overflow-hidden ds-frame"
         style={{
@@ -106,12 +106,12 @@ export default function PokemonHero({
           key={art}
           src={art}
           alt={`${displayName}${form === 'Default' ? '' : ` (${form})`}`}
-          className="relative mx-auto my-6 size-48 object-contain drop-shadow-xl sm:my-8 sm:size-80"
+          className="relative mx-auto my-6 size-48 max-w-full object-contain drop-shadow-xl sm:my-8 sm:size-80"
           decoding="async"
         />
       </div>
 
-      <div className="flex flex-col justify-center ds-frame p-5 sm:p-8">
+      <div className="flex flex-col justify-center ds-frame p-[min(1.25rem,5vw)] sm:p-8">
         <p className="t-label text-pk-muted">
           {dexNumber !== undefined && (
             <>

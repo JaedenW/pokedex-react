@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLoadMoreOnVisible } from '../Hooks/useLoadMoreOnVisible';
+import { useVisibleCount } from '../Hooks/useVisibleCount';
 import MoveRow, { MoveRowSkeleton } from './MoveRow';
 import { EmptyState } from './ui';
 
@@ -23,18 +24,9 @@ export default function MoveRowList({
   resetKey: string;
   emptyTitle?: string;
 }) {
-  const [count, setCount] = React.useState(BATCH);
-  const [previousKey, setPreviousKey] = React.useState(resetKey);
-  if (resetKey !== previousKey) {
-    setPreviousKey(resetKey);
-    setCount(BATCH);
-  }
+  const [count, showMore] = useVisibleCount(BATCH, resetKey);
   const hasMore = count < items.length;
-  const sentinelRef = useLoadMoreOnVisible(
-    React.useCallback(() => setCount((c) => c + BATCH), []),
-    hasMore,
-    count
-  );
+  const sentinelRef = useLoadMoreOnVisible(showMore, hasMore, count);
 
   if (!items.length) return <EmptyState title={emptyTitle} />;
 

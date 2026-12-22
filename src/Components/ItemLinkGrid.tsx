@@ -1,5 +1,5 @@
-import React from 'react';
 import { Link } from 'react-router';
+import { useVisibleCount } from '../Hooks/useVisibleCount';
 import { getDisplayName } from '../Utils/text';
 import ItemImage from './ItemImage';
 import { EmptyState, buttonClass } from './ui';
@@ -15,7 +15,10 @@ export default function ItemLinkGrid({
   items: NamedAPIResource[];
   emptyTitle?: string;
 }) {
-  const [count, setCount] = React.useState(BATCH);
+  const [count, showMore] = useVisibleCount(
+    BATCH,
+    `${items[0]?.name}|${items.length}`
+  );
 
   if (!items.length) return <EmptyState title={emptyTitle} />;
 
@@ -40,7 +43,7 @@ export default function ItemLinkGrid({
         <div className="mt-4 text-center">
           <button
             type="button"
-            onClick={() => setCount((c) => c + BATCH)}
+            onClick={showMore}
             className={buttonClass('primary', 'md')}
           >
             Show more ({items.length - count} left)

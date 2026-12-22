@@ -1,59 +1,50 @@
 import React from 'react';
-import { useSearchParams } from 'react-router';
 import { moveIndexPath, useApi, useOptionalApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
+import { useUrlFilters } from '../Hooks/useUrlFilters';
 import MoveRowList from '../Components/MoveRowList';
 import PageHeader from '../Components/PageHeader';
 import SectionTabs, { MOVE_TABS } from '../Components/SectionTabs';
-import { Chip, Page, Panel, SearchInput, SelectBox } from '../Components/ui';
+import {
+  Chip,
+  Page,
+  Panel,
+  ResultCount,
+  SearchInput,
+  SelectBox,
+} from '../Components/ui';
 import { rankMatch } from '../Utils/search';
 import { TYPES } from '../Utils/typeChart';
-import { useIntroducedByGame } from '../Hooks/useGame';
-import { useSelection } from '../Utils/selection';
+import {
+  useGame,
+  useIntroducedByGame,
+  useMovesOfClass,
+} from '../Hooks/useGame';
 import { getDisplayName, versionGroupLabel } from '../Utils/text';
 import { cn } from '../Utils/cn';
-import type { DamageClass, NamedAPIResourceList, Type } from '../types/pokeapi';
+import type { NamedAPIResourceList, Type } from '../types/pokeapi';
 
 const CLASSES = ['physical', 'special', 'status'];
 
 export default function MovesPage() {
   useDocumentTitle('Moves');
   const index = useApi<NamedAPIResourceList>(moveIndexPath);
-  const [params, setParams] = useSearchParams();
-  const [isPending, startTransition] = React.useTransition();
-  const query = params.get('q') ?? '';
+  const { params, query, deferredQuery, setQuery, setParam, isPending } =
+    useUrlFilters();
   const type = params.get('type') ?? '';
   const damageClass = params.get('class') ?? '';
   const sort = params.get('sort') ?? 'id';
-  const deferredQuery = React.useDeferredValue(query);
-
-  function setParam(key: string, value: string | null) {
-    startTransition(() => {
-      setParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          if (value) next.set(key, value);
-          else next.delete(key);
-          return next;
-        },
-        { replace: true }
-      );
-    });
-  }
 
   // names of moves of the chosen type and class, from PokeAPI's own lists
   const typeMoves = useOptionalApi<Type>(type && `type/${type}`)?.moves;
-  const classMoves = useOptionalApi<DamageClass>(
-    damageClass && `move-damage-class/${damageClass}`
-  )?.moves;
+  const { game, generation } = useGame();
+  const inClass = useMovesOfClass(damageClass, generation);
 
-  const { game } = useSelection();
   const showAll = params.has('all');
   const introduced = useIntroducedByGame('moves', showAll);
 
   const items = React.useMemo(() => {
     const inType = typeMoves && new Set(typeMoves.map((m) => m.name));
-    const inClass = classMoves && new Set(classMoves.map((m) => m.name));
     let list = index.results.filter(
       (move) =>
         (!inType || inType.has(move.name)) &&
@@ -65,7 +56,7 @@ export default function MovesPage() {
       list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     }
     return list.map((move) => ({ name: move.name }));
-  }, [index, typeMoves, classMoves, deferredQuery, sort, introduced]);
+  }, [index, typeMoves, inClass, deferredQuery, sort, introduced]);
 
   return (
     <Page>
@@ -78,7 +69,7 @@ export default function MovesPage() {
             label="Search moves"
             placeholder="Search moves…"
             value={query}
-            onChange={(value) => setParam('q', value || null)}
+            onChange={setQuery}
             className="min-w-52 flex-1"
           />
           {/* side by side on phones, so the list starts on the first screen */}
@@ -109,16 +100,21 @@ export default function MovesPage() {
             </SelectBox>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          {/* one swipeable row on phones */}
-          <div className="-mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            <Chip active={!damageClass} onClick={() => setParam('class', null)}>
-              Any class
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {/* narrow enough for all four to share a row on phones */}
+            <Chip
+              active={!damageClass}
+              onClick={() => setParam('class', null)}
+              className="max-sm:px-2.5"
+            >
+              Any
             </Chip>
             {CLASSES.map((c) => (
               <Chip
                 key={c}
                 active={damageClass === c}
+                className="max-sm:px-2.5"
                 onClick={() => setParam('class', damageClass === c ? null : c)}
               >
                 {getDisplayName(c)}
@@ -133,9 +129,9 @@ export default function MovesPage() {
               </Chip>
             )}
           </div>
-          <span className="shrink-0 t-small text-pk-muted">
+          <ResultCount className="ml-auto shrink-0">
             {items.length} shown
-          </span>
+          </ResultCount>
         </div>
       </Panel>
 

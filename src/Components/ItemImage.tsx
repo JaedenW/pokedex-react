@@ -11,9 +11,9 @@ export default function ItemImage({
   name: string;
   className?: string;
 }) {
-  const [failed, setFailed] = React.useState(false);
+  const [failed, setFailed] = React.useState<string>();
 
-  if (failed) {
+  if (failed === name) {
     return (
       <span
         className={cn(
@@ -32,7 +32,7 @@ export default function ItemImage({
       alt=""
       loading="lazy"
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={() => setFailed(name)}
       className={cn('object-contain [image-rendering:pixelated]', className)}
     />
   );

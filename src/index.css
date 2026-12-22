@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* a phone on its side */
+@custom-variant short (@media (max-height: 30rem));
+
 /*
   Design tokens. The palette is the original navy, yellow, cream and red; the
   rest are tints of it, so every surface and text colour comes from one family.
@@ -9,6 +12,7 @@
   --color-pk-navy-deep: #061a40;
   --color-pk-yellow: #ffcc00;
   --color-pk-gold: #d5a100;
+  --color-pk-bronze: #856200; /* gold that reads as text on white */
   --color-pk-red: #fb1b1b;
   --color-pk-cream: #e9e7db;
   --color-pk-silver: #dfdfdf;
@@ -126,6 +130,17 @@
   text-shadow: 2px 2px 0 rgb(0 0 0 / 0.5);
 }
 
+/*
+  Text in the fixed bars. It stops growing at a share of the screen width, so
+  enlarged text can't push a tab off the edge.
+*/
+@utility t-bar {
+  font-size: min(1.125rem, 4.8vw);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 /* layout measurements shared by the header, tab bar and scroll area */
 :root {
   --header-h: 4rem;
@@ -134,6 +149,14 @@
 @media (min-width: 64rem) {
   :root {
     --header-h: 4.75rem;
+  }
+}
+
+/* phones on their side: slimmer bars leave more room for the page */
+@media (max-height: 30rem) and (max-width: 63.99rem) {
+  :root {
+    --header-h: 3.5rem;
+    --tabbar-h: calc(3rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

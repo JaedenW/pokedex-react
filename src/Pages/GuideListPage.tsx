@@ -25,6 +25,30 @@ const NATURE_STATS = [
   'speed',
 ];
 
+// so all six columns fit on a phone
+const SHORT_LABELS: Record<string, string> = {
+  attack: 'Atk',
+  defense: 'Def',
+  'special-attack': 'SpA',
+  'special-defense': 'SpD',
+  speed: 'Spe',
+};
+
+function StatHeading({ sign, stat }: { sign: string; stat: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className="tracking-normal sm:hidden">
+        {sign}
+        {SHORT_LABELS[stat]}
+      </span>
+      <span className="sr-only sm:not-sr-only">
+        {sign}
+        {STAT_LABELS[stat]}
+      </span>
+    </>
+  );
+}
+
 function useAll<T>(resource: string) {
   const list = useApi<NamedAPIResourceList>(`${resource}?limit=200`);
   return useSuspenseQueries({
@@ -45,15 +69,17 @@ function NatureGrid() {
     <div className="space-y-4">
       <Panel title="Raises and lowers">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[34rem] border-separate border-spacing-1 text-center t-small">
+          <table className="w-full border-separate border-spacing-0.5 text-center t-small max-sm:text-[1.0625rem] sm:border-spacing-1">
             <thead>
               <tr>
                 <th className="t-label font-normal text-pk-muted">
-                  ▲ raises / lowers ▼
+                  <span className="sr-only sm:not-sr-only">
+                    ▲ raises / lowers ▼
+                  </span>
                 </th>
                 {NATURE_STATS.map((stat) => (
                   <th key={stat} className="t-label text-pk-red">
-                    −{STAT_LABELS[stat]}
+                    <StatHeading sign="−" stat={stat} />
                   </th>
                 ))}
               </tr>
@@ -62,7 +88,7 @@ function NatureGrid() {
               {NATURE_STATS.map((up) => (
                 <tr key={up}>
                   <th scope="row" className="t-label text-green-700">
-                    +{STAT_LABELS[up]}
+                    <StatHeading sign="+" stat={up} />
                   </th>
                   {NATURE_STATS.map((down) => {
                     const nature = find(up, down);
@@ -77,7 +103,7 @@ function NatureGrid() {
                         {nature && (
                           <Link
                             to={`/guide/nature/${nature.name}`}
-                            className="block rounded-lg border border-pk-line px-1.5 py-2 font-bold transition hover:border-pk-navy hover:bg-pk-yellow/30"
+                            className="block rounded-lg border border-pk-line py-2 font-bold transition hover:border-pk-navy hover:bg-pk-yellow/30 sm:px-1.5"
                           >
                             {getDisplayName(nature.name)}
                           </Link>

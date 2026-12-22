@@ -8,6 +8,7 @@ import SearchPalette from './Components/SearchPalette';
 import { Loading } from './Components/ui';
 import { useScrollRestoration } from './Hooks/useScrollRestoration';
 import { GameSelectorModal } from './Components/GameSelector';
+import { ANNOUNCER_ID } from './Utils/announce';
 import { dexHref } from './Utils/dex';
 import { useSelection } from './Utils/selection';
 import './index.css';
@@ -46,13 +47,31 @@ function App() {
 
   useScrollRestoration(scrollRef);
 
+  // the page area is what scrolls, so keys only reach it while it has focus;
+  // this also moves screen readers to the new page
+  React.useEffect(() => {
+    scrollRef.current?.focus({ preventScroll: true });
+  }, [pathname]);
+
   return (
     <>
+      <a
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault(); // a hash would add a history entry
+          scrollRef.current?.focus();
+        }}
+        className="fixed top-2 left-2 z-50 -translate-y-20 rounded-full ds-gloss-yellow px-5 py-2 t-body font-bold text-pk-navy ds-key focus:translate-y-0"
+      >
+        Skip to content
+      </a>
       <Navbar />
       <main
         ref={scrollRef}
+        id="main"
+        tabIndex={-1}
         data-scroll-root
-        className="fixed inset-x-0 top-(--header-h) bottom-(--tabbar-h) overflow-y-scroll overscroll-contain lg:bottom-0"
+        className="fixed inset-x-0 top-(--header-h) bottom-(--tabbar-h) overflow-y-scroll overscroll-contain outline-none lg:bottom-0"
       >
         <ErrorBoundary resetKey={pathname + search}>
           <React.Suspense
@@ -102,6 +121,7 @@ function App() {
         </ErrorBoundary>
       </main>
       <BottomTabs />
+      <p id={ANNOUNCER_ID} role="status" className="sr-only" />
       <SearchPalette />
       <GameSelectorModal />
     </>

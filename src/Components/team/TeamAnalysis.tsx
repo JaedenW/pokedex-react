@@ -206,7 +206,12 @@ export default function TeamAnalysis({
       </Panel>
 
       <Panel title="Base stats">
-        <div className="overflow-x-auto rounded-xl border border-pk-line bg-white">
+        <div
+          role="region"
+          aria-label="Base stats"
+          tabIndex={0}
+          className="overflow-x-auto rounded-xl border border-pk-line bg-white"
+        >
           <table className="w-full min-w-[34rem] border-collapse text-right">
             <thead>
               <tr className="t-label text-pk-muted">

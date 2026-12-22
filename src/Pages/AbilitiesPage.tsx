@@ -1,7 +1,9 @@
 import React from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { abilityIndexPath, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
+import { useUrlFilters } from '../Hooks/useUrlFilters';
+import { useVisibleCount } from '../Hooks/useVisibleCount';
 import PageHeader from '../Components/PageHeader';
 import SectionTabs, { MOVE_TABS } from '../Components/SectionTabs';
 import {
@@ -9,6 +11,7 @@ import {
   EmptyState,
   Page,
   Panel,
+  ResultCount,
   SearchInput,
   buttonClass,
 } from '../Components/ui';
@@ -23,12 +26,19 @@ const BATCH = 90;
 export default function AbilitiesPage() {
   useDocumentTitle('Abilities');
   const index = useApi<NamedAPIResourceList>(abilityIndexPath);
-  const [params, setParams] = useSearchParams();
-  const query = params.get('q') ?? '';
-  const deferred = React.useDeferredValue(query);
-  const [count, setCount] = React.useState(BATCH);
+  const {
+    params,
+    query,
+    deferredQuery: deferred,
+    setQuery,
+    setParam,
+  } = useUrlFilters();
   const { game } = useSelection();
   const showAll = params.has('all');
+  const [count, showMore] = useVisibleCount(
+    BATCH,
+    `${deferred}|${game}|${showAll}`
+  );
   const introduced = useIntroducedByGame('abilities', showAll);
 
   const abilities = React.useMemo(
@@ -43,19 +53,6 @@ export default function AbilitiesPage() {
     [index, deferred, introduced]
   );
 
-  function setParam(key: string, value: string | null) {
-    setCount(BATCH);
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        return next;
-      },
-      { replace: true }
-    );
-  }
-
   return (
     <Page>
       <PageHeader title="Abilities" subtitle={`${index.count} abilities`} />
@@ -65,19 +62,21 @@ export default function AbilitiesPage() {
           label="Search abilities"
           placeholder="Search abilities…"
           value={query}
-          onChange={(value) => setParam('q', value || null)}
+          onChange={setQuery}
         />
-        {game && (
+        {(game || query) && (
           <div className="mt-3 flex items-center gap-2">
-            <Chip
-              active={!showAll}
-              onClick={() => setParam('all', showAll ? null : '1')}
-            >
-              Up to {versionGroupLabel(game)}
-            </Chip>
-            <span className="ml-auto t-small text-pk-muted">
+            {game && (
+              <Chip
+                active={!showAll}
+                onClick={() => setParam('all', showAll ? null : '1')}
+              >
+                Up to {versionGroupLabel(game)}
+              </Chip>
+            )}
+            <ResultCount className="ml-auto">
               {abilities.length} shown
-            </span>
+            </ResultCount>
           </div>
         )}
       </Panel>
@@ -100,7 +99,7 @@ export default function AbilitiesPage() {
             <div className="mt-5 text-center">
               <button
                 type="button"
-                onClick={() => setCount((c) => c + BATCH)}
+                onClick={showMore}
                 className={buttonClass('primary', 'md')}
               >
                 Show more ({abilities.length - count} left)

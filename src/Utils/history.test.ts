@@ -238,3 +238,45 @@ describe('labels', () => {
     expect(locationLabel('canalave-city', 'sinnoh')).toBe('Canalave City');
   });
 });
+
+describe('DLC learnsets', () => {
+  const pikachu = {
+    moves: [
+      {
+        move: r('thunderbolt'),
+        version_group_details: [{ version_group: r('scarlet-violet') }],
+      },
+    ],
+  } as unknown as Pokemon;
+
+  it("uses the base game's learnset", () => {
+    expect(movesLearnableIn(pikachu, 'the-teal-mask').has('thunderbolt')).toBe(
+      true
+    );
+    expect(learnsMovesIn(pikachu, 'the-indigo-disk')).toBe(true);
+  });
+
+  it('does not borrow from another base game', () => {
+    expect(learnsMovesIn(pikachu, 'the-isle-of-armor')).toBe(false);
+  });
+});
+
+describe('moveHistory rows', () => {
+  const english = { name: 'en', url: '' };
+  it('keeps rows that only change the effect, and drops empty ones', () => {
+    const move = {
+      past_values: [
+        { ...past('x-y', {}), effect_entries: [] },
+        {
+          ...past('black-white', {}),
+          effect_entries: [
+            { effect: 'Raises Sp. Atk.', short_effect: '', language: english },
+          ],
+        },
+      ],
+    } as unknown as Move;
+    expect(moveHistory(move).map((row) => row.version_group.name)).toEqual([
+      'black-white',
+    ]);
+  });
+});

@@ -5,7 +5,8 @@ import { pokemonSpriteUrl } from '../api/sprites';
 import { useGame } from '../Hooks/useGame';
 import { pokemonHref } from '../Utils/dex';
 import { getDisplayName, versionLabel } from '../Utils/text';
-import { summarise, type MethodSummary } from '../Utils/encounters';
+import { levelRange, summarise, type EncounterLine } from '../Utils/encounters';
+import { groupBy } from '../Utils/groupBy';
 import { EmptyState, SelectBox } from './ui';
 import type {
   LocationArea,
@@ -13,8 +14,10 @@ import type {
   NamedAPIResourceList,
 } from '../types/pokeapi';
 
-interface Row extends MethodSummary {
+interface Row {
   pokemon: NamedAPIResource;
+  /** Best chance first */
+  lines: EncounterLine[];
 }
 
 /** What can be caught in one area in one game, grouped by how you find it. */
@@ -50,10 +53,11 @@ export default function AreaEncounters({ name }: { name: string }) {
       (d) => d.version.name === version
     );
     if (!details) continue;
-    for (const row of summarise(details.encounter_details)) {
-      byMethod.set(row.method, [
-        ...(byMethod.get(row.method) ?? []),
-        { ...row, pokemon: encounter.pokemon },
+    const lines = summarise(details.encounter_details);
+    for (const [method, sameMethod] of groupBy(lines, (l) => l.method)) {
+      byMethod.set(method, [
+        ...(byMethod.get(method) ?? []),
+        { pokemon: encounter.pokemon, lines: sameMethod },
       ]);
     }
   }
@@ -98,10 +102,10 @@ export default function AreaEncounters({ name }: { name: string }) {
             </h3>
             <ul className="grid gap-2 md:grid-cols-2">
               {[...rows]
-                .sort((a, b) => b.chance - a.chance)
+                .sort((a, b) => b.lines[0].chance - a.lines[0].chance)
                 .map((row) => (
                   <li
-                    key={`${row.pokemon.name}${row.conditions}`}
+                    key={row.pokemon.name}
                     className="rounded-xl border border-pk-line bg-white"
                   >
                     <Link
@@ -118,17 +122,20 @@ export default function AreaEncounters({ name }: { name: string }) {
                         <span className="block t-body leading-tight font-bold break-words">
                           {getDisplayName(row.pokemon.name)}
                         </span>
-                        <span className="block t-small text-pk-muted">
-                          Lv{' '}
-                          {row.minLevel === row.maxLevel
-                            ? row.minLevel
-                            : `${row.minLevel}–${row.maxLevel}`}
-                          {row.conditions.length > 0 &&
-                            ` · ${row.conditions.map((c) => getDisplayName(c)).join(', ')}`}
-                        </span>
-                      </span>
-                      <span className="shrink-0 t-body font-bold text-pk-gold">
-                        {row.chance}%
+                        {row.lines.map((line) => (
+                          <span
+                            key={line.when}
+                            className="flex justify-between gap-3 t-small text-pk-muted"
+                          >
+                            <span className="min-w-0">
+                              {levelRange(line)}
+                              {line.when && ` · ${line.when}`}
+                            </span>
+                            <span className="shrink-0 font-bold text-pk-bronze">
+                              {line.chance}%
+                            </span>
+                          </span>
+                        ))}
                       </span>
                     </Link>
                   </li>

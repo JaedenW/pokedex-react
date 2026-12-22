@@ -1,5 +1,6 @@
 const normalise = (text: string) =>
   text
+    .normalize('NFD') // splits é into e and an accent, dropped below
     .toLowerCase()
     .replace(/[-_]+/g, ' ')
     .replace(/[^a-z0-9 ]/g, '')
@@ -20,17 +21,22 @@ export function rankMatch(query: string, name: string) {
 const idOf = (entry: { url?: string }) =>
   entry.url ? Number(entry.url.split('/').filter(Boolean).at(-1)) : 0;
 
+/** Matches the name PokeAPI uses or the label it is shown with. */
+const rankEntry = (query: string, entry: { name: string; label?: string }) =>
+  Math.min(
+    rankMatch(query, entry.name),
+    entry.label ? rankMatch(query, entry.label) : Infinity
+  );
+
 /**
  * Best matches first. Ties go to the lower id (so Charmander comes before
  * Charcadet), then to the shorter name.
  */
-export function searchNames<T extends { name: string; url?: string }>(
-  query: string,
-  entries: T[],
-  limit: number
-) {
+export function searchNames<
+  T extends { name: string; url?: string; label?: string },
+>(query: string, entries: T[], limit: number) {
   return entries
-    .map((entry) => ({ entry, rank: rankMatch(query, entry.name) }))
+    .map((entry) => ({ entry, rank: rankEntry(query, entry) }))
     .filter(({ rank }) => rank !== Infinity)
     .sort(
       (a, b) =>

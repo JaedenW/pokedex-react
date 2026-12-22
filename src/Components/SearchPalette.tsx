@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import {
   abilityIndexPath,
@@ -9,6 +10,7 @@ import {
   useApiQuery,
 } from '../api/pokeapi';
 import { itemSpriteUrl, pokemonSpriteUrl, typeIconUrl } from '../api/sprites';
+import { useDialog } from '../Hooks/useDialog';
 import { useSearch } from '../Utils/SearchContext';
 import { rankMatch, searchNames } from '../Utils/search';
 import { TYPES } from '../Utils/typeChart';
@@ -73,7 +75,11 @@ const QUICK_LINKS: Result[] = [
   { kind: 'link', name: 'guide', label: 'Guide', to: '/guide' },
 ];
 
-const GAME_NAMES = Object.keys(VERSION_GROUP_LABELS);
+const GAMES = Object.entries(VERSION_GROUP_LABELS).map(([name, label]) => ({
+  name,
+  label,
+}));
+const GUIDES = GUIDE_RESOURCES.map((r) => ({ name: r.id, label: r.title }));
 
 // where a result of each kind lives, when it isn't /kind/name
 const RESULT_PATH: Partial<Record<Kind, string>> = {
@@ -110,6 +116,7 @@ export default function SearchPalette() {
   const navigate = useNavigate();
   const [query, setQuery] = React.useState('');
   const [active, setActive] = React.useState(0);
+  const overlayRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const listRef = React.useRef<HTMLUListElement>(null);
 
@@ -123,7 +130,9 @@ export default function SearchPalette() {
     'location?limit=2000',
     isOpen
   );
-  const loading = species.isLoading || moves.isLoading;
+  const lists = [species, moves, abilities, items, berries, natures, locations];
+  const loading = lists.some((list) => list.isLoading);
+  const failed = lists.filter((list) => list.isError);
 
   // Ctrl/⌘ + K toggles; "/" opens when you're not typing somewhere
   React.useEffect(() => {
@@ -145,9 +154,9 @@ export default function SearchPalette() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, openSearch, closeSearch]);
 
+  useDialog(isOpen, closeSearch, overlayRef, inputRef);
   React.useEffect(() => {
-    if (isOpen) inputRef.current?.focus();
-    else setQuery('');
+    if (!isOpen) setQuery('');
   }, [isOpen]);
 
   const speciesIds = React.useMemo(
@@ -199,7 +208,7 @@ export default function SearchPalette() {
     }
     const add = (
       kind: Exclude<Kind, 'link'>,
-      list: { name: string }[],
+      list: { name: string; label?: string }[],
       limit: number
     ) =>
       searchNames(q, list, limit).forEach((entry) => {
@@ -221,21 +230,23 @@ export default function SearchPalette() {
     add('berry', berries.data?.results ?? [], 3);
     add('location', locations.data?.results ?? [], 5);
     add('nature', natures.data?.results ?? [], 3);
-    add(
-      'game',
-      GAME_NAMES.filter(
-        (name) => rankMatch(q, VERSION_GROUP_LABELS[name]) !== Infinity
-      ).map((name) => ({ name })),
-      3
+    add('game', GAMES, 3);
+    add('guide', GUIDES, 3);
+    found.push(
+      ...searchNames(
+        q,
+        QUICK_LINKS.filter((link) => !found.some((f) => f.to === link.to)),
+        3
+      )
     );
-    add(
-      'guide',
-      GUIDE_RESOURCES.filter((r) => rankMatch(q, r.title) !== Infinity).map(
-        (r) => ({ name: r.id })
-      ),
-      3
+    // a section holding exactly what was typed goes first
+    const exact = new Set(
+      found.filter((f) => rankMatch(q, f.label) === 0).map((f) => f.kind)
     );
-    return found;
+    return [
+      ...found.filter((f) => exact.has(f.kind)),
+      ...found.filter((f) => !exact.has(f.kind)),
+    ];
   }, [
     query,
     species.data,
@@ -262,9 +273,7 @@ export default function SearchPalette() {
   }
 
   function onKeyDown(event: React.KeyboardEvent) {
-    if (event.key === 'Escape') {
-      closeSearch();
-    } else if (event.key === 'ArrowDown') {
+    if (event.key === 'ArrowDown') {
       event.preventDefault();
       setActive((index) => Math.min(index + 1, results.length - 1));
     } else if (event.key === 'ArrowUp') {
@@ -280,8 +289,10 @@ export default function SearchPalette() {
 
   const hasQuery = query.trim().length > 0;
 
-  return (
+  // a portal, so everything else can be made inert behind it
+  return createPortal(
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-[60] bg-pk-navy-deep/60 backdrop-blur-sm"
       onMouseDown={closeSearch}
     >
@@ -290,7 +301,6 @@ export default function SearchPalette() {
         aria-modal="true"
         aria-label="Search"
         onMouseDown={(event) => event.stopPropagation()}
-        onKeyDown={onKeyDown}
         className="flex h-full flex-col bg-pk-cream sm:mx-auto sm:mt-[8vh] sm:h-auto sm:max-h-[78vh] sm:max-w-xl sm:overflow-hidden sm:rounded-xl sm:shadow-2xl"
       >
         <div className="flex items-center gap-2 border-b-4 border-pk-yellow bg-pk-navy p-3">
@@ -299,6 +309,10 @@ export default function SearchPalette() {
             ref={inputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={onKeyDown}
+            role="combobox"
+            aria-expanded={results.length > 0}
+            aria-autocomplete="list"
             placeholder="Search Pokémon, moves, items, places…"
             aria-label="Search"
             aria-controls="search-results"
@@ -320,20 +334,37 @@ export default function SearchPalette() {
           </button>
         </div>
 
+        {hasQuery && (loading || failed.length > 0 || !results.length) && (
+          <div
+            role="status"
+            className="px-4 pt-4 text-center t-body text-pk-muted"
+          >
+            {loading ? (
+              'Loading…'
+            ) : failed.length > 0 ? (
+              <>
+                Some lists didn’t load, so results may be missing.{' '}
+                <button
+                  type="button"
+                  onClick={() => failed.forEach((list) => void list.refetch())}
+                  className="font-bold text-pk-navy underline underline-offset-2"
+                >
+                  Try again
+                </button>
+              </>
+            ) : (
+              <>Nothing found for “{query.trim()}”.</>
+            )}
+          </div>
+        )}
+
         <ul
           id="search-results"
           ref={listRef}
           role="listbox"
+          aria-label="Results"
           className="flex-1 overflow-y-auto overscroll-contain p-2"
         >
-          {loading && hasQuery && (
-            <li className="p-4 text-center t-body text-pk-muted">Loading…</li>
-          )}
-          {!loading && hasQuery && results.length === 0 && (
-            <li className="p-6 text-center t-body text-pk-muted">
-              Nothing found for “{query.trim()}”.
-            </li>
-          )}
           {results.map((result, index) => {
             const showHeader =
               index === 0 || results[index - 1].kind !== result.kind;
@@ -377,6 +408,7 @@ export default function SearchPalette() {
           ↑ ↓ to move · Enter to open · Esc to close
         </p>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

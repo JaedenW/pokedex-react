@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { useMove } from '../api/pokeapi';
-import { moveValuesIn } from '../Utils/history';
-import { useSelection } from '../Utils/selection';
+import { useGame } from '../Hooks/useGame';
+import { damageClassIn, moveValuesIn } from '../Utils/history';
 import { firstEnglish, getDisplayName } from '../Utils/text';
 import { cn } from '../Utils/cn';
 import TypeBadge from './TypeBadge';
@@ -11,8 +11,8 @@ import { Pill } from './ui';
 
 const CLASS_COLOURS: Record<string, string> = {
   physical: '#C22E28',
-  special: '#6390F0',
-  status: '#8d8d8d',
+  special: '#3D63C4',
+  status: '#696969',
 };
 
 export function DamageClassPill({ name }: { name: string }) {
@@ -49,7 +49,7 @@ export default function MoveRow({
   label?: string;
 }) {
   const move = useMove(name);
-  const { game } = useSelection();
+  const { game, generation } = useGame();
   const values = moveValuesIn(move, game);
   const [open, setOpen] = React.useState(false);
   const effect = firstEnglish(move.effect_entries);
@@ -58,12 +58,12 @@ export default function MoveRow({
     <li className="rounded-xl border border-pk-line bg-white">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 sm:px-4">
         {label ? (
-          <span className="w-14 shrink-0 t-body font-bold text-pk-gold uppercase">
+          <span className="w-14 shrink-0 t-body font-bold text-pk-bronze uppercase">
             {label}
           </span>
         ) : (
           level !== undefined && (
-            <span className="w-10 shrink-0 t-body font-bold text-pk-gold">
+            <span className="w-10 shrink-0 t-body font-bold text-pk-bronze">
               {level || 'Evo'}
             </span>
           )
@@ -88,7 +88,9 @@ export default function MoveRow({
         </button>
         {/* phones: name and type on the first line, numbers on the second */}
         <span className="basis-full sm:hidden" />
-        <DamageClassPill name={move.damage_class.name} />
+        <DamageClassPill
+          name={damageClassIn(move, values.type.name, generation)}
+        />
         <Stat label="Pow" value={values.power} />
         <Stat label="Acc" value={values.accuracy} />
         <Stat label="PP" value={values.pp} />

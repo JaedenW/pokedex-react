@@ -6,8 +6,8 @@ import type {
   PokemonAbility,
   PokemonStat,
 } from '../types/pokeapi';
-import { generationNumber } from './games';
-import { compareVersionGroups } from './text';
+import { baseGame, generationNumber } from './games';
+import { compareVersionGroups, englishEffect } from './text';
 
 /*
   PokeAPI records history two ways. Moves list their old values against the
@@ -55,9 +55,22 @@ export function moveValuesIn(move: Move, game: string | null): MoveValues {
 
 /** Every change to a move, oldest first, as "before this game" rows. */
 export function moveHistory(move: Move) {
-  return [...(move.past_values ?? [])].sort((a, b) =>
-    compareVersionGroups(a.version_group.name, b.version_group.name)
-  );
+  return (move.past_values ?? [])
+    .map((row) => ({
+      ...row,
+      effect: englishEffect(row.effect_entries)?.effect,
+    }))
+    .filter(
+      (row) =>
+        row.effect ||
+        row.type ||
+        [row.power, row.accuracy, row.pp, row.effect_chance].some(
+          (value) => value !== null
+        )
+    )
+    .sort((a, b) =>
+      compareVersionGroups(a.version_group.name, b.version_group.name)
+    );
 }
 
 /**
@@ -65,22 +78,24 @@ export function moveHistory(move: Move) {
  * Pokémon the game still has, such as Charizard in Platinum.
  */
 export const learnsMovesIn = (pokemon: Pokemon, game: string) =>
-  pokemon.moves.some((move) =>
-    move.version_group_details.some((d) => d.version_group.name === game)
-  );
+  movesLearnableIn(pokemon, game).size > 0;
 
 /** The moves a Pokémon can learn in a game, by any method. */
-export const movesLearnableIn = (pokemon: Pokemon, game: string) =>
-  new Set(
+export function movesLearnableIn(pokemon: Pokemon, game: string) {
+  const games = [game, baseGame(game)];
+  return new Set(
     pokemon.moves
       .filter((move) =>
-        move.version_group_details.some((d) => d.version_group.name === game)
+        move.version_group_details.some((d) =>
+          games.includes(d.version_group.name)
+        )
       )
       .map((move) => move.move.name)
   );
+}
 
 // before Gen 4 a damaging move was physical or special by its type alone
-const SPECIAL_TYPES = new Set([
+export const SPECIAL_TYPES = new Set([
   'fire',
   'water',
   'grass',
@@ -95,10 +110,10 @@ const SPECIAL_TYPES = new Set([
 export function damageClassIn(
   move: Move,
   type: string,
-  generation: number
+  generation: number | null
 ): string {
   const current = move.damage_class.name;
-  if (current === 'status' || generation >= 4) return current;
+  if (current === 'status' || !generation || generation >= 4) return current;
   return SPECIAL_TYPES.has(type) ? 'special' : 'physical';
 }
 

@@ -3,7 +3,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -59,7 +58,6 @@ const SelectionContext = createContext<SelectionContextValue | null>(null);
 export function SelectionProvider({ children }: { children: ReactNode }) {
   const [selection, setSelection] = useState<Selection>(load);
   const [selectorOpen, setSelectorOpen] = useState(false);
-  const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -71,11 +69,6 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
     }
   }, [selection]);
 
-  // read at the moment of use: choosing a game waits for its details
-  const latestLocation = useRef(location);
-  useLayoutEffect(() => {
-    latestLocation.current = location;
-  }, [location]);
   const latestChoice = useRef(0);
 
   const adoptDex = useCallback(
@@ -89,7 +82,9 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   // pages that put the choice in their address follow it when it changes
   const followInUrl = useCallback(
     (next: Selection) => {
-      const { pathname, search } = latestLocation.current;
+      // read at the moment of use: choosing a game waits for its details, and
+      // React Router's location lags behind edits made in the meantime
+      const { pathname, search } = window.location;
       if (DEX_PATH.test(pathname)) {
         navigate(dexHref(next.dex));
       } else if (pathname === '/team') {

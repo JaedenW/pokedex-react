@@ -11,6 +11,7 @@ import { Page, Panel, SelectBox, buttonClass } from '../Components/ui';
 import { useDexName, useSelection } from '../Utils/selection';
 import { typeColours } from '../Utils/typeColours';
 import { useGame } from '../Hooks/useGame';
+import { useTypeMembers } from '../Hooks/useTypeMembers';
 import { relationsInGeneration, typesInGeneration } from '../Utils/teamPlan';
 import { TYPES } from '../Utils/typeChart';
 import { formatGeneration, getDisplayName } from '../Utils/text';
@@ -53,15 +54,23 @@ export default function TypePage() {
   const dexes = useApi<NamedAPIResourceList>('pokedex?limit=100');
   useDocumentTitle(`${getDisplayName(name)} type`);
 
-  const entries = React.useMemo<GridEntry[]>(() => {
-    const members = new Set(type.pokemon.map((p) => idFromUrl(p.pokemon.url)));
-    return dex.pokemon_entries
-      .filter((entry) => members.has(idFromUrl(entry.pokemon_species.url)))
-      .map((entry) => ({
+  const all = React.useMemo<GridEntry[]>(
+    () =>
+      dex.pokemon_entries.map((entry) => ({
         species: entry.pokemon_species,
         number: entry.entry_number,
-      }));
-  }, [type, dex]);
+      })),
+    [dex]
+  );
+  const ids = React.useMemo(
+    () => new Set(all.map(({ species }) => idFromUrl(species.url))),
+    [all]
+  );
+  const [members] = useTypeMembers([name], generation, ids);
+  const entries = React.useMemo(
+    () => all.filter(({ species }) => members.has(idFromUrl(species.url))),
+    [all, members]
+  );
 
   // alternate forms (megas, regional forms) have ids past the species range
   const speciesCount = type.pokemon.filter(
@@ -157,7 +166,7 @@ export default function TypePage() {
       </div>
       <PokemonGrid
         entries={entries}
-        resetKey={`${name}|${pokedexName}`}
+        resetKey={`${name}|${pokedexName}|${generation}`}
         emptyTitle={`No ${getDisplayName(name)} Pokémon in this Pokédex`}
         emptyHint="Pick another Pokédex above."
       />

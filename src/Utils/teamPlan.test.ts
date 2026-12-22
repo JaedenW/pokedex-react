@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   coverage,
+  knownTeam,
   memberTypesInGeneration,
   parseTeam,
   relationsInGeneration,
   serializeTeam,
   teamDefence,
   teamNotes,
+  typeMembersIn,
   typesInGeneration,
 } from './teamPlan';
 import { generationNumber } from './games';
@@ -199,5 +201,58 @@ describe('teamNotes', () => {
     expect(teamNotes([], [{ type: 'fire', best: 2 }], 3)[0]).toMatch(
       /well balanced/
     );
+  });
+});
+
+describe('typeMembersIn', () => {
+  const at = (name: string, id: number) => ({
+    name,
+    url: `https://pokeapi.co/api/v2/pokemon/${id}/`,
+  });
+  const fairy = {
+    name: 'fairy',
+    pokemon: [{ slot: 1, pokemon: at('clefairy', 35) }],
+  } as unknown as Type;
+  const normal = {
+    name: 'normal',
+    pokemon: [{ slot: 1, pokemon: at('rattata', 19) }],
+  } as unknown as Type;
+  const clefairy = {
+    id: 35,
+    types: [{ slot: 1, type: { name: 'fairy', url: '' } }],
+    past_types: [
+      {
+        generation: { name: 'generation-v', url: '' },
+        types: [{ slot: 1, type: { name: 'normal', url: '' } }],
+      },
+    ],
+  } as unknown as Pokemon;
+
+  it('moves a Pokémon to the type it had then', () => {
+    expect([...typeMembersIn(normal, [clefairy], 1)]).toEqual([19, 35]);
+    expect([...typeMembersIn(fairy, [clefairy], 1)]).toEqual([]);
+  });
+
+  it('keeps the current type once it applies', () => {
+    expect([...typeMembersIn(fairy, [clefairy], 6)]).toEqual([35]);
+    expect([...typeMembersIn(normal, [clefairy], 6)]).toEqual([19]);
+  });
+});
+
+describe('knownTeam', () => {
+  it('separates names that are not real from the rest of the team', () => {
+    expect(
+      knownTeam(
+        parseTeam('pikachu~thunderbolt.nope,pikachoo,25'),
+        new Set(['pikachu', '25']),
+        new Set(['thunderbolt'])
+      )
+    ).toEqual({
+      team: [
+        { name: 'pikachu', moves: ['thunderbolt'] },
+        { name: '25', moves: [] },
+      ],
+      unknown: ['nope', 'pikachoo'],
+    });
   });
 });

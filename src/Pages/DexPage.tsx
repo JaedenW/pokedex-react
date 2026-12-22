@@ -1,37 +1,45 @@
 import React from 'react';
-import { useParams, useSearchParams } from 'react-router';
-import { useSuspenseQueries } from '@tanstack/react-query';
-import { apiQuery, idFromUrl, usePokedexData } from '../api/pokeapi';
+import { useParams } from 'react-router';
+import { idFromUrl, usePokedexData } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
+import { useGame } from '../Hooks/useGame';
+import { useTypeMembers } from '../Hooks/useTypeMembers';
+import { useUrlFilters } from '../Hooks/useUrlFilters';
 import DexPicker from '../Components/DexPicker';
 import { useSelection } from '../Utils/selection';
 import PokemonGrid from '../Components/PokemonGrid';
 import type { GridEntry } from '../Components/PokemonCard';
 import { GridIcon, ListIcon, PokeballOutline } from '../Components/Icons';
-import { Chip, Page, Panel, SearchInput, SelectBox } from '../Components/ui';
+import {
+  Chip,
+  Page,
+  Panel,
+  ResultCount,
+  SearchInput,
+  SelectBox,
+} from '../Components/ui';
 import { rankMatch } from '../Utils/search';
 import { TYPES } from '../Utils/typeChart';
+import { typesInGeneration } from '../Utils/teamPlan';
 import { typeColours } from '../Utils/typeColours';
 import { getDisplayName, getPokedexLabel } from '../Utils/text';
 import { cn } from '../Utils/cn';
-import type { Type } from '../types/pokeapi';
 
 type Sort = 'number' | 'name';
 
 export default function DexPage() {
   const { pokedex = 'national' } = useParams();
-  const [params, setParams] = useSearchParams();
-  const [isPending, startTransition] = React.useTransition();
+  const { params, query, deferredQuery, setQuery, setParam, clear, isPending } =
+    useUrlFilters();
+  const { generation } = useGame();
 
   const dex = usePokedexData(pokedex);
   // only a Pokédex that loaded can become the selection
   const { adoptDex } = useSelection();
   React.useEffect(() => adoptDex(pokedex), [adoptDex, pokedex]);
-  const query = params.get('q') ?? '';
   const selectedTypes = (params.get('types') ?? '').split(',').filter(Boolean);
   const sort = (params.get('sort') ?? 'number') as Sort;
   const view = params.get('view') === 'compact' ? 'compact' : 'cards';
-  const deferredQuery = React.useDeferredValue(query);
 
   const regionName = dex.region?.name;
   const label = regionName
@@ -44,40 +52,12 @@ export default function DexPage() {
     regionName ? `${getDisplayName(regionName)} ${title}` : title
   );
 
-  function setParam(key: string, value: string | null) {
-    startTransition(() => {
-      setParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          if (value) next.set(key, value);
-          else next.delete(key);
-          return next;
-        },
-        { replace: true }
-      );
-    });
-  }
-
   function toggleType(type: string) {
     const next = selectedTypes.includes(type)
       ? selectedTypes.filter((t) => t !== type)
       : [...selectedTypes, type].slice(-2); // a Pokémon has at most two types
     setParam('types', next.join(',') || null);
   }
-
-  // Which Pokémon have the selected types, by id
-  const typeQueries = useSuspenseQueries({
-    queries: selectedTypes.map((type) => apiQuery<Type>(`type/${type}`)),
-  });
-  const typeKey = typeQueries.map((q) => q.dataUpdatedAt).join(',');
-  const typeMembers = React.useMemo(
-    () =>
-      typeQueries.map(
-        (q) => new Set(q.data.pokemon.map((p) => idFromUrl(p.pokemon.url)))
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [typeKey]
-  );
 
   const all = React.useMemo<GridEntry[]>(
     () =>
@@ -87,6 +67,14 @@ export default function DexPage() {
       })),
     [dex]
   );
+  const ids = React.useMemo(
+    () => new Set(all.map(({ species }) => idFromUrl(species.url))),
+    [all]
+  );
+  const typeMembers = useTypeMembers(selectedTypes, generation, ids);
+  const existingTypes: readonly string[] = generation
+    ? typesInGeneration(generation)
+    : TYPES;
 
   const entries = React.useMemo(() => {
     let list = all;
@@ -136,7 +124,7 @@ export default function DexPage() {
             label="Filter this Pokédex"
             placeholder="Filter by name or number…"
             value={query}
-            onChange={(value) => setParam('q', value || null)}
+            onChange={setQuery}
             className="min-w-52 flex-1"
           />
           <SelectBox
@@ -178,7 +166,10 @@ export default function DexPage() {
 
         <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
           <span className="shrink-0 t-label text-pk-muted">Type</span>
-          {TYPES.map((type) => (
+          {TYPES.filter(
+            (type) =>
+              existingTypes.includes(type) || selectedTypes.includes(type)
+          ).map((type) => (
             <Chip
               key={type}
               active={selectedTypes.includes(type)}
@@ -195,17 +186,15 @@ export default function DexPage() {
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <p className="t-small text-pk-muted">
+          <ResultCount>
             {filtersActive
               ? `${entries.length} of ${all.length} shown`
               : `${all.length} Pokémon`}
-          </p>
+          </ResultCount>
           {filtersActive && (
             <button
               type="button"
-              onClick={() =>
-                startTransition(() => setParams({}, { replace: true }))
-              }
+              onClick={clear}
               className="t-small font-bold text-pk-red underline underline-offset-2"
             >
               Clear filters

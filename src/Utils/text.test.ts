@@ -115,3 +115,19 @@ describe('game names', () => {
     ]);
   });
 });
+
+describe('soft hyphens and version names', () => {
+  it('rejoins words split by a soft hyphen', () => {
+    expect(cleanFlavorText('superb ac\u00ad\ncuracy. The water\nit')).toBe(
+      'superb accuracy. The water it'
+    );
+  });
+
+  it('names Japanese and DLC versions', () => {
+    expect(versionLabel('red-japan')).toBe('Red (JP)');
+    expect(versionLabel('the-teal-mask-violet')).toBe('The Teal Mask (Violet)');
+    expect(versionLabel('the-isle-of-armor-sword')).toBe(
+      'Isle of Armor (Sword)'
+    );
+  });
+});

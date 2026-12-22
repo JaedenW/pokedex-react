@@ -17,13 +17,17 @@ export default function Navbar() {
   const pokedex = useDexName();
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 flex h-(--header-h) items-center gap-3 border-b-4 border-pk-yellow ds-gloss px-4 text-white shadow-[0_3px_0_var(--color-pk-navy-deep)] lg:px-6">
+    <header className="fixed inset-x-0 top-0 z-40 flex h-(--header-h) items-center gap-[min(0.75rem,3vw)] border-b-4 border-pk-yellow ds-gloss px-[min(1rem,4vw)] text-white shadow-[0_3px_0_var(--color-pk-navy-deep)] lg:px-6">
       <Link
         to="/"
         className="flex shrink-0 items-center gap-2.5"
         aria-label="Pokédex home"
       >
-        <img className="size-10 lg:size-12" src={Pokeball} alt="" />
+        <img
+          className="size-[min(2.5rem,12vw)] lg:size-12"
+          src={Pokeball}
+          alt=""
+        />
         <span className="mt-0.5 hidden t-h3 ds-text-dark min-[26rem]:inline lg:text-[2.25rem]">
           Pokédex
         </span>
@@ -54,7 +58,7 @@ export default function Navbar() {
         })}
       </nav>
 
-      <GameSelectorButton className="ml-auto max-w-[13rem] sm:max-w-64" />
+      <GameSelectorButton className="ml-auto max-w-52 sm:max-w-64" />
       <button
         type="button"
         onClick={openSearch}
@@ -74,9 +78,9 @@ export default function Navbar() {
         type="button"
         onClick={openSearch}
         aria-label="Search"
-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-pk-navy-deep/60 ring-1 ring-white/30 xl:hidden"
+        className="flex size-[min(2.75rem,12vw)] shrink-0 items-center justify-center rounded-full bg-pk-navy-deep/60 ring-1 ring-white/30 xl:hidden"
       >
-        <SearchIcon />
+        <SearchIcon className="size-[min(1.5rem,6vw)]" />
       </button>
     </header>
   );

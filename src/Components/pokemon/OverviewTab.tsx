@@ -310,7 +310,7 @@ export default function OverviewTab({ species, pokemon }: TabProps) {
     : pokemon.types.map((t) => t.type.name);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
       <div className="space-y-4">
         <PokedexEntry key={game} species={species} versions={versions} />
         <Panel title="Base stats">
@@ -344,7 +344,9 @@ export default function OverviewTab({ species, pokemon }: TabProps) {
             </ul>
           ) : (
             <p className="t-body text-pk-muted">
-              Abilities arrived in Generation III.
+              {generation && generation < 3
+                ? 'Abilities arrived in Generation III.'
+                : 'No abilities are recorded for this form yet.'}
             </p>
           )}
         </Panel>

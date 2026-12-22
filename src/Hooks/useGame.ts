@@ -2,14 +2,23 @@ import React from 'react';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery, idFromUrl, useApi, useOptionalApi } from '../api/pokeapi';
 import { generationNumber } from '../Utils/games';
+import { SPECIAL_TYPES } from '../Utils/history';
 import { useSelection } from '../Utils/selection';
 import { compareVersionGroups } from '../Utils/text';
+import { TYPES } from '../Utils/typeChart';
 import type {
+  DamageClass,
   Generation,
   NamedAPIResourceList,
   Pokedex,
+  Type,
   VersionGroup,
 } from '../types/pokeapi';
+
+/*
+  API data never changes once loaded, so the memos below depend on what was
+  asked for rather than on the query results.
+*/
 
 /** The selected game's details; empty while no game is selected. */
 export function useGame() {
@@ -31,7 +40,7 @@ export function useGameRoster(pokedexNames: string[]) {
   const dexes = useSuspenseQueries({
     queries: pokedexNames.map((name) => apiQuery<Pokedex>(`pokedex/${name}`)),
   });
-  const key = dexes.map((d) => d.dataUpdatedAt).join(',');
+  const key = pokedexNames.join(',');
   return React.useMemo(() => {
     if (!dexes.length) return null;
     return new Set(
@@ -60,7 +69,6 @@ export function useIntroducedBy(
       apiQuery<Generation>(`generation/${index + 1}`)
     ),
   });
-  const key = results.map((r) => r.dataUpdatedAt).join(',');
   return React.useMemo(
     () =>
       generation
@@ -73,7 +81,7 @@ export function useIntroducedBy(
           )
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, generation, field, gameCube]
+    [generation, field, gameCube]
   );
 }
 
@@ -90,6 +98,42 @@ export function useIntroducedByGame(
   );
 }
 
+/**
+ * The names of the moves of a damage class; undefined when none is chosen.
+ * Before generation 4 a move's type decided whether it was physical or special.
+ */
+export function useMovesOfClass(
+  damageClass: string,
+  generation: number | null
+) {
+  const byType =
+    Boolean(damageClass) &&
+    damageClass !== 'status' &&
+    generation !== null &&
+    generation < 4;
+  const listed = useOptionalApi<DamageClass>(
+    damageClass && `move-damage-class/${byType ? 'status' : damageClass}`
+  );
+  const types = useSuspenseQueries({
+    queries: byType
+      ? TYPES.filter(
+          (type) => SPECIAL_TYPES.has(type) === (damageClass === 'special')
+        ).map((type) => apiQuery<Type>(`type/${type}`))
+      : [],
+  });
+  return React.useMemo(() => {
+    if (!listed) return undefined;
+    const names = new Set(listed.moves.map((m) => m.name));
+    if (!byType) return names;
+    return new Set(
+      types
+        .flatMap((t) => t.data.moves.map((m) => m.name))
+        .filter((name) => !names.has(name))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [damageClass, byType]);
+}
+
 /** Every game, oldest first, grouped under its generation number. */
 export function useGamesByGeneration() {
   const list = useApi<NamedAPIResourceList>('version-group?limit=50');
@@ -98,7 +142,6 @@ export function useGamesByGeneration() {
       apiQuery<VersionGroup>(`version-group/${g.name}`)
     ),
   });
-  const key = results.map((r) => r.dataUpdatedAt).join(',');
   return React.useMemo(() => {
     const games = results
       .map((r) => r.data)
@@ -113,5 +156,5 @@ export function useGamesByGeneration() {
       generations: [...generations.entries()].sort(([a], [b]) => a - b),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [list]);
 }

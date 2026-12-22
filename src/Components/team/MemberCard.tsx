@@ -19,7 +19,8 @@ interface MemberCardProps {
   generation: number;
   /** Pokémon obtainable in the game, or null when the game has no Pokédex */
   roster: Set<string> | null;
-  onChange: (member: TeamMember) => void;
+  /** Changes its moves, given the ones it has at that moment */
+  onMoves: (change: (moves: string[]) => string[]) => void;
   onRemove: () => void;
   onShift: (direction: -1 | 1) => void;
 }
@@ -31,7 +32,7 @@ export default function MemberCard({
   game,
   generation,
   roster,
-  onChange,
+  onMoves,
   onRemove,
   onShift,
 }: MemberCardProps) {
@@ -90,10 +91,7 @@ export default function MemberCard({
               game={game}
               learnable={learnable.has(move)}
               onRemove={() =>
-                onChange({
-                  ...member,
-                  moves: member.moves.filter((m) => m !== move),
-                })
+                onMoves((moves) => moves.filter((m) => m !== move))
               }
             />
           </React.Suspense>
@@ -150,7 +148,11 @@ export default function MemberCard({
         generation={generation}
         selected={member.moves}
         onPick={(move) => {
-          onChange({ ...member, moves: [...member.moves, move] });
+          onMoves((moves) =>
+            moves.includes(move) || moves.length >= MAX_MOVES
+              ? moves
+              : [...moves, move]
+          );
           setPicking(false);
         }}
       />

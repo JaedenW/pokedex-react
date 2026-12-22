@@ -455,7 +455,10 @@ export default function GuideEntryPage() {
           </>
         }
         title={title}
-        subtitle={about}
+        // some descriptions only repeat the name, e.g. "slow"
+        subtitle={
+          about?.toLowerCase() === title.toLowerCase() ? undefined : about
+        }
       />
       <EntryFacts entry={entry} />
       {id === 'nature' && <NatureDetails name={name} />}

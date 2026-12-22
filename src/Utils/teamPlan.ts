@@ -47,6 +47,25 @@ export function serializeTeam(team: TeamMember[]) {
     .join(',');
 }
 
+/** Drops names a mistyped link holds that PokeAPI doesn't know. */
+export function knownTeam(
+  team: TeamMember[],
+  species: Set<string>,
+  moves: Set<string>
+) {
+  const unknown: string[] = [];
+  const known = (names: Set<string>) => (name: string) =>
+    names.has(name) || (unknown.push(name), false);
+  const members = team.flatMap((member) => {
+    const found = {
+      name: member.name,
+      moves: member.moves.filter(known(moves)),
+    };
+    return known(species)(member.name) ? [found] : [];
+  });
+  return { team: members, unknown };
+}
+
 /* ---------- the rules of a particular game ---------- */
 
 /** Types that exist in a generation: Dark and Steel arrived in 2, Fairy in 6. */
@@ -88,6 +107,28 @@ export function memberTypesInGeneration(pokemon: Pokemon, generation: number) {
   const types =
     pastEntry(pokemon.past_types, generation)?.types ?? pokemon.types;
   return [...types].sort((a, b) => a.slot - b.slot).map((t) => t.type.name);
+}
+
+/**
+ * The ids of a type's Pokémon in a generation. PokeAPI lists them by current
+ * type, so `changed` holds those whose types may have been different then.
+ */
+export function typeMembersIn(
+  type: Type,
+  changed: Pokemon[],
+  generation: number
+) {
+  const members = new Set(
+    type.pokemon.map((p) => Number(p.pokemon.url.split('/').at(-2)))
+  );
+  for (const pokemon of changed) {
+    if (memberTypesInGeneration(pokemon, generation).includes(type.name)) {
+      members.add(pokemon.id);
+    } else {
+      members.delete(pokemon.id);
+    }
+  }
+  return members;
 }
 
 /* ---------- analysis ---------- */

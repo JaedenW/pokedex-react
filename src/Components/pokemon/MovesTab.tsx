@@ -1,9 +1,17 @@
 import React from 'react';
 import { useVersionGroups } from '../../api/pokeapi';
+import { baseGame } from '../../Utils/games';
 import { rankMatch } from '../../Utils/search';
 import { compareVersionGroups, versionGroupLabel } from '../../Utils/text';
 import MoveRowList from '../MoveRowList';
-import { EmptyState, Panel, SearchInput, SelectBox, Tabs } from '../ui';
+import {
+  EmptyState,
+  Panel,
+  SearchInput,
+  SelectBox,
+  TabPanel,
+  Tabs,
+} from '../ui';
 import type { Pokemon } from '../../types/pokeapi';
 
 const METHODS = [
@@ -61,8 +69,11 @@ export default function MovesTab({
       )
     )
   );
-  const selectedGame =
-    game && games.includes(game) ? game : (mainGame ?? games.at(-1));
+  // DLC teaches what its base game does
+  const wanted = [game, game && baseGame(game)].find(
+    (name) => name && games.includes(name)
+  );
+  const selectedGame = wanted ?? mainGame ?? games.at(-1);
 
   const learned = React.useMemo<LearnedMove[]>(() => {
     if (!selectedGame) return [];
@@ -126,6 +137,8 @@ export default function MovesTab({
       }
     >
       <Tabs
+        id="move-method"
+        label="How it is learned"
         tabs={counts.map((m) => ({
           id: m.id,
           label: `${m.label} (${m.count})`,
@@ -134,21 +147,23 @@ export default function MovesTab({
         onChange={setMethod}
         className="mb-4"
       />
-      <SearchInput
-        label="Filter moves"
-        placeholder="Filter these moves…"
-        value={filter}
-        onChange={setFilter}
-        className="mb-4"
-      />
-      <MoveRowList
-        items={visible.map((move) => ({
-          name: move.name,
-          level: activeMethod === 'level-up' ? move.level : undefined,
-        }))}
-        resetKey={`${selectedGame}|${activeMethod}|${filter}`}
-        emptyTitle="No moves here"
-      />
+      <TabPanel id="move-method" value={activeMethod}>
+        <SearchInput
+          label="Filter moves"
+          placeholder="Filter these moves…"
+          value={filter}
+          onChange={setFilter}
+          className="mb-4"
+        />
+        <MoveRowList
+          items={visible.map((move) => ({
+            name: move.name,
+            level: activeMethod === 'level-up' ? move.level : undefined,
+          }))}
+          resetKey={`${selectedGame}|${activeMethod}|${filter}`}
+          emptyTitle="No moves here"
+        />
+      </TabPanel>
     </Panel>
   );
 }

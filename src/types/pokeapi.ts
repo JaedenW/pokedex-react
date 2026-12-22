@@ -198,6 +198,11 @@ export interface PastMoveValues {
   pp: number | null;
   effect_chance: number | null;
   type: NamedAPIResource | null;
+  effect_entries?: {
+    effect: string;
+    short_effect: string;
+    language: NamedAPIResource;
+  }[];
   version_group: NamedAPIResource;
 }
 
@@ -386,14 +391,15 @@ export interface LocationArea {
 export interface Berry {
   id: number;
   name: string;
-  growth_time: number;
-  max_harvest: number;
-  natural_gift_power: number;
-  natural_gift_type: NamedAPIResource;
-  size: number;
-  smoothness: number;
-  soil_dryness: number;
-  firmness: NamedAPIResource;
+  // berries added since Gen 6 have gaps in PokeAPI
+  growth_time: number | null;
+  max_harvest: number | null;
+  natural_gift_power: number | null;
+  natural_gift_type: NamedAPIResource | null;
+  size: number | null;
+  smoothness: number | null;
+  soil_dryness: number | null;
+  firmness: NamedAPIResource | null;
   flavors: { potency: number; flavor: NamedAPIResource }[];
   item: NamedAPIResource;
 }
@@ -510,10 +516,16 @@ export interface LocationAreaEncounter {
 }
 
 // Evolution requirements: each key is a condition (min_level, item, ...)
-// whose value is empty, a primitive or a named resource.
+// whose value is empty, a primitive, a named resource or a list of them.
 export type EvolutionDetail = Record<
   string,
-  string | number | boolean | NamedAPIResource | null
+  | string
+  | number
+  | boolean
+  | NamedAPIResource
+  | NamedAPIResource[]
+  | { percentage_chance?: number }
+  | null
 >;
 
 export interface ChainLink {

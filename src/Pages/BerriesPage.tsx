@@ -1,8 +1,8 @@
-import React from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
+import { useUrlFilters } from '../Hooks/useUrlFilters';
 import ItemImage from '../Components/ItemImage';
 import PageHeader from '../Components/PageHeader';
 import SectionTabs, { ITEM_TABS } from '../Components/SectionTabs';
@@ -10,6 +10,7 @@ import {
   EmptyState,
   Page,
   Panel,
+  ResultCount,
   SearchInput,
   SelectBox,
 } from '../Components/ui';
@@ -32,28 +33,20 @@ export default function BerriesPage() {
   const berries = useSuspenseQueries({
     queries: list.results.map((b) => apiQuery<Berry>(`berry/${b.name}`)),
   }).map((result) => result.data);
-  const [params, setParams] = useSearchParams();
-  const query = params.get('q') ?? '';
+  const {
+    params,
+    query,
+    deferredQuery: deferred,
+    setQuery,
+    setParam,
+  } = useUrlFilters();
   const flavour = params.get('flavour') ?? '';
   const firmness = params.get('firmness') ?? '';
-  const deferred = React.useDeferredValue(query);
-
-  function setParam(key: string, value: string) {
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        return next;
-      },
-      { replace: true }
-    );
-  }
 
   const shown = berries.filter(
     (berry) =>
       (!deferred || rankMatch(deferred, berry.name) !== Infinity) &&
-      (!firmness || berry.firmness.name === firmness) &&
+      (!firmness || berry.firmness?.name === firmness) &&
       (!flavour || berryFlavours(berry)[0]?.flavor.name === flavour)
   );
 
@@ -67,7 +60,7 @@ export default function BerriesPage() {
             label="Search berries"
             placeholder="Search berries…"
             value={query}
-            onChange={(value) => setParam('q', value)}
+            onChange={setQuery}
             className="min-w-52 flex-1"
           />
           <SelectBox
@@ -97,6 +90,9 @@ export default function BerriesPage() {
             ))}
           </SelectBox>
         </div>
+        {(query || flavour || firmness) && (
+          <ResultCount className="mt-3">{shown.length} shown</ResultCount>
+        )}
       </Panel>
 
       {shown.length ? (

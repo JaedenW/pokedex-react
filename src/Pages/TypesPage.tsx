@@ -135,14 +135,18 @@ function Chart() {
 
 function Calculator() {
   const { generation } = useGame();
-  const shown = generation ? typesInGeneration(generation) : TYPES;
-  const [selected, setSelected] = React.useState<string[]>(['water', 'flying']);
+  const shown: readonly string[] = generation
+    ? typesInGeneration(generation)
+    : TYPES;
+  const [picked, setSelected] = React.useState<string[]>(['water', 'flying']);
+  // a type the chosen game doesn't have can't count
+  const selected = picked.filter((type) => shown.includes(type));
 
   function toggle(type: string) {
-    setSelected((current) =>
-      current.includes(type)
-        ? current.filter((t) => t !== type)
-        : [...current, type].slice(-2)
+    setSelected(
+      selected.includes(type)
+        ? selected.filter((t) => t !== type)
+        : [...selected, type].slice(-2)
     );
   }
 

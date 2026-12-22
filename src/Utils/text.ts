@@ -51,7 +51,8 @@ export const formatDexNumber = (value: number) =>
 /** PokeAPI flavour text contains hard line and page breaks. */
 export const cleanFlavorText = (text: string) =>
   text
-    .replace(/[\n\f­]/g, ' ')
+    .replace(/\u00ad\s*/g, '') // a word split over two lines
+    .replace(/[\n\f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -162,10 +163,18 @@ const VERSION_LABELS: Record<string, string> = {
   'white-2': 'White 2',
   'legends-arceus': 'Legends: Arceus',
   'legends-za': 'Legends: Z-A',
+  'red-japan': 'Red (JP)',
+  'green-japan': 'Green (JP)',
+  'blue-japan': 'Blue (JP)',
   xd: 'XD',
   x: 'X',
   y: 'Y',
 };
 
-export const versionLabel = (name: string) =>
-  VERSION_LABELS[name] ?? getDisplayName(name);
+export function versionLabel(name: string) {
+  // DLC comes once per base version: "the-teal-mask-scarlet"
+  const [, dlc, base] =
+    /^(the-.+)-(sword|shield|scarlet|violet)$/.exec(name) ?? [];
+  if (dlc) return `${versionGroupLabel(dlc)} (${getDisplayName(base)})`;
+  return VERSION_LABELS[name] ?? getDisplayName(name);
+}

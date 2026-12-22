@@ -10,8 +10,8 @@ import LinkChips from '../Components/LinkChips';
 import PokemonLinkGrid from '../Components/PokemonLinkGrid';
 import TypeBadge from '../Components/TypeBadge';
 import { Loading, Page, Panel, StatTile } from '../Components/ui';
-import { moveHistory, moveValuesIn } from '../Utils/history';
-import { useSelection } from '../Utils/selection';
+import { useGame } from '../Hooks/useGame';
+import { damageClassIn, moveHistory, moveValuesIn } from '../Utils/history';
 import { STAT_LABELS } from '../Utils/stats';
 import { typeColours } from '../Utils/typeColours';
 import {
@@ -57,6 +57,7 @@ function History({ move }: { move: Move }) {
               row.effect_chance !== null &&
                 `Effect chance ${row.effect_chance}%`,
               row.type && `${getDisplayName(row.type.name)} type`,
+              row.effect,
             ]
               .filter(Boolean)
               .join(', ')}
@@ -178,8 +179,9 @@ export default function MovePage() {
   const move = useMove(name);
   useDocumentTitle(getDisplayName(name));
 
-  const { game } = useSelection();
+  const { game, generation } = useGame();
   const values = moveValuesIn(move, game);
+  const damageClass = damageClassIn(move, values.type.name, generation);
   const effect = englishEffect(move.effect_entries);
   const meta = move.meta;
   const ailment =
@@ -206,8 +208,8 @@ export default function MovePage() {
         badges={
           <>
             <TypeBadge name={values.type.name} size="lg" icon />
-            <Link to={`/guide/move-damage-class/${move.damage_class.name}`}>
-              <DamageClassPill name={move.damage_class.name} />
+            <Link to={`/guide/move-damage-class/${damageClass}`}>
+              <DamageClassPill name={damageClass} />
             </Link>
           </>
         }

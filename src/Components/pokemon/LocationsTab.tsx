@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import { useApi, useEncounters } from '../../api/pokeapi';
 import { useGame } from '../../Hooks/useGame';
-import { summarise } from '../../Utils/encounters';
+import { levelRange, summarise } from '../../Utils/encounters';
 import {
   formatLocationName,
   getDisplayName,
@@ -25,6 +25,8 @@ function AreaCard({
   const details = area.version_details.find((d) => d.version.name === version);
   if (!details) return null;
 
+  const lines = summarise(details.encounter_details);
+
   return (
     <li className="rounded-xl border border-pk-line bg-white p-4">
       <div className="flex items-baseline justify-between gap-3">
@@ -36,31 +38,23 @@ function AreaCard({
             {formatLocationName(area.location_area.name)}
           </Link>
         </h3>
-        <span className="shrink-0 t-small text-pk-muted">
-          up to {details.max_chance}%
-        </span>
+        {lines.length > 1 && (
+          <span className="shrink-0 t-small text-pk-muted">
+            up to {Math.max(...lines.map((line) => line.chance))}%
+          </span>
+        )}
       </div>
-      <ul className="mt-2 space-y-1 t-small text-pk-muted">
-        {summarise(details.encounter_details).map((row) => (
-          <li
-            key={`${row.method}${row.conditions}`}
-            className="flex flex-wrap gap-x-4"
-          >
-            <span className="w-28 font-bold text-pk-ink">
-              {getDisplayName(row.method)}
-            </span>
-            <span className="w-20">
-              Lv{' '}
-              {row.minLevel === row.maxLevel
-                ? row.minLevel
-                : `${row.minLevel}–${row.maxLevel}`}
-            </span>
-            <span className="w-14">{row.chance}%</span>
-            {row.conditions.length > 0 && (
-              <span>
-                {row.conditions.map((c) => getDisplayName(c)).join(', ')}
+      <ul className="mt-2 space-y-1.5 t-small text-pk-muted">
+        {lines.map((line) => (
+          <li key={`${line.method}${line.when}`}>
+            <div className="flex flex-wrap gap-x-4">
+              <span className="min-w-28 font-bold text-pk-ink">
+                {getDisplayName(line.method)}
               </span>
-            )}
+              <span className="w-20">{levelRange(line)}</span>
+              <span>{line.chance}%</span>
+            </div>
+            {line.when && <p className="leading-tight">{line.when}</p>}
           </li>
         ))}
       </ul>

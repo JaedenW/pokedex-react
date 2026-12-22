@@ -3,6 +3,18 @@ import type { NamedAPIResource } from '../types/pokeapi';
 // The newest main-series game that has full data; used when no game is chosen
 export const DEFAULT_GAME = 'scarlet-violet';
 
+// PokeAPI records no learnsets for DLC: they are the base game's
+const BASE_GAMES: Record<string, string> = {
+  'the-isle-of-armor': 'sword-shield',
+  'the-crown-tundra': 'sword-shield',
+  'the-teal-mask': 'scarlet-violet',
+  'the-indigo-disk': 'scarlet-violet',
+  'mega-dimension': 'legends-za',
+};
+
+/** The game a DLC belongs to, or the game itself. */
+export const baseGame = (game: string) => BASE_GAMES[game] ?? game;
+
 /** "generation-viii" -> 8 */
 export function generationNumber(name: string) {
   const numeral = name.split('-')[1]?.toUpperCase() ?? '';
