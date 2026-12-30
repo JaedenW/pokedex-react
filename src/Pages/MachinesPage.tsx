@@ -16,14 +16,16 @@ import {
   Loading,
   Page,
   Panel,
+  ResultCount,
   SearchInput,
   SelectBox,
   buttonClass,
 } from '../Components/ui';
 import { DEFAULT_GAME, baseGame } from '../Utils/games';
 import { useSelection } from '../Utils/selection';
-import { rankMatch } from '../Utils/search';
-import { compareVersionGroups, versionGroupLabel } from '../Utils/text';
+import { useUrlFilters } from '../Hooks/useUrlFilters';
+import { matches } from '../Utils/search';
+import { compareVersionGroups, plural, versionGroupLabel } from '../Utils/text';
 import type { Item, ItemCategory, Machine } from '../types/pokeapi';
 
 const KIND_ORDER: Record<string, number> = { tm: 0, tr: 1, hm: 2 };
@@ -79,38 +81,42 @@ function useGameMachines(game: string) {
   });
   const recordOf = new Map(wanted.map((path, i) => [path, records[i]]));
 
+  // one being tried again keeps its place, rather than hiding all after it
+  const waiting = (r?: { isPending: boolean; errorUpdateCount: number }) =>
+    Boolean(r?.isPending && !r.errorUpdateCount);
+
   const machines: Machine[] = [];
   let settled = 0;
   for (const [index, item] of items.entries()) {
     const reference = references[index];
     const record =
       reference && recordOf.get(pathFromUrl(reference.machine.url));
-    if (item.isPending || record?.isPending) break;
+    if (waiting(item) || waiting(record)) break;
     settled++;
     if (record?.data) machines.push(record.data);
   }
   React.useEffect(() => setReach(settled + LOOKAHEAD), [settled]);
-  const failed = [...items, ...records].filter((r) => r.isError);
+  const failed = [...items, ...records].filter(
+    (r) => !r.data && r.errorUpdateCount > 0
+  );
 
   return {
     progress: Math.round((settled / items.length) * 100),
     ready: settled === items.length,
     machines,
     failed: failed.length,
-    retry: () => failed.forEach((r) => void r.refetch()),
+    retrying: failed.some((r) => r.isFetching),
+    retry: () =>
+      failed.filter((r) => r.isError).forEach((r) => void r.refetch()),
   };
 }
 
 function MachineList({ game, query }: { game: string; query: string }) {
-  const { progress, ready, machines, failed, retry } = useGameMachines(game);
+  const { progress, ready, machines, failed, retrying, retry } =
+    useGameMachines(game);
 
   const rows = machines
-    .filter(
-      (machine) =>
-        !query ||
-        rankMatch(query, machine.move.name) !== Infinity ||
-        rankMatch(query, machine.item.name) !== Infinity
-    )
+    .filter((machine) => matches(query, machine.move.name, machine.item.name))
     .map((machine) => ({ name: machine.move.name, label: machine.item.name }));
 
   const status = !ready && (
@@ -119,16 +125,20 @@ function MachineList({ game, query }: { game: string; query: string }) {
     </p>
   );
   const warning = ready && failed > 0 && (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 ds-frame px-4 py-3">
+    <div
+      role="status"
+      className="mb-4 flex flex-wrap items-center justify-between gap-3 ds-frame px-4 py-3"
+    >
       <p className="t-body">
-        This list is incomplete: {failed} lookups failed.
+        This list is incomplete: {plural(failed, 'lookup')} failed.
       </p>
       <button
         type="button"
         onClick={retry}
+        aria-disabled={retrying}
         className={buttonClass('secondary', 'sm')}
       >
-        Try again
+        {retrying ? 'Trying…' : 'Try again'}
       </button>
     </div>
   );
@@ -156,8 +166,14 @@ function MachineList({ game, query }: { game: string; query: string }) {
     <>
       {status}
       {warning}
+      {ready && (
+        <ResultCount className="mb-3">
+          {plural(rows.length, 'machine')}
+        </ResultCount>
+      )}
       <MoveRowList
         items={rows}
+        game={game}
         resetKey={`${game}|${query}`}
         emptyTitle="No machines match"
       />
@@ -168,10 +184,25 @@ function MachineList({ game, query }: { game: string; query: string }) {
 export default function MachinesPage() {
   useDocumentTitle('TMs & HMs');
   const selection = useSelection();
-  const game = selection.game ?? DEFAULT_GAME;
   const groups = useVersionGroups();
-  const [query, setQuery] = React.useState('');
-  const deferred = React.useDeferredValue(query);
+  const {
+    params,
+    query,
+    deferredQuery: deferred,
+    setQuery,
+    setParam,
+  } = useUrlFilters();
+  // a link's game wins until it has become the selected one
+  const linked = groups.results.find(
+    (g) => g.name === params.get('game')
+  )?.name;
+  const game = linked ?? selection.game ?? DEFAULT_GAME;
+  const shownGame = linked ?? selection.shownGame ?? DEFAULT_GAME;
+  const followLink = React.useEffectEvent(async () => {
+    if (linked) await selection.chooseGame(linked);
+    if (params.has('game')) setParam('game', null);
+  });
+  React.useEffect(() => void followLink(), []);
   const games = React.useMemo(
     () => groups.results.map((g) => g.name).sort(compareVersionGroups),
     [groups]
@@ -195,7 +226,7 @@ export default function MachinesPage() {
           />
           <SelectBox
             label="Game"
-            value={game}
+            value={shownGame}
             onChange={(value) => void selection.chooseGame(value)}
             className="w-64"
           >

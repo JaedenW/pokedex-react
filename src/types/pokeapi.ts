@@ -524,7 +524,7 @@ export type EvolutionDetail = Record<
   | boolean
   | NamedAPIResource
   | NamedAPIResource[]
-  | { percentage_chance?: number }
+  | { percentage_chance?: number | null }
   | null
 >;
 

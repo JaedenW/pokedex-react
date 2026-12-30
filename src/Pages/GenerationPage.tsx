@@ -1,22 +1,20 @@
 import { Link, useParams } from 'react-router';
-import { idFromUrl, useApi } from '../api/pokeapi';
+import { idFromUrl, segment, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
-import LinkChips from '../Components/LinkChips';
+import LinkChips, { gameLinks } from '../Components/LinkChips';
 import PokemonLinkGrid from '../Components/PokemonLinkGrid';
 import TypeBadge from '../Components/TypeBadge';
 import { Page, Panel, StatTile } from '../Components/ui';
-import {
-  formatGeneration,
-  getDisplayName,
-  versionGroupLabel,
-} from '../Utils/text';
+import { newIn } from '../Utils/games';
+import { formatGeneration, getDisplayName } from '../Utils/text';
 import type { Generation } from '../types/pokeapi';
 
 export default function GenerationPage() {
   const { name = '' } = useParams();
-  const generation = useApi<Generation>(`generation/${name}`);
-  const title = formatGeneration(name);
+  const generation = useApi<Generation>(`generation/${segment(name)}`);
+  const { moves, abilities, types } = newIn(generation);
+  const title = formatGeneration(generation.name);
   useDocumentTitle(title);
 
   const species = [...generation.pokemon_species].sort(
@@ -44,25 +42,20 @@ export default function GenerationPage() {
           label="New Pokémon"
           value={generation.pokemon_species.length}
         />
-        <StatTile label="New moves" value={generation.moves.length} />
-        <StatTile label="New abilities" value={generation.abilities.length} />
-        <StatTile label="New types" value={generation.types.length} />
+        <StatTile label="New moves" value={moves.length} />
+        <StatTile label="New abilities" value={abilities.length} />
+        <StatTile label="New types" value={types.length} />
       </dl>
 
       <div className="space-y-4">
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel title="Games">
-            <LinkChips
-              items={generation.version_groups.map((g) => ({
-                to: `/game/${g.name}`,
-                label: versionGroupLabel(g.name),
-              }))}
-            />
+            <LinkChips items={gameLinks(generation.version_groups)} />
           </Panel>
-          {generation.types.length > 0 && (
+          {types.length > 0 && (
             <Panel title="New types">
               <div className="flex flex-wrap gap-2">
-                {generation.types.map((type) => (
+                {types.map((type) => (
                   <TypeBadge key={type.name} name={type.name} />
                 ))}
               </div>
@@ -78,16 +71,16 @@ export default function GenerationPage() {
         <Panel title="New moves">
           <LinkChips
             emptyTitle="No new moves"
-            items={generation.moves.map((m) => ({
+            items={moves.map((m) => ({
               to: `/move/${m.name}`,
               label: getDisplayName(m.name),
             }))}
           />
         </Panel>
-        {generation.abilities.length > 0 && (
+        {abilities.length > 0 && (
           <Panel title="New abilities">
             <LinkChips
-              items={generation.abilities.map((a) => ({
+              items={abilities.map((a) => ({
                 to: `/ability/${a.name}`,
                 label: getDisplayName(a.name),
               }))}

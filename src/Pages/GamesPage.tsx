@@ -40,9 +40,18 @@ export default function GamesPage() {
                       ) : undefined
                     }
                   >
-                    {item.versions.map((v) => versionLabel(v.name)).join(', ')}
-                    {item.regions.length > 0 &&
-                      ` · ${item.regions.map((r) => getDisplayName(r.name)).join(', ')}`}
+                    {[
+                      // a single version only repeats the title
+                      item.versions.length > 1 &&
+                        item.versions
+                          .map((v) => versionLabel(v.name))
+                          .join(', '),
+                      item.regions
+                        .map((r) => getDisplayName(r.name))
+                        .join(', '),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </TileLink>
                 </li>
               ))}

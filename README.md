@@ -44,7 +44,8 @@ PokeAPI.
 
 **Guide**
 - The team planner: build a team of six for any game and see shared weaknesses
-  and offensive coverage under that game's rules. The team lives in the link
+  and offensive coverage under that game's rules. Regional and alternate forms
+  can join too. The team lives in the link
 - The type chart and defence calculator, for any generation
 - Natures, stats, characteristics, egg groups, growth rates, genders, habitats,
   colours, shapes and evolution triggers

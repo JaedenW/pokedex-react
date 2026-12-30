@@ -4,6 +4,11 @@ import { useLocation, useNavigationType } from 'react-router';
 // Scroll positions by history entry, so Back returns to where you were
 const positions = new Map<string, number>();
 
+// how long a page may take to become tall enough again
+const PATIENCE_MS = 10_000;
+// the reader moving the page themselves ends the wait
+const TAKES_OVER = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+
 /**
  * Restores an inner scroll container when navigating back or forward, and
  * resets it to the top for new pages. Replacing the address of the same page,
@@ -52,20 +57,28 @@ export function useScrollRestoration(ref: RefObject<HTMLElement | null>) {
 
     // the page may still be loading, so keep nudging until it is tall enough
     restoring.current = true;
-    let frames = 0;
+    const giveUpAt = performance.now() + PATIENCE_MS;
     let frame = 0;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      restoring.current = false;
+      TAKES_OVER.forEach((type) => window.removeEventListener(type, stop));
+    };
+    TAKES_OVER.forEach((type) =>
+      window.addEventListener(type, stop, { passive: true })
+    );
     const settle = () => {
       element.scrollTop = target;
-      if (Math.abs(element.scrollTop - target) < 2 || ++frames > 40) {
-        restoring.current = false;
+      if (
+        Math.abs(element.scrollTop - target) < 2 ||
+        performance.now() > giveUpAt
+      ) {
+        stop();
         return;
       }
       frame = requestAnimationFrame(settle);
     };
     frame = requestAnimationFrame(settle);
-    return () => {
-      cancelAnimationFrame(frame);
-      restoring.current = false;
-    };
+    return stop;
   }, [location.key, location.pathname, navigationType, ref]);
 }

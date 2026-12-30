@@ -220,3 +220,99 @@ describe('evolutionWays', () => {
     ]);
   });
 });
+
+describe('evolutions tied to a region or a form', () => {
+  const named = (name: string) => ({ name, url: '' });
+  const way = (version_group: string, rest: object, is_default = true) => ({
+    version_group: named(version_group),
+    is_default,
+    trigger: named('level-up'),
+    ...rest,
+  });
+  const samurott = [
+    way('black-white', { min_level: 36 }),
+    way('legends-arceus', {
+      min_level: 36,
+      region: named('hisui'),
+      evolved_pokemon_form: named('samurott-hisui'),
+    }),
+  ];
+  const samurottIn = (game: string | null, regions?: string[]) =>
+    evolutionWays(samurott, 'samurott', 'dewott', game, regions).ways;
+
+  it('leaves out what only happens in another region', () => {
+    expect(samurottIn('scarlet-violet', ['paldea'])).toEqual([
+      { form: null, text: 'Level 36' },
+    ]);
+  });
+
+  it('replaces the usual evolution in the region itself', () => {
+    expect(samurottIn('legends-arceus', ['hisui'])).toEqual([
+      { form: 'Hisui', text: 'Level 36, in Hisui' },
+    ]);
+  });
+
+  it('shows both without a game', () => {
+    expect(samurottIn(null)).toHaveLength(2);
+  });
+
+  it('treats the first Japanese games as Red and Blue', () => {
+    const raichu = [
+      way('red-blue', {
+        trigger: named('use-item'),
+        item: named('thunder-stone'),
+      }),
+      way('gold-silver', { min_level: 99 }),
+    ];
+    for (const game of ['red-green-japan', 'blue-japan']) {
+      expect(evolutionWays(raichu, 'raichu', 'pikachu', game).ways).toEqual([
+        { form: null, text: 'Use Thunder Stone' },
+      ]);
+    }
+  });
+
+  it('names the form it has to start from as well', () => {
+    const lycanroc = [
+      way('sun-moon', {
+        min_level: 25,
+        time_of_day: 'dusk',
+        required_pokemon_form: named('rockruff-own-tempo'),
+        evolved_pokemon_form: named('lycanroc-dusk'),
+      }),
+    ];
+    expect(
+      evolutionWays(lycanroc, 'lycanroc', 'rockruff', 'sun-moon').ways
+    ).toEqual([{ form: 'Dusk (from Own Tempo)', text: 'Level 25, at dusk' }]);
+  });
+
+  it('does not repeat a form that starts and ends the same', () => {
+    const goodra = [
+      way('x-y', { min_level: 50 }),
+      way('legends-arceus', {
+        min_level: 51,
+        required_pokemon_form: named('sliggoo-hisui'),
+        evolved_pokemon_form: named('goodra-hisui'),
+      }),
+    ];
+    expect(
+      evolutionWays(goodra, 'goodra', 'sliggoo', null).ways.map((w) => w.form)
+    ).toEqual([null, 'Hisui']);
+  });
+
+  it('does not borrow remake methods in Legends: Arceus', () => {
+    const magnezone = [
+      way('sword-shield', {
+        trigger: named('use-item'),
+        item: named('thunder-stone'),
+      }),
+      way(
+        'brilliant-diamond-shining-pearl',
+        { location: named('mt-coronet') },
+        false
+      ),
+    ];
+    expect(
+      evolutionWays(magnezone, 'magnezone', 'magneton', 'legends-arceus').ways
+    ).toEqual([{ form: null, text: 'Use Thunder Stone' }]);
+  });
+});

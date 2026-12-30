@@ -1,4 +1,5 @@
 import type {
+  MoveMeta,
   Move,
   NamedAPIResource,
   PastMoveValues,
@@ -6,6 +7,7 @@ import type {
   PokemonAbility,
   PokemonStat,
 } from '../types/pokeapi';
+import { formGeneration, formRegion } from './forms';
 import { baseGame, generationNumber } from './games';
 import { compareVersionGroups, englishEffect } from './text';
 
@@ -24,10 +26,13 @@ export interface MoveValues {
   type: NamedAPIResource;
 }
 
+// PokeAPI gives some moves without a set power 0 rather than null
+const powerOf = (power: number | null) => power || null;
+
 /** A move's numbers as they were in a game. */
 export function moveValuesIn(move: Move, game: string | null): MoveValues {
   const values: MoveValues = {
-    power: move.power,
+    power: powerOf(move.power),
     accuracy: move.accuracy,
     pp: move.pp,
     effect_chance: move.effect_chance,
@@ -45,7 +50,7 @@ export function moveValuesIn(move: Move, game: string | null): MoveValues {
     later.find((past) => past[key] !== null)?.[key];
 
   return {
-    power: first('power') ?? values.power,
+    power: powerOf(first('power') ?? values.power),
     accuracy: first('accuracy') ?? values.accuracy,
     pp: first('pp') ?? values.pp,
     effect_chance: first('effect_chance') ?? values.effect_chance,
@@ -58,6 +63,7 @@ export function moveHistory(move: Move) {
   return (move.past_values ?? [])
     .map((row) => ({
       ...row,
+      power: powerOf(row.power),
       effect: englishEffect(row.effect_entries)?.effect,
     }))
     .filter(
@@ -71,6 +77,30 @@ export function moveHistory(move: Move) {
     .sort((a, b) =>
       compareVersionGroups(a.version_group.name, b.version_group.name)
     );
+}
+
+/**
+ * What a Pokémon can know in a game, counting moves its earlier stages learn.
+ * Takes the Pokémon followed by those stages.
+ */
+export function learnsetIn(line: Pokemon[], game: string) {
+  const [own, ...earlier] = line.map((p) => movesLearnableIn(p, game));
+  if (!own?.size) return new Set<string>();
+  return new Set([...own, ...earlier.flatMap((moves) => [...moves])]);
+}
+
+const CHANCES = ['ailment_chance', 'flinch_chance', 'stat_chance'] as const;
+
+/** A move's details with the chance of its effect as it was in a game. */
+export function metaIn(
+  meta: MoveMeta | null,
+  current: number | null,
+  then: number | null
+): MoveMeta | null {
+  if (!meta || current === then || !then) return meta;
+  const old = { ...meta };
+  for (const key of CHANCES) if (meta[key] === current) old[key] = then;
+  return old;
 }
 
 /**
@@ -94,6 +124,39 @@ export function movesLearnableIn(pokemon: Pokemon, game: string) {
   );
 }
 
+const WITH_MEGAS = new Set([
+  'x-y',
+  'omega-ruby-alpha-sapphire',
+  'sun-moon',
+  'ultra-sun-ultra-moon',
+  'lets-go-pikachu-lets-go-eevee',
+  'legends-za',
+  'champions',
+]);
+
+/** Whether a Pokémon, or one of its forms, is in a game. */
+export function isInGame(
+  pokemon: Pokemon,
+  /** The generation its species arrived in */
+  introduced: number,
+  {
+    game,
+    generation,
+    roster,
+  }: { game: string; generation: number; roster: Set<string> | null }
+) {
+  const base = baseGame(game);
+  if (pokemon.name.endsWith('-gmax')) return base === 'sword-shield';
+  if (/-mega(-|$)/.test(pokemon.name) && !WITH_MEGAS.has(base)) return false;
+  if (learnsMovesIn(pokemon, game)) return true;
+  if (!pokemon.is_default) {
+    if (generation < formGeneration(pokemon.id)) return false;
+    // regional forms are Pokémon of their own, listed under one name
+    if (formRegion(pokemon.name)) return false;
+  }
+  return roster ? roster.has(pokemon.species.name) : introduced <= generation;
+}
+
 // before Gen 4 a damaging move was physical or special by its type alone
 export const SPECIAL_TYPES = new Set([
   'fire',
@@ -113,11 +176,54 @@ export function damageClassIn(
   generation: number | null
 ): string {
   const current = move.damage_class.name;
+  // Shadow moves only exist in Colosseum and XD, so theirs never changed
+  if (type === 'shadow') return current;
   if (current === 'status' || !generation || generation >= 4) return current;
   return SPECIAL_TYPES.has(type) ? 'special' : 'physical';
 }
 
-/** Abilities in a generation; they only arrived in generation 3. */
+// moves whose type changed, with the old type and the generation of the change
+const RETYPED: Record<string, { type: string; until: number }> = {
+  'karate-chop': { type: 'normal', until: 2 },
+  gust: { type: 'normal', until: 2 },
+  'sand-attack': { type: 'normal', until: 2 },
+  bite: { type: 'normal', until: 2 },
+  curse: { type: 'unknown', until: 5 },
+  'sweet-kiss': { type: 'normal', until: 6 },
+  charm: { type: 'normal', until: 6 },
+  moonlight: { type: 'normal', until: 6 },
+};
+
+/** The names of a type's moves in a generation, given its current ones. */
+export function movesOfTypeIn(
+  type: string,
+  current: string[],
+  generation: number | null
+) {
+  if (!generation) return current;
+  const then = Object.entries(RETYPED).filter(
+    ([, { until }]) => generation < until
+  );
+  const old = new Set(then.map(([name]) => name));
+  return [
+    ...current.filter((name) => !old.has(name)),
+    ...then.filter(([, past]) => past.type === type).map(([name]) => name),
+  ];
+}
+
+// later games that did without abilities
+const WITHOUT_ABILITIES = new Set([
+  'lets-go-pikachu-lets-go-eevee',
+  'legends-arceus',
+  'legends-za',
+]);
+
+/** Whether Pokémon have abilities in a game; they arrived in generation 3. */
+export const hasAbilities = (game: string | null, generation: number | null) =>
+  !(generation && generation < 3) &&
+  !(game && WITHOUT_ABILITIES.has(baseGame(game)));
+
+/** Abilities in a generation; hidden ones only arrived in generation 5. */
 export function abilitiesInGeneration(
   pokemon: Pokemon,
   generation: number
@@ -136,7 +242,7 @@ export function abilitiesInGeneration(
     for (const ability of entry.abilities) slots.set(ability.slot, ability);
   }
   return [...slots.values()]
-    .filter((a) => a.ability)
+    .filter((a) => a.ability && !(a.is_hidden && generation < 5))
     .sort((a, b) => a.slot - b.slot);
 }
 

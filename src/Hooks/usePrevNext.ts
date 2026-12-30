@@ -36,7 +36,14 @@ export function usePrevNext(speciesName: string) {
     );
   };
 
+  /** The species a number of places along from another one */
+  const step = (from: string, by: number) => {
+    const start = entries.findIndex((e) => e.pokemon_species.name === from);
+    return start < 0 ? undefined : entries[start + by]?.pokemon_species.name;
+  };
+
   return {
+    step,
     prev: index > 0 ? toNeighbour(index - 1) : undefined,
     next: index >= 0 ? toNeighbour(index + 1) : undefined,
     number: index >= 0 ? entries[index].entry_number : undefined,

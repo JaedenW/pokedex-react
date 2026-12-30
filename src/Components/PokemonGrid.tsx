@@ -6,6 +6,7 @@ import { useVisibleCount } from '../Hooks/useVisibleCount';
 import PokemonCard, { type GridEntry } from './PokemonCard';
 import PokemonCardSkeleton from './PokemonCardSkeleton';
 import PokemonTile from './PokemonTile';
+import ErrorBoundary from './ErrorBoundary';
 import { EmptyState } from './ui';
 
 const BATCH_SIZE = { cards: 24, compact: 60 };
@@ -56,22 +57,29 @@ function PokemonGrid({
   return (
     <div>
       {view === 'cards' ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {visible.map((entry) => (
-            <React.Suspense
-              key={entry.species.name}
-              fallback={<PokemonCardSkeleton />}
-            >
-              <PokemonCard {...entry} />
-            </React.Suspense>
+            <li key={entry.species.name}>
+              {/* a card that can't load still leads to its page */}
+              <ErrorBoundary
+                resetKey=""
+                fallback={() => <PokemonTile {...entry} />}
+              >
+                <React.Suspense fallback={<PokemonCardSkeleton />}>
+                  <PokemonCard {...entry} />
+                </React.Suspense>
+              </ErrorBoundary>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
           {visible.map((entry) => (
-            <PokemonTile key={entry.species.name} {...entry} />
+            <li key={entry.species.name}>
+              <PokemonTile {...entry} />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-0" />}
     </div>

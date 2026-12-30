@@ -1,13 +1,14 @@
 import { Link } from 'react-router';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
 import { idFromUrl } from '../api/pokeapi';
-import { pokemonSpriteUrl } from '../api/sprites';
+import { officialArtworkUrl, pokemonSpriteUrl } from '../api/sprites';
 import { pokemonHref } from '../Utils/dex';
 import { getDisplayName } from '../Utils/text';
-import { EmptyState, buttonClass } from './ui';
+import FallbackImage from './FallbackImage';
+import { EmptyState, ShowMore } from './ui';
 import type { NamedAPIResource } from '../types/pokeapi';
 
-export interface PokemonLink {
+interface PokemonLink {
   pokemon: NamedAPIResource;
   badge?: string;
 }
@@ -38,12 +39,11 @@ export default function PokemonLinkGrid({
               to={pokemonHref(pokemon.name)}
               className="flex h-full flex-col items-center rounded-xl border border-pk-line bg-white px-1 pt-1.5 pb-2 text-center transition hover:border-pk-navy hover:shadow-card"
             >
-              <img
-                src={pokemonSpriteUrl(idFromUrl(pokemon.url))}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="size-20 [image-rendering:pixelated]"
+              <FallbackImage
+                sources={[pokemonSpriteUrl, officialArtworkUrl].map((url) =>
+                  url(idFromUrl(pokemon.url))
+                )}
+                className="size-20 object-contain [image-rendering:pixelated]"
               />
               <span className="w-full t-small leading-tight font-bold break-words">
                 {getDisplayName(pokemon.name)}
@@ -57,17 +57,7 @@ export default function PokemonLinkGrid({
           </li>
         ))}
       </ul>
-      {count < items.length && (
-        <div className="mt-4 text-center">
-          <button
-            type="button"
-            onClick={showMore}
-            className={buttonClass('primary', 'md')}
-          >
-            Show more ({items.length - count} left)
-          </button>
-        </div>
-      )}
+      <ShowMore shown={count} total={items.length} onMore={showMore} />
     </div>
   );
 }

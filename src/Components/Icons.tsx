@@ -41,15 +41,6 @@ export const SearchIcon = (p: IconProps) => (
   </Icon>
 );
 
-export const HeartIcon = ({
-  filled,
-  ...p
-}: IconProps & { filled?: boolean }) => (
-  <Icon {...p} fill={filled ? 'currentColor' : 'none'}>
-    <path d="M4.3 6.3a4.5 4.5 0 000 6.4L12 20.4l7.7-7.7a4.5 4.5 0 00-6.4-6.4L12 7.6l-1.3-1.3a4.5 4.5 0 00-6.4 0z" />
-  </Icon>
-);
-
 export const PokeballIcon = ({
   filled,
   ...p
@@ -140,27 +131,6 @@ export const BagIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M5 8h14l1 13H4L5 8z" />
     <path d="M8.5 8V7a3.5 3.5 0 017 0v1" />
-  </Icon>
-);
-
-export const StarIcon = ({
-  filled,
-  ...p
-}: IconProps & { filled?: boolean }) => (
-  <Icon {...p} fill={filled ? 'currentColor' : 'none'}>
-    <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z" />
-  </Icon>
-);
-
-export const FlameIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z" />
-  </Icon>
-);
-
-export const ArrowUpIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M12 19V5M5 12l7-7 7 7" />
   </Icon>
 );
 

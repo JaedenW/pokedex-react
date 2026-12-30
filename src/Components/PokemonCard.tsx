@@ -20,7 +20,7 @@ export interface GridEntry {
 }
 
 /** A soft glow of the Pokémon's type behind its sprite. */
-export const typeGlow = (type?: string) => {
+const typeGlow = (type?: string) => {
   const colour = (type && typeColours[type]) || '#a8a77a';
   return `radial-gradient(circle at 50% 78%, ${colour}66 0%, ${colour}1f 55%, transparent 100%)`;
 };

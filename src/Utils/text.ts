@@ -1,6 +1,34 @@
 import type { FlavorTextEntry, NamedAPIResource } from '../types/pokeapi';
 
-export function getDisplayName(name: string, delim = '-') {
+// species whose spelling a slug can't carry
+const SPELLINGS: Record<string, string> = {
+  'nidoran-f': 'Nidoran♀',
+  'nidoran-m': 'Nidoran♂',
+  farfetchd: 'Farfetch’d',
+  sirfetchd: 'Sirfetch’d',
+  'mr-mime': 'Mr. Mime',
+  'mr-rime': 'Mr. Rime',
+  'mime-jr': 'Mime Jr.',
+  'ho-oh': 'Ho-Oh',
+  'porygon-z': 'Porygon-Z',
+  flabebe: 'Flabébé',
+  'type-null': 'Type: Null',
+  'jangmo-o': 'Jangmo-o',
+  'hakamo-o': 'Hakamo-o',
+  'kommo-o': 'Kommo-o',
+  'wo-chien': 'Wo-Chien',
+  'chien-pao': 'Chien-Pao',
+  'ting-lu': 'Ting-Lu',
+  'chi-yu': 'Chi-Yu',
+};
+const SPELLED = new RegExp(`^(${Object.keys(SPELLINGS).join('|')})(?:-(.+))?$`);
+
+export function getDisplayName(name: string, delim = '-'): string {
+  const [, species, form] = SPELLED.exec(name) ?? [];
+  if (species) {
+    const spelled = SPELLINGS[species];
+    return form ? `${spelled} ${getDisplayName(form)}` : spelled;
+  }
   return (
     name
       // Z-Crystals come twice: "pikanium-z--held" and "pikanium-z--bag"
@@ -30,6 +58,19 @@ export const englishName = (
   names?.find((entry) => entry.language.name === 'en')?.name ??
   getDisplayName(slug);
 
+/** An item's name, which for Z-Crystals leaves out which copy it is. */
+export function itemName(item: {
+  name: string;
+  names: { name: string; language: { name: string } }[];
+}) {
+  const [, copy] = /--(held|bag)$/.exec(item.name) ?? [];
+  return englishName(item.names, item.name) + (copy ? ` (${copy})` : '');
+}
+
+/** "1 move", "2 moves" */
+export const plural = (count: number, one: string, many = `${one}s`) =>
+  `${count} ${count === 1 ? one : many}`;
+
 /** "sinnoh-route-201" -> "Route 201" when listing the Sinnoh region. */
 export const locationLabel = (name: string, region?: string | null) =>
   getDisplayName(
@@ -37,6 +78,28 @@ export const locationLabel = (name: string, region?: string | null) =>
       ? name.slice(region.length + 1)
       : name
   );
+
+/** An area's own part of its name: "oreburgh-gate-b1f" -> "B1F". */
+export function areaLabel(area: string, location: string) {
+  const rest = area.startsWith(`${location}-`)
+    ? area.slice(location.length + 1)
+    : area;
+  if (rest === 'area' || rest === location) return 'Main area';
+  return getDisplayName(rest.replace(/-area$/, '')).replace(
+    /\bB?\d+f\b/gi,
+    (floor) => floor.toUpperCase()
+  );
+}
+
+/** A Guide entry's name, some of which PokeAPI leaves raw or unknown. */
+export function entryTitle(
+  names: Parameters<typeof englishName>[0],
+  slug: string
+) {
+  const name = englishName(names, slug).replaceAll('_', ' ').trim();
+  if (!name || /^\?+$/.test(name)) return getDisplayName(slug);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
 
 /** "generation-viii" -> "Generation VIII". */
 export function formatGeneration(name: string) {
@@ -52,6 +115,8 @@ export const formatDexNumber = (value: number) =>
 export const cleanFlavorText = (text: string) =>
   text
     .replace(/\u00ad\s*/g, '') // a word split over two lines
+    // "life-\nform", but not "Normal-\nand Fighting-type"
+    .replace(/(\w-)[\n\f](?!(?:and|or)\b)(?=\w)/g, '$1')
     .replace(/[\n\f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -69,10 +134,15 @@ export function englishEffect<
   },
 >(entries: T[] = []): T | undefined {
   const entry = entries.find((e) => e.language.name === 'en');
-  if (!entry) return undefined;
+  // PokeAPI's own placeholder for text nobody has written yet
+  if (!entry || /^XXX new effect/i.test(entry.effect)) return undefined;
   return {
     ...entry,
-    effect: cleanEffectText(entry.effect),
+    // long ones come in paragraphs
+    effect: entry.effect
+      .split(/\n\s*\n/)
+      .map(cleanEffectText)
+      .join('\n\n'),
     ...(entry.short_effect !== undefined && {
       short_effect: cleanEffectText(entry.short_effect),
     }),
@@ -140,7 +210,8 @@ export const VERSION_GROUP_LABELS: Record<string, string> = {
   champions: 'Champions',
 };
 
-// Games in release order; PokeAPI lists them by id, which isn't chronological
+// Oldest first, each third version next to its pair; PokeAPI lists them by id,
+// which isn't chronological
 const VERSION_GROUP_ORDER = Object.keys(VERSION_GROUP_LABELS);
 
 export const compareVersionGroups = (a: string, b: string) =>
@@ -170,6 +241,67 @@ const VERSION_LABELS: Record<string, string> = {
   x: 'X',
   y: 'Y',
 };
+
+// single versions in release order
+export const VERSION_ORDER = [
+  'red-japan',
+  'green-japan',
+  'blue-japan',
+  'red',
+  'blue',
+  'yellow',
+  'gold',
+  'silver',
+  'crystal',
+  'ruby',
+  'sapphire',
+  'emerald',
+  'firered',
+  'leafgreen',
+  'colosseum',
+  'xd',
+  'diamond',
+  'pearl',
+  'platinum',
+  'heartgold',
+  'soulsilver',
+  'black',
+  'white',
+  'black-2',
+  'white-2',
+  'x',
+  'y',
+  'omega-ruby',
+  'alpha-sapphire',
+  'sun',
+  'moon',
+  'ultra-sun',
+  'ultra-moon',
+  'lets-go-pikachu',
+  'lets-go-eevee',
+  'sword',
+  'shield',
+  'the-isle-of-armor-sword',
+  'the-isle-of-armor-shield',
+  'the-crown-tundra-sword',
+  'the-crown-tundra-shield',
+  'brilliant-diamond',
+  'shining-pearl',
+  'legends-arceus',
+  'scarlet',
+  'violet',
+  'the-teal-mask-scarlet',
+  'the-teal-mask-violet',
+  'the-indigo-disk-scarlet',
+  'the-indigo-disk-violet',
+  'legends-za',
+  'mega-dimension',
+  'champions',
+];
+
+/** Puts single versions, such as "red" and "blue", in release order. */
+export const compareVersions = (a: string, b: string) =>
+  (VERSION_ORDER.indexOf(a) + 1 || 999) - (VERSION_ORDER.indexOf(b) + 1 || 999);
 
 export function versionLabel(name: string) {
   // DLC comes once per base version: "the-teal-mask-scarlet"

@@ -43,6 +43,12 @@ export function useDialog(
   }, [open, overlay, initialFocus]);
 }
 
+/** Whether what had the focus has gone, leaving keyboard users nowhere. */
+export const focusIsLost = () =>
+  !document.activeElement ||
+  document.activeElement === document.body ||
+  document.activeElement.matches('[data-scroll-root]');
+
 /** Whether a dialog is covering the page. */
 export const dialogOpen = () =>
   document.querySelector('[role="dialog"]') !== null;

@@ -4,16 +4,24 @@ import { useAbility } from '../../api/pokeapi';
 import { Loading, Panel, SelectBox } from '../ui';
 import ItemImage from '../ItemImage';
 import {
+  englishEffect,
   englishFlavorText,
-  firstEnglish,
   formatDexNumber,
   formatGeneration,
   getDisplayName,
+  versionGroupLabel,
   versionLabel,
 } from '../../Utils/text';
 import { catchChance, genderRatio, hatchSteps } from '../../Utils/stats';
 import { useGame } from '../../Hooks/useGame';
-import { abilitiesInGeneration, statsInGeneration } from '../../Utils/history';
+import { useVersionChoice } from '../../Hooks/useVersionChoice';
+import {
+  abilitiesInGeneration,
+  hasAbilities,
+  statsInGeneration,
+} from '../../Utils/history';
+import { hatches } from '../../Utils/species';
+import { baseGame } from '../../Utils/games';
 import { memberTypesInGeneration } from '../../Utils/teamPlan';
 import StatBars from './StatBars';
 import TypeDefenses from './TypeDefenses';
@@ -24,27 +32,17 @@ interface TabProps {
   pokemon: Pokemon;
 }
 
-function PokedexEntry({
-  species,
-  versions,
-}: {
-  species: PokemonSpecies;
-  /** The selected game's versions; its entry is shown first */
-  versions: string[];
-}) {
+function PokedexEntry({ species }: { species: PokemonSpecies }) {
   const entries = React.useMemo(
     () => englishFlavorText(species.flavor_text_entries),
     [species]
   );
-  const [version, setVersion] = React.useState(
-    entries.findLast((entry) => versions.includes(entry.version?.name ?? ''))
-      ?.version?.name ??
-      entries.at(-1)?.version?.name ??
-      ''
+  const { versions, version, setVersion, note } = useVersionChoice(
+    entries.flatMap((entry) => entry.version?.name ?? [])
   );
   const selected = entries.find((entry) => entry.version?.name === version);
 
-  if (!entries.length) return null;
+  if (!version) return null;
 
   return (
     <Panel
@@ -56,15 +54,16 @@ function PokedexEntry({
           onChange={setVersion}
           className="w-52"
         >
-          {entries.map((entry) => (
-            <option key={entry.version?.name} value={entry.version?.name}>
-              {versionLabel(entry.version?.name ?? '')}
+          {versions.map((name) => (
+            <option key={name} value={name}>
+              {versionLabel(name)}
             </option>
           ))}
         </SelectBox>
       }
     >
       <p className="max-w-prose t-body">{selected?.flavor_text}</p>
+      {note && <p className="mt-2 t-small text-pk-muted">{note}</p>}
     </Panel>
   );
 }
@@ -118,8 +117,15 @@ function Facts({ species, pokemon }: TabProps) {
         </span>
       </Fact>
       <Fact label="Weight">
-        {weightKg} kg{' '}
-        <span className={note}>({(weightKg * 2.20462).toFixed(1)} lb)</span>
+        {/* the games give these only as "???" */}
+        {/-(gmax|eternamax)$/.test(pokemon.name) ? (
+          '—'
+        ) : (
+          <>
+            {weightKg} kg{' '}
+            <span className={note}>({(weightKg * 2.20462).toFixed(1)} lb)</span>
+          </>
+        )}
       </Fact>
       <Fact label="Gender">
         {gender ? (
@@ -157,7 +163,7 @@ function Facts({ species, pokemon }: TabProps) {
           : '—'}
       </Fact>
       <Fact label="Hatch steps">
-        {species.hatch_counter !== null
+        {species.hatch_counter !== null && hatches(species)
           ? hatchSteps(species.hatch_counter).toLocaleString()
           : '—'}
       </Fact>
@@ -202,7 +208,9 @@ function Facts({ species, pokemon }: TabProps) {
 
 function AbilityRow({ name, hidden }: { name: string; hidden: boolean }) {
   const ability = useAbility(name);
-  const effect = firstEnglish(ability.effect_entries);
+  const text =
+    englishEffect(ability.effect_entries)?.short_effect ||
+    englishFlavorText(ability.flavor_text_entries).at(-1)?.flavor_text;
 
   return (
     <li className="rounded-xl border border-pk-line bg-white p-3.5">
@@ -219,7 +227,7 @@ function AbilityRow({ name, hidden }: { name: string; hidden: boolean }) {
           </span>
         )}
       </div>
-      <p className="mt-1 t-small text-pk-muted">{effect?.short_effect}</p>
+      <p className="mt-1 t-small text-pk-muted">{text}</p>
     </li>
   );
 }
@@ -291,17 +299,21 @@ function ForeignNames({ species }: { species: PokemonSpecies }) {
 }
 
 export default function OverviewTab({ species, pokemon }: TabProps) {
-  const { game, generation, versions } = useGame();
+  const { game, generation, versions, wantedVersions } = useGame();
   const stats = generation
     ? statsInGeneration(pokemon, generation)
     : pokemon.stats;
-  const abilities = generation
-    ? abilitiesInGeneration(pokemon, generation)
-    : pokemon.abilities;
+  const abilities = !hasAbilities(game, generation)
+    ? []
+    : generation
+      ? abilitiesInGeneration(pokemon, generation)
+      : pokemon.abilities;
   // held items are recorded per version, so only show the selected game's
   const heldItems = pokemon.held_items.flatMap(({ item, version_details }) => {
     const details = versions.length
-      ? version_details.filter((v) => versions.includes(v.version.name))
+      ? version_details.filter((v) =>
+          wantedVersions.flat().includes(v.version.name)
+        )
       : version_details;
     return details.length ? [{ item, version_details: details }] : [];
   });
@@ -312,9 +324,18 @@ export default function OverviewTab({ species, pokemon }: TabProps) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
       <div className="space-y-4">
-        <PokedexEntry key={game} species={species} versions={versions} />
+        <PokedexEntry species={species} />
         <Panel title="Base stats">
-          <StatBars stats={stats} />
+          <StatBars
+            stats={stats}
+            generation={generation}
+            // these two raise stats in ways of their own
+            ranges={
+              !['legends-arceus', 'lets-go-pikachu-lets-go-eevee'].includes(
+                baseGame(game ?? '')
+              )
+            }
+          />
         </Panel>
         <Panel title="Type matchups">
           <React.Suspense fallback={<Loading className="h-24" />}>
@@ -346,7 +367,9 @@ export default function OverviewTab({ species, pokemon }: TabProps) {
             <p className="t-body text-pk-muted">
               {generation && generation < 3
                 ? 'Abilities arrived in Generation III.'
-                : 'No abilities are recorded for this form yet.'}
+                : hasAbilities(game, generation)
+                  ? 'No abilities are recorded for this form yet.'
+                  : `${versionGroupLabel(game ?? '')} plays without abilities.`}
             </p>
           )}
         </Panel>

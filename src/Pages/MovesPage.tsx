@@ -1,5 +1,5 @@
 import React from 'react';
-import { moveIndexPath, useApi, useOptionalApi } from '../api/pokeapi';
+import { moveIndexPath, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
 import MoveRowList from '../Components/MoveRowList';
@@ -13,50 +13,70 @@ import {
   SearchInput,
   SelectBox,
 } from '../Components/ui';
-import { rankMatch } from '../Utils/search';
+import { matches } from '../Utils/search';
 import { TYPES } from '../Utils/typeChart';
+import { typesInGeneration } from '../Utils/teamPlan';
 import {
+  hasShadowMoves,
   useGame,
   useIntroducedByGame,
   useMovesOfClass,
+  useMovesOfType,
 } from '../Hooks/useGame';
 import { getDisplayName, versionGroupLabel } from '../Utils/text';
 import { cn } from '../Utils/cn';
-import type { NamedAPIResourceList, Type } from '../types/pokeapi';
+import type { NamedAPIResourceList } from '../types/pokeapi';
 
 const CLASSES = ['physical', 'special', 'status'];
 
 export default function MovesPage() {
   useDocumentTitle('Moves');
   const index = useApi<NamedAPIResourceList>(moveIndexPath);
-  const { params, query, deferredQuery, setQuery, setParam, isPending } =
-    useUrlFilters();
-  const type = params.get('type') ?? '';
-  const damageClass = params.get('class') ?? '';
-  const sort = params.get('sort') ?? 'id';
-
-  // names of moves of the chosen type and class, from PokeAPI's own lists
-  const typeMoves = useOptionalApi<Type>(type && `type/${type}`)?.moves;
+  const {
+    params,
+    deferredParams,
+    query,
+    deferredQuery,
+    setQuery,
+    setParam,
+    isPending,
+  } = useUrlFilters();
   const { game, generation } = useGame();
-  const inClass = useMovesOfClass(damageClass, generation);
+  const types: string[] = [
+    ...(generation ? typesInGeneration(generation) : TYPES),
+    ...(hasShadowMoves(game) ? ['shadow'] : []),
+  ];
+  // a filter the address got wrong, or that this game doesn't have, is ignored
+  const read = (from: URLSearchParams) => {
+    const type = from.get('type') ?? '';
+    const damageClass = from.get('class') ?? '';
+    return {
+      type: types.includes(type) ? type : '',
+      damageClass: CLASSES.includes(damageClass) ? damageClass : '',
+      sort: from.get('sort') === 'name' ? 'name' : 'id',
+      showAll: from.has('all'),
+    };
+  };
+  const { type, damageClass, sort, showAll } = read(params);
+  const listed = read(deferredParams);
 
-  const showAll = params.has('all');
-  const introduced = useIntroducedByGame('moves', showAll);
+  const inType = useMovesOfType(listed.type, generation);
+  const inClass = useMovesOfClass(listed.damageClass, generation);
+  const introduced = useIntroducedByGame('moves', listed.showAll);
 
   const items = React.useMemo(() => {
-    const inType = typeMoves && new Set(typeMoves.map((m) => m.name));
     let list = index.results.filter(
       (move) =>
         (!inType || inType.has(move.name)) &&
         (!inClass || inClass.has(move.name)) &&
         (!introduced || introduced.has(move.name)) &&
-        (!deferredQuery || rankMatch(deferredQuery, move.name) !== Infinity)
+        matches(deferredQuery, move.name)
     );
-    if (sort === 'name') {
+    if (listed.sort === 'name') {
       list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     }
     return list.map((move) => ({ name: move.name }));
-  }, [index, typeMoves, inClass, deferredQuery, sort, introduced]);
+  }, [index, inType, inClass, deferredQuery, listed.sort, introduced]);
 
   return (
     <Page>
@@ -81,7 +101,7 @@ export default function MovesPage() {
               className="min-w-0 flex-1 sm:w-44 sm:flex-none"
             >
               <option value="">All types</option>
-              {TYPES.map((t) => (
+              {types.map((t) => (
                 <option key={t} value={t}>
                   {getDisplayName(t)}
                 </option>
@@ -101,7 +121,7 @@ export default function MovesPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
             {/* narrow enough for all four to share a row on phones */}
             <Chip
               active={!damageClass}
@@ -125,7 +145,9 @@ export default function MovesPage() {
                 active={!showAll}
                 onClick={() => setParam('all', showAll ? null : '1')}
               >
-                Up to {versionGroupLabel(game)}
+                <span className="truncate">
+                  Up to {versionGroupLabel(game)}
+                </span>
               </Chip>
             )}
           </div>
@@ -138,7 +160,7 @@ export default function MovesPage() {
       <div className={cn('transition-opacity', isPending && 'opacity-60')}>
         <MoveRowList
           items={items}
-          resetKey={`${deferredQuery}|${type}|${damageClass}|${sort}|${game}|${showAll}`}
+          resetKey={`${deferredQuery}|${Object.values(listed)}|${game}`}
           emptyTitle="No moves match these filters"
         />
       </div>

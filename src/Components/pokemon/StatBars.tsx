@@ -2,16 +2,27 @@ import {
   STAT_COLOURS,
   STAT_LABELS,
   baseStatTotal,
-  calcStat,
+  statRange,
 } from '../../Utils/stats';
 import type { PokemonStat } from '../../types/pokeapi';
 
 // the highest base stat in the games is 255
 const MAX_BASE = 255;
 
-export default function StatBars({ stats }: { stats: PokemonStat[] }) {
+export default function StatBars({
+  stats,
+  generation,
+  ranges,
+}: {
+  stats: PokemonStat[];
+  generation: number | null;
+  /** Whether the usual stat formula holds in the selected game */
+  ranges: boolean;
+}) {
   const total = baseStatTotal(stats);
-  const evYield = stats.filter((stat) => stat.effort > 0);
+  // earlier games gave out base stats instead of EVs
+  const evYield =
+    generation && generation < 3 ? [] : stats.filter((s) => s.effort > 0);
 
   return (
     <div>
@@ -21,12 +32,11 @@ export default function StatBars({ stats }: { stats: PokemonStat[] }) {
         <span className="hidden sm:block" />
         <span className="hidden sm:block" />
         <span className="hidden text-right t-label text-pk-muted sm:block">
-          Lv.100 range
+          {ranges && 'Lv.100 range'}
         </span>
         {stats.map(({ base_stat, stat }) => {
           const isHp = stat.name === 'hp';
-          const min = calcStat(base_stat, 100, { isHp, nature: 0.9 });
-          const max = calcStat(base_stat, 100, { isHp, evs: 252, nature: 1.1 });
+          const [min, max] = statRange(base_stat, isHp, generation);
           return (
             <div key={stat.name} className="contents">
               <span className="t-small font-bold">
@@ -44,7 +54,7 @@ export default function StatBars({ stats }: { stats: PokemonStat[] }) {
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/40" />
               </div>
               <span className="hidden text-right t-small text-pk-muted sm:block">
-                {min}–{max}
+                {ranges && `${min}–${max}`}
               </span>
             </div>
           );

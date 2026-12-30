@@ -5,7 +5,7 @@ import BottomTabs from './Components/BottomTabs';
 import ErrorBoundary from './Components/ErrorBoundary';
 import ProgressIndicator from './Components/ProgressIndicator';
 import SearchPalette from './Components/SearchPalette';
-import { Loading } from './Components/ui';
+import { Loading, buttonClass } from './Components/ui';
 import { useScrollRestoration } from './Hooks/useScrollRestoration';
 import { GameSelectorModal } from './Components/GameSelector';
 import { ANNOUNCER_ID } from './Utils/announce';
@@ -42,14 +42,17 @@ const NotFoundPage = React.lazy(() => import('./Pages/NotFoundPage'));
 
 function App() {
   const { pathname, search } = useLocation();
-  const { dex } = useSelection();
+  const { game, dex, pending, problem, dismissProblem } = useSelection();
   const scrollRef = React.useRef<HTMLElement>(null);
 
   useScrollRestoration(scrollRef);
 
   // the page area is what scrolls, so keys only reach it while it has focus;
   // this also moves screen readers to the new page
+  const focusedFor = React.useRef(pathname);
   React.useEffect(() => {
+    if (focusedFor.current === pathname) return; // the first page needs no help
+    focusedFor.current = pathname;
     scrollRef.current?.focus({ preventScroll: true });
   }, [pathname]);
 
@@ -66,14 +69,15 @@ function App() {
         Skip to content
       </a>
       <Navbar />
+      {pending && <ProgressIndicator />}
       <main
         ref={scrollRef}
         id="main"
         tabIndex={-1}
         data-scroll-root
-        className="fixed inset-x-0 top-(--header-h) bottom-(--tabbar-h) overflow-y-scroll overscroll-contain outline-none lg:bottom-0"
+        className="fixed inset-x-0 top-(--header-h) bottom-(--tabbar-h) overflow-y-scroll overscroll-contain pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)] outline-none lg:bottom-0"
       >
-        <ErrorBoundary resetKey={pathname + search}>
+        <ErrorBoundary resetKey={`${pathname}${search}|${game}|${dex}`}>
           <React.Suspense
             fallback={
               <>
@@ -121,6 +125,21 @@ function App() {
         </ErrorBoundary>
       </main>
       <BottomTabs />
+      {problem && (
+        <div
+          role="alert"
+          className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+0.75rem)] z-[70] mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 ds-frame py-2 pr-2 pl-5 lg:bottom-4"
+        >
+          <p className="t-body">{problem}</p>
+          <button
+            type="button"
+            onClick={dismissProblem}
+            className={buttonClass('secondary', 'sm')}
+          >
+            OK
+          </button>
+        </div>
+      )}
       <p id={ANNOUNCER_ID} role="status" className="sr-only" />
       <SearchPalette />
       <GameSelectorModal />

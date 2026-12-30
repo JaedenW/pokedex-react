@@ -2,6 +2,7 @@ function Spinner() {
   return (
     <svg
       role="status"
+      aria-label="Loading"
       className="m-auto flex h-20 w-16 animate-spin fill-[#FFCC00] text-transparent"
       viewBox="0 0 100 101"
       fill="none"

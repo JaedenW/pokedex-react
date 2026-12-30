@@ -1,16 +1,16 @@
 import { Link, useParams } from 'react-router';
-import { useApi } from '../api/pokeapi';
+import { segment, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import AreaEncounters from '../Components/AreaEncounters';
 import DetailBanner from '../Components/DetailBanner';
-import { Page, Panel } from '../Components/ui';
+import { Page } from '../Components/ui';
 import { englishName, getDisplayName } from '../Utils/text';
 import type { LocationArea } from '../types/pokeapi';
 
 export default function AreaPage() {
   const { name = '' } = useParams();
-  const area = useApi<LocationArea>(`location-area/${name}`);
-  const title = englishName(area.names, name);
+  const area = useApi<LocationArea>(`location-area/${segment(name)}`);
+  const title = englishName(area.names, area.name);
   useDocumentTitle(title);
 
   return (
@@ -27,9 +27,7 @@ export default function AreaPage() {
         }
         title={title}
       />
-      <Panel title="Wild Pokémon">
-        <AreaEncounters name={name} />
-      </Panel>
+      <AreaEncounters areas={[{ name: area.name, title: 'Wild Pokémon' }]} />
     </Page>
   );
 }

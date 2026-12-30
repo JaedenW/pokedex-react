@@ -1,52 +1,87 @@
 import React from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 
-// React Router's params lag behind quick edits, so changes start from here
-const liveParams = () => new URLSearchParams(window.location.search);
+const liveSearch = () => new URLSearchParams(window.location.search).toString();
+
+// Safari refuses more than 100 address changes in 30 seconds
+const WRITE_EVERY_MS = 350;
 
 /**
- * Filters kept in the address. The search text also lives in state: the
- * address updates in a transition, and an input that waited for it would lose
- * letters typed in the meantime.
+ * Filters kept in the address. They also live in state: the address updates in
+ * a transition, and controls that waited for it would lose quick changes.
  */
 export function useUrlFilters() {
-  const [params, setParams] = useSearchParams();
-  const [isPending, startTransition] = React.useTransition();
-  const [query, setText] = React.useState(() => params.get('q') ?? '');
-  const deferredQuery = React.useDeferredValue(query);
+  const [routerParams, setParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const [search, setSearch] = React.useState(liveSearch);
+  const deferredSearch = React.useDeferredValue(search);
+  // the newest filters, for changes made before the next render
+  const latest = React.useRef(search);
+  const lastWrite = React.useRef(0);
+  const path = React.useRef(window.location.pathname);
+  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // follow the address when a link or Back changes it
-  React.useEffect(() => setText(liveParams().get('q') ?? ''), [params]);
+  React.useEffect(() => {
+    const moved = path.current !== window.location.pathname;
+    if (timer.current && !moved) return; // a change is still on its way there
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    path.current = window.location.pathname;
+    latest.current = liveSearch();
+    setSearch(latest.current);
+  }, [routerParams, pathname]);
 
-  function change(edit: (params: URLSearchParams) => URLSearchParams) {
-    startTransition(() =>
-      setParams(() => edit(liveParams()), { replace: true })
-    );
+  React.useEffect(() => () => clearTimeout(timer.current), []);
+
+  function write() {
+    timer.current = undefined;
+    // the reader may already be on the way to another page
+    if (window.location.pathname !== path.current) return;
+    lastWrite.current = Date.now();
+    setParams(new URLSearchParams(latest.current), { replace: true });
   }
 
-  function setParam(key: string, value: string | null) {
-    change((next) => {
-      if (value) next.set(key, value);
-      else next.delete(key);
-      return next;
+  function change(edit: (params: URLSearchParams) => void) {
+    const params = new URLSearchParams(latest.current);
+    edit(params);
+    latest.current = params.toString();
+    setSearch(latest.current);
+    clearTimeout(timer.current);
+    const wait = lastWrite.current + WRITE_EVERY_MS - Date.now();
+    if (wait <= 0) write();
+    else timer.current = setTimeout(write, wait);
+  }
+
+  const setParam = (
+    key: string,
+    value: string | null | ((current: string) => string | null)
+  ) =>
+    change((params) => {
+      const next =
+        typeof value === 'function' ? value(params.get(key) ?? '') : value;
+      if (next) params.set(key, next);
+      else params.delete(key);
     });
-  }
+
+  const params = React.useMemo(() => new URLSearchParams(search), [search]);
+  const deferredParams = React.useMemo(
+    () => new URLSearchParams(deferredSearch),
+    [deferredSearch]
+  );
 
   return {
+    /** The filters as chosen, for the controls */
     params,
-    isPending,
-    /** The search text as typed */
-    query,
-    /** The search text to filter by, which may trail behind */
-    deferredQuery,
-    setQuery(value: string) {
-      setText(value);
-      setParam('q', value);
-    },
+    /** The filters to list by, which may trail behind while lists load */
+    deferredParams,
+    isPending: search !== deferredSearch,
+    query: params.get('q') ?? '',
+    deferredQuery: deferredParams.get('q') ?? '',
+    setQuery: (value: string) => setParam('q', value),
     setParam,
-    clear() {
-      setText('');
-      change(() => new URLSearchParams());
-    },
+    /** Removes the search text and the filters named, keeping the rest */
+    clear: (...keys: string[]) =>
+      change((params) => ['q', ...keys].forEach((key) => params.delete(key))),
   };
 }

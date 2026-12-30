@@ -1,10 +1,12 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
+import { useLocation } from 'react-router';
 
 interface SearchContextValue {
   isOpen: boolean;
@@ -16,6 +18,10 @@ const SearchContext = createContext<SearchContextValue | null>(null);
 
 export function SearchProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
+  // Back leaves the dialog behind with the page it was opened on
+  const { pathname } = useLocation();
+  useEffect(() => setIsOpen(false), [pathname]);
+
   const value = useMemo(
     () => ({
       isOpen,

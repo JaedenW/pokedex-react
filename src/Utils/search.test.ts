@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rankMatch, searchNames } from './search';
+import { matches, matchesNumber, rankMatch, searchNames } from './search';
 
 describe('rankMatch', () => {
   it('prefers exact, then prefix, then word-start, then substring', () => {
@@ -75,5 +75,38 @@ describe('accents and labels', () => {
     expect(find('natures')).toEqual(['nature']);
     expect(find('egg groups')).toEqual(['egg-group']);
     expect(find('z-a')).toEqual(['legends-za']);
+  });
+});
+
+describe('matches', () => {
+  it('lets everything through until something is typed', () => {
+    expect(matches('', 'tackle')).toBe(true);
+    expect(matches('   ', 'tackle')).toBe(true);
+    expect(matches('zzz', 'tackle')).toBe(false);
+    expect(matches('tac', 'x', 'tackle')).toBe(true);
+  });
+
+  it('ignores where the spaces and slashes are', () => {
+    expect(matches('tm 24', 'tm24')).toBe(true);
+    expect(matches('hooh', 'ho-oh')).toBe(true);
+    expect(matches('red  blue', 'Red / Blue')).toBe(true);
+    expect(matches('red/blue', 'red-blue')).toBe(true);
+  });
+});
+
+describe('matchesNumber', () => {
+  it('reads numbers the way they are printed', () => {
+    expect(matchesNumber('#025', 25)).toBe(true);
+    expect(matchesNumber('025', 25)).toBe(true);
+    expect(matchesNumber('025', 250)).toBe(false);
+    expect(matchesNumber('02', 25)).toBe(true);
+    expect(matchesNumber('25', 25)).toBe(true);
+    expect(matchesNumber('25', 251)).toBe(true);
+    expect(matchesNumber('25', 125)).toBe(false);
+  });
+
+  it('is not for names', () => {
+    expect(matchesNumber('pikachu', 25)).toBeNull();
+    expect(matchesNumber('#', 25)).toBeNull();
   });
 });

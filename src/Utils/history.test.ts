@@ -2,23 +2,28 @@ import { describe, expect, it } from 'vitest';
 import {
   abilitiesInGeneration,
   damageClassIn,
+  hasAbilities,
+  isInGame,
+  learnsetIn,
+  metaIn,
   learnsMovesIn,
   movesLearnableIn,
+  movesOfTypeIn,
   moveHistory,
   moveValuesIn,
   statsInGeneration,
 } from './history';
 import { compareVersionGroups, englishName, locationLabel } from './text';
-import type { Move, Pokemon } from '../types/pokeapi';
+import type { Move, MoveMeta, Pokemon } from '../types/pokeapi';
 
 const r = (name: string) => ({ name, url: '' });
 const past = (
   group: string,
-  values: { power?: number; accuracy?: number; type?: string }
+  values: { power?: number; accuracy?: number; pp?: number; type?: string }
 ) => ({
   accuracy: values.accuracy ?? null,
   power: values.power ?? null,
-  pp: null,
+  pp: values.pp ?? null,
   effect_chance: null,
   type: values.type ? r(values.type) : null,
   version_group: r(group),
@@ -278,5 +283,147 @@ describe('moveHistory rows', () => {
     expect(moveHistory(move).map((row) => row.version_group.name)).toEqual([
       'black-white',
     ]);
+  });
+});
+
+describe('abilities by game', () => {
+  const articuno = {
+    abilities: [ability('pressure', 1), ability('snow-cloak', 3, true)],
+  } as unknown as Pokemon;
+
+  it('has no hidden abilities before generation 5', () => {
+    expect(names(articuno, 4)).toEqual(['pressure']);
+    expect(names(articuno, 5)).toEqual(['pressure', 'snow-cloak']);
+  });
+
+  it('knows the later games without abilities', () => {
+    expect(hasAbilities('legends-arceus', 8)).toBe(false);
+    expect(hasAbilities('lets-go-pikachu-lets-go-eevee', 7)).toBe(false);
+    expect(hasAbilities('mega-dimension', 9)).toBe(false);
+    expect(hasAbilities('platinum', 4)).toBe(true);
+    expect(hasAbilities('crystal', 2)).toBe(false);
+    expect(hasAbilities(null, null)).toBe(true);
+  });
+});
+
+describe('moves in older games', () => {
+  it('reads a power of 0 as none', () => {
+    const move = {
+      power: 0,
+      accuracy: 100,
+      pp: 5,
+      effect_chance: null,
+      type: r('normal'),
+      past_values: [past('x-y', { power: 0, pp: 10 })],
+    } as unknown as Move;
+    expect(moveValuesIn(move, null).power).toBeNull();
+    expect(moveValuesIn(move, 'platinum').power).toBeNull();
+    expect(moveHistory(move)[0].power).toBeNull();
+  });
+
+  it('keeps the class of Shadow moves, which have no older type', () => {
+    const shadow = { damage_class: r('special') } as unknown as Move;
+    expect(damageClassIn(shadow, 'shadow', 3)).toBe('special');
+  });
+
+  it('lists the moves a type had then', () => {
+    const dark = ['bite', 'crunch'];
+    expect(movesOfTypeIn('dark', dark, 1)).toEqual(['crunch']);
+    expect(movesOfTypeIn('dark', dark, 2)).toEqual(dark);
+    expect(movesOfTypeIn('dark', dark, null)).toEqual(dark);
+    expect(movesOfTypeIn('normal', ['tackle'], 1)).toContain('bite');
+    expect(movesOfTypeIn('normal', ['tackle'], 5)).toEqual([
+      'tackle',
+      'sweet-kiss',
+      'charm',
+      'moonlight',
+    ]);
+    expect(movesOfTypeIn('ghost', ['curse'], 4)).toEqual([]);
+  });
+});
+
+describe('isInGame', () => {
+  const pokemon = (name: string, id: number, games: string[] = []) =>
+    ({
+      name,
+      id,
+      is_default: id < 10000,
+      species: r(name.split('-')[0]),
+      moves: [
+        {
+          move: r('tackle'),
+          version_group_details: games.map((g) => ({ version_group: r(g) })),
+        },
+      ],
+    }) as unknown as Pokemon;
+  const at = (game: string, generation: number, roster: string[] | null) => ({
+    game,
+    generation,
+    roster: roster && new Set(roster),
+  });
+
+  it('trusts a learnset, then the Pokédex', () => {
+    const charizard = pokemon('charizard', 6, ['platinum']);
+    expect(isInGame(charizard, 1, at('platinum', 4, []))).toBe(true);
+    expect(isInGame(charizard, 1, at('scarlet-violet', 9, []))).toBe(false);
+    expect(isInGame(charizard, 1, at('x-y', 6, ['charizard']))).toBe(true);
+  });
+
+  it('goes by generation when the game has no Pokédex', () => {
+    const lucario = pokemon('lucario', 448);
+    expect(isInGame(lucario, 4, at('colosseum', 3, null))).toBe(false);
+    expect(isInGame(lucario, 4, at('champions', 9, null))).toBe(true);
+  });
+
+  it('knows which games have which forms', () => {
+    const roster = ['charizard', 'raichu', 'rotom'];
+    const gmax = pokemon('charizard-gmax', 10196);
+    expect(isInGame(gmax, 1, at('the-crown-tundra', 8, roster))).toBe(true);
+    expect(isInGame(gmax, 1, at('scarlet-violet', 9, roster))).toBe(false);
+    const mega = pokemon('charizard-mega-x', 10034);
+    expect(isInGame(mega, 1, at('x-y', 6, roster))).toBe(true);
+    expect(isInGame(mega, 1, at('sword-shield', 8, roster))).toBe(false);
+    const alola = pokemon('raichu-alola', 10100, ['sun-moon']);
+    expect(isInGame(alola, 1, at('platinum', 4, roster))).toBe(false);
+    expect(isInGame(alola, 1, at('sun-moon', 7, roster))).toBe(true);
+    expect(isInGame(alola, 1, at('legends-arceus', 8, roster))).toBe(false);
+  });
+});
+
+describe('learnsetIn', () => {
+  const pokemon = (moves: Record<string, string[]>) =>
+    ({
+      moves: Object.entries(moves).map(([name, games]) => ({
+        move: r(name),
+        version_group_details: games.map((g) => ({ version_group: r(g) })),
+      })),
+    }) as unknown as Pokemon;
+
+  it('adds what earlier stages can learn', () => {
+    const raichu = pokemon({ thunderbolt: ['platinum'] });
+    const pikachu = pokemon({ 'volt-tackle': ['platinum'], pluck: ['x-y'] });
+    expect([...learnsetIn([raichu, pikachu], 'platinum')]).toEqual([
+      'thunderbolt',
+      'volt-tackle',
+    ]);
+  });
+
+  it('is empty when the Pokémon itself is not in the game', () => {
+    const later = pokemon({ psychic: ['x-y'] });
+    const earlier = pokemon({ tackle: ['platinum'] });
+    expect(learnsetIn([later, earlier], 'platinum').size).toBe(0);
+  });
+});
+
+describe('metaIn', () => {
+  it('gives the chance of an effect as it was', () => {
+    const meta = { ailment_chance: 30, flinch_chance: 0, stat_chance: 30 };
+    expect(metaIn(meta as MoveMeta, 30, 10)).toEqual({
+      ailment_chance: 10,
+      flinch_chance: 0,
+      stat_chance: 10,
+    });
+    expect(metaIn(meta as MoveMeta, 30, 30)).toEqual(meta);
+    expect(metaIn(null, 30, 10)).toBeNull();
   });
 });

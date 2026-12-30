@@ -4,20 +4,25 @@ import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
 import GameTextPanel from '../Components/GameTextPanel';
 import PokemonLinkGrid from '../Components/PokemonLinkGrid';
-import { Page, Panel } from '../Components/ui';
+import { Page, Panel, Prose } from '../Components/ui';
 import {
-  firstEnglish,
+  englishEffect,
+  englishFlavorText,
+  englishName,
   formatGeneration,
-  getDisplayName,
   versionGroupLabel,
 } from '../Utils/text';
 
 export default function AbilityPage() {
   const { name = '' } = useParams();
   const ability = useAbility(name);
-  useDocumentTitle(getDisplayName(name));
+  const title = englishName(ability.names, ability.name);
+  useDocumentTitle(title);
 
-  const effect = firstEnglish(ability.effect_entries);
+  const effect = englishEffect(ability.effect_entries);
+  const description =
+    effect?.effect ||
+    englishFlavorText(ability.flavor_text_entries).at(-1)?.flavor_text;
 
   return (
     <Page>
@@ -34,15 +39,13 @@ export default function AbilityPage() {
             </Link>
           </>
         }
-        title={getDisplayName(name)}
+        title={title}
         subtitle={effect?.short_effect}
       />
 
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <Panel title="What it does">
-          <p className="t-body">
-            {effect?.effect ?? 'No description available.'}
-          </p>
+          <Prose>{description || 'No description available.'}</Prose>
         </Panel>
         <GameTextPanel entries={ability.flavor_text_entries} />
       </div>
@@ -55,7 +58,7 @@ export default function AbilityPage() {
                 <span className="t-small text-pk-muted">
                   Before {versionGroupLabel(change.version_group.name)}:
                 </span>{' '}
-                {firstEnglish(change.effect_entries)?.effect}
+                {englishEffect(change.effect_entries)?.effect}
               </li>
             ))}
           </ul>

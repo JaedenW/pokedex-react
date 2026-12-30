@@ -1,5 +1,6 @@
 import type { EvolutionDetail, NamedAPIResource } from '../types/pokeapi';
 import { groupBy } from './groupBy';
+import { baseGame } from './games';
 import { compareVersionGroups, formLabel, getDisplayName } from './text';
 
 const resource = (value: EvolutionDetail[string]) =>
@@ -75,10 +76,10 @@ export function describeEvolution(detail: EvolutionDetail) {
   if (detail.min_happiness) parts.push(`friendship ${detail.min_happiness}+`);
   if (detail.min_affection) parts.push(`affection ${detail.min_affection}+`);
   if (detail.min_beauty) parts.push(`beauty ${detail.min_beauty}+`);
-  if (detail.time_of_day)
-    parts.push(
-      `during the ${getDisplayName(String(detail.time_of_day)).toLowerCase()}`
-    );
+  if (detail.time_of_day) {
+    const time = String(detail.time_of_day);
+    parts.push(time === 'dusk' ? 'at dusk' : `during the ${time}`);
+  }
   if (detail.location) parts.push(`at ${label(detail.location)}`);
   if (detail.near_special_rock) parts.push('near the special rock');
   if (detail.region) parts.push(`in ${label(detail.region)}`);
@@ -88,7 +89,7 @@ export function describeEvolution(detail: EvolutionDetail) {
   if (detail.needs_multiplayer) parts.push('while playing with others');
   if (detail.allowed_natures) parts.push('with certain natures');
   const chance = detail.condition_expression as {
-    percentage_chance?: number;
+    percentage_chance?: number | null;
   } | null;
   if (chance?.percentage_chance) {
     parts.push(`${chance.percentage_chance}% chance`);
@@ -140,6 +141,42 @@ const generationOf = (game: string) =>
 const gameOf = (detail: EvolutionDetail) =>
   resource(detail.version_group)?.name ?? '';
 
+// a remake or side game has its own rules, not those of its generation
+const STANDS_ALONE = new Set([
+  'lets-go-pikachu-lets-go-eevee',
+  'legends-arceus',
+  'legends-za',
+]);
+
+// the Japanese originals evolve Pokémon as Red and Blue do
+const SAME_RULES: Record<string, string> = {
+  'red-green-japan': 'red-blue',
+  'blue-japan': 'red-blue',
+};
+
+const regionOf = (detail: EvolutionDetail) => resource(detail.region)?.name;
+
+/**
+ * The requirements that hold in a game's regions. A regional form takes the
+ * place of the usual evolution there, and doesn't happen anywhere else.
+ */
+function inRegions(
+  details: EvolutionDetail[],
+  game: string,
+  regions: string[]
+) {
+  const here = details.filter((detail) => {
+    const region = regionOf(detail);
+    return !region || regions.includes(region);
+  });
+  const regional = here.some(
+    (d) => regionOf(d) && compareVersionGroups(gameOf(d), game) <= 0
+  );
+  return regional
+    ? here.filter((d) => regionOf(d) || d.evolved_pokemon_form)
+    : here;
+}
+
 /*
   Each requirement holds from its game until a later one replaces it, and
   `is_default` marks the one newer games use.
@@ -151,6 +188,14 @@ function applyingIn(details: EvolutionDetail[], game: string | null) {
   const released = details.filter(
     (d) => compareVersionGroups(gameOf(d), game) <= 0
   );
+  if (STANDS_ALONE.has(baseGame(game))) {
+    const own = released.filter((d) =>
+      [game, baseGame(game)].includes(gameOf(d))
+    );
+    const usual = released.filter((d) => d.is_default);
+    if (own.length) return own;
+    if (usual.length) return usual;
+  }
   const generation = generationOf(game);
   const sameGeneration = released.filter(
     (d) => generationOf(gameOf(d)) === generation
@@ -170,31 +215,44 @@ export function evolutionWays(
   details: EvolutionDetail[],
   species: string,
   from: string,
-  game: string | null
+  game: string | null,
+  /** The regions the game is set in */
+  regions: string[] = []
 ): { ways: EvolutionWay[]; varies: boolean } {
   const formOf = (detail: EvolutionDetail) => {
     const to = resource(detail.evolved_pokemon_form)?.name;
-    if (to) return formLabel(to, species);
-    const start = resource(detail.required_pokemon_form)?.name;
-    return start && start !== from ? `From ${formLabel(start, from)}` : null;
+    const required = resource(detail.required_pokemon_form)?.name;
+    const start =
+      required && required !== from ? formLabel(required, from) : null;
+    if (!to) return start && `From ${start}`;
+    const end = formLabel(to, species);
+    // "Hisui (from Hisui)" would say nothing new
+    return start && !end.startsWith(start) ? `${end} (from ${start})` : end;
   };
-  const byForm = groupBy(details, formOf);
 
   const collect = (inGame: string | null) =>
-    [...byForm].flatMap(([form, list]) =>
+    [
+      ...groupBy(
+        inGame ? inRegions(details, inGame, regions) : details,
+        formOf
+      ),
+    ].flatMap(([form, list]) =>
       applyingIn(list, inGame).map((d) => ({
         form,
         text: describeEvolution(d),
       }))
     );
-  let found = collect(game);
+  let found = collect(game && (SAME_RULES[game] ?? game));
   if (!found.length) found = collect(null); // it isn't in this game at all
 
   const forms = new Set(found.map((way) => way.form));
   const byText = groupBy(found, (way) => way.text);
   const ways = [...byText].map(([text, same]) => {
     const names = [...new Set(same.map((way) => way.form))];
-    const shared = names.length === forms.size && !names[0]?.startsWith('From');
+    const shared =
+      names.length > 1 &&
+      names.length === forms.size &&
+      !names.some((name) => name && /\bfrom\b/i.test(name));
     return {
       form: shared || names.includes(null) ? null : names.join(', '),
       text,

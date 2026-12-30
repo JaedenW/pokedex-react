@@ -5,16 +5,22 @@ import { typeIconUrl } from '../api/sprites';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
 import PokemonGrid from '../Components/PokemonGrid';
+import { PartBoundary } from '../Components/ErrorBoundary';
 import type { GridEntry } from '../Components/PokemonCard';
 import TypeBadge from '../Components/TypeBadge';
-import { Page, Panel, SelectBox, buttonClass } from '../Components/ui';
+import { FIRST_FORM_ID } from '../Utils/games';
+import { Loading, Page, Panel, SelectBox, buttonClass } from '../Components/ui';
 import { useDexName, useSelection } from '../Utils/selection';
 import { typeColours } from '../Utils/typeColours';
 import { useGame } from '../Hooks/useGame';
 import { useTypeMembers } from '../Hooks/useTypeMembers';
 import { relationsInGeneration, typesInGeneration } from '../Utils/teamPlan';
 import { TYPES } from '../Utils/typeChart';
-import { formatGeneration, getDisplayName } from '../Utils/text';
+import {
+  formatGeneration,
+  getDisplayName,
+  versionGroupLabel,
+} from '../Utils/text';
 import type { NamedAPIResourceList } from '../types/pokeapi';
 
 const SIDES: { title: string; rows: { label: string; key: string }[] }[] = [
@@ -36,41 +42,18 @@ const SIDES: { title: string; rows: { label: string; key: string }[] }[] = [
   },
 ];
 
-const FIRST_FORM_ID = 10000;
-
 export default function TypePage() {
-  const { name = '' } = useParams();
-  const type = useTypeData(name);
-  const { generation } = useGame();
+  const { name: param = '' } = useParams();
+  const type = useTypeData(param);
+  const { name } = type; // the address may hold an id
+  const { game, generation } = useGame();
   const relations = generation
     ? relationsInGeneration(type, generation)
     : type.damage_relations;
   const existing: readonly string[] = generation
     ? typesInGeneration(generation)
     : TYPES;
-  const { chooseDex } = useSelection();
-  const pokedexName = useDexName();
-  const dex = usePokedexData(pokedexName);
-  const dexes = useApi<NamedAPIResourceList>('pokedex?limit=100');
   useDocumentTitle(`${getDisplayName(name)} type`);
-
-  const all = React.useMemo<GridEntry[]>(
-    () =>
-      dex.pokemon_entries.map((entry) => ({
-        species: entry.pokemon_species,
-        number: entry.entry_number,
-      })),
-    [dex]
-  );
-  const ids = React.useMemo(
-    () => new Set(all.map(({ species }) => idFromUrl(species.url))),
-    [all]
-  );
-  const [members] = useTypeMembers([name], generation, ids);
-  const entries = React.useMemo(
-    () => all.filter(({ species }) => members.has(idFromUrl(species.url))),
-    [all, members]
-  );
 
   // alternate forms (megas, regional forms) have ids past the species range
   const speciesCount = type.pokemon.filter(
@@ -118,6 +101,17 @@ export default function TypePage() {
         }
       />
 
+      {game &&
+        (TYPES as readonly string[]).includes(name) &&
+        !existing.includes(name) && (
+          <p className="mb-4 ds-frame px-5 py-3 t-body">
+            <strong>
+              {versionGroupLabel(game)} has no {getDisplayName(name)} type.
+            </strong>{' '}
+            It arrived in {formatGeneration(type.generation.name)}.
+          </p>
+        )}
+
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         {SIDES.map(({ title, rows }) => (
           <Panel key={title} title={title}>
@@ -146,6 +140,43 @@ export default function TypePage() {
         ))}
       </div>
 
+      <PartBoundary resetKey={name}>
+        <React.Suspense fallback={<Loading />}>
+          <TypeMembers name={name} />
+        </React.Suspense>
+      </PartBoundary>
+    </Page>
+  );
+}
+
+/** The type's Pokémon in the chosen Pokédex. */
+function TypeMembers({ name }: { name: string }) {
+  const { generation } = useGame();
+  const { chooseDex } = useSelection();
+  const pokedexName = useDexName();
+  const dex = usePokedexData(pokedexName);
+  const dexes = useApi<NamedAPIResourceList>('pokedex?limit=100');
+
+  const all = React.useMemo<GridEntry[]>(
+    () =>
+      dex.pokemon_entries.map((entry) => ({
+        species: entry.pokemon_species,
+        number: entry.entry_number,
+      })),
+    [dex]
+  );
+  const ids = React.useMemo(
+    () => new Set(all.map(({ species }) => idFromUrl(species.url))),
+    [all]
+  );
+  const [members] = useTypeMembers([name], generation, ids);
+  const entries = React.useMemo(
+    () => all.filter(({ species }) => members.has(idFromUrl(species.url))),
+    [all, members]
+  );
+
+  return (
+    <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="t-h2">
           {getDisplayName(name)} Pokémon{' '}
@@ -170,6 +201,6 @@ export default function TypePage() {
         emptyTitle={`No ${getDisplayName(name)} Pokémon in this Pokédex`}
         emptyHint="Pick another Pokédex above."
       />
-    </Page>
+    </>
   );
 }

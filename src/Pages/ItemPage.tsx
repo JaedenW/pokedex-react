@@ -7,13 +7,23 @@ import DetailBanner from '../Components/DetailBanner';
 import GameTextPanel from '../Components/GameTextPanel';
 import ItemImage from '../Components/ItemImage';
 import PokemonLinkGrid from '../Components/PokemonLinkGrid';
-import { Loading, Page, Panel, Pill, buttonClass } from '../Components/ui';
+import {
+  Loading,
+  Page,
+  Panel,
+  Pill,
+  Prose,
+  buttonClass,
+} from '../Components/ui';
+import { baseGame } from '../Utils/games';
 import { useSelection } from '../Utils/selection';
 import { cn } from '../Utils/cn';
 import {
   compareVersionGroups,
   englishEffect,
+  englishFlavorText,
   getDisplayName,
+  itemName,
   versionGroupLabel,
 } from '../Utils/text';
 import type { Item, ItemCategory, Machine } from '../types/pokeapi';
@@ -117,12 +127,19 @@ function Machines({ item }: { item: Item }) {
 }
 
 export default function ItemPage() {
-  const { name = '' } = useParams();
-  const item = useItem(name);
-  useDocumentTitle(getDisplayName(name));
+  const { name: param = '' } = useParams();
+  const item = useItem(param);
+  const { name } = item; // the address may hold an id
+  const title = itemName(item);
+  useDocumentTitle(title);
 
   const effect = englishEffect(item.effect_entries);
-  const { game } = useSelection();
+  const { game: selected } = useSelection();
+  const game = selected && baseGame(selected); // DLC has no prices of its own
+  const description =
+    effect?.effect ||
+    effect?.short_effect ||
+    englishFlavorText(item.flavor_text_entries).at(-1)?.flavor_text;
   const category = useApi<ItemCategory>(`item-category/${item.category.name}`);
 
   return (
@@ -145,7 +162,7 @@ export default function ItemPage() {
             {getDisplayName(category.pocket.name)} pocket
           </Link>
         }
-        title={getDisplayName(name)}
+        title={title}
         subtitle={effect?.short_effect}
         media={
           <ItemImage
@@ -157,11 +174,7 @@ export default function ItemPage() {
 
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <Panel title="What it does">
-          <p className="t-body">
-            {effect?.effect ??
-              effect?.short_effect ??
-              'No description available.'}
-          </p>
+          <Prose>{description || 'No description available.'}</Prose>
           <div className="mt-4 flex flex-wrap gap-2">
             {item.attributes.map((attribute) => (
               <Link

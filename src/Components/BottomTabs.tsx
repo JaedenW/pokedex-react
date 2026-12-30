@@ -1,17 +1,18 @@
 import { Link, useLocation } from 'react-router';
 import { SECTIONS } from './sections';
-import { useDexName } from '../Utils/selection';
+import { useSelection } from '../Utils/selection';
 import { cn } from '../Utils/cn';
 
 // Thumb-reach navigation for phones and tablets
 export default function BottomTabs() {
   const { pathname } = useLocation();
-  const pokedex = useDexName();
+  // not the one in the address, which may be a link to nowhere
+  const { dex: pokedex } = useSelection();
 
   return (
     <nav
       aria-label="Sections"
-      className="fixed inset-x-0 bottom-0 z-40 flex h-(--tabbar-h) border-t-4 border-pk-yellow ds-gloss pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
+      className="on-dark fixed inset-x-0 bottom-0 z-40 flex h-(--tabbar-h) border-t-4 border-pk-yellow ds-gloss pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] lg:hidden"
     >
       {SECTIONS.map((section) => {
         const active = section.isActive(pathname);

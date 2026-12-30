@@ -25,11 +25,13 @@ const SIZES = {
 
 export default function TypeBadge({
   name,
-  linked = true,
+  linked: wantsLink = true,
   size = 'md',
   icon = false,
   className,
 }: TypeBadgeProps) {
+  // the ??? type of Curse is only a placeholder, with nothing to show
+  const linked = wantsLink && name !== 'unknown';
   const classes = cn(
     'inline-flex items-center gap-1.5 rounded-lg font-bold ring-1 ring-black/10 ring-inset',
     SIZES[size],
@@ -55,7 +57,7 @@ export default function TypeBadge({
           loading="lazy"
         />
       )}
-      {size === 'sm' ? name : getDisplayName(name)}
+      {name === 'unknown' ? '???' : size === 'sm' ? name : getDisplayName(name)}
     </>
   );
 

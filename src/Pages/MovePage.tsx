@@ -9,25 +9,39 @@ import { DamageClassPill, effectText } from '../Components/MoveRow';
 import LinkChips from '../Components/LinkChips';
 import PokemonLinkGrid from '../Components/PokemonLinkGrid';
 import TypeBadge from '../Components/TypeBadge';
-import { Loading, Page, Panel, StatTile } from '../Components/ui';
+import { Loading, Page, Panel, Prose, StatTile } from '../Components/ui';
 import { useGame } from '../Hooks/useGame';
-import { damageClassIn, moveHistory, moveValuesIn } from '../Utils/history';
+import {
+  damageClassIn,
+  metaIn,
+  moveHistory,
+  moveValuesIn,
+} from '../Utils/history';
 import { STAT_LABELS } from '../Utils/stats';
 import { typeColours } from '../Utils/typeColours';
 import {
   compareVersionGroups,
   englishEffect,
+  englishFlavorText,
+  englishName,
   firstEnglish,
   formatGeneration,
   getDisplayName,
   versionGroupLabel,
 } from '../Utils/text';
-import type { ContestEffect, Machine, Move } from '../types/pokeapi';
+import type {
+  ContestCombo,
+  ContestEffect,
+  Machine,
+  Move,
+} from '../types/pokeapi';
 
 const META_LABELS: [string, string, string][] = [
   ['crit_rate', 'Critical hit stage', ''],
   ['drain', 'Drain', '%'],
+  ['recoil', 'Recoil', '%'],
   ['healing', 'Healing', '%'],
+  ['cost', 'HP it costs', '%'],
   ['flinch_chance', 'Flinch chance', '%'],
   ['ailment_chance', 'Status chance', '%'],
   ['stat_chance', 'Stat change chance', '%'],
@@ -76,6 +90,38 @@ function History({ move }: { move: Move }) {
   );
 }
 
+/** The moves that combine with one in contests, each named once. */
+function Combos({
+  label,
+  combo,
+}: {
+  label: string;
+  combo: ContestCombo | undefined;
+}) {
+  const names = new Set(
+    [...(combo?.use_before ?? []), ...(combo?.use_after ?? [])].map(
+      (move) => move.name
+    )
+  );
+  if (!names.size) return null;
+  return (
+    <p className="mt-2 t-small text-pk-muted">
+      {label}{' '}
+      {[...names].map((name, index) => (
+        <span key={name}>
+          {index > 0 && ', '}
+          <Link
+            to={`/move/${name}`}
+            className="font-bold text-pk-navy underline-offset-2 hover:underline"
+          >
+            {getDisplayName(name)}
+          </Link>
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function ContestPanel({ move }: { move: Move }) {
   const normal = useOptionalApi<ContestEffect>(
     move.contest_effect && pathFromUrl(move.contest_effect.url)
@@ -84,10 +130,6 @@ function ContestPanel({ move }: { move: Move }) {
     move.super_contest_effect && pathFromUrl(move.super_contest_effect.url)
   );
   if (!move.contest_type && !normal && !superEffect) return null;
-  const combos = [
-    ...(move.contest_combos?.normal.use_before ?? []),
-    ...(move.contest_combos?.normal.use_after ?? []),
-  ];
 
   return (
     <Panel title="Contests">
@@ -116,22 +158,11 @@ function ContestPanel({ move }: { move: Move }) {
           </span>
         </p>
       )}
-      {combos.length > 0 && (
-        <p className="mt-2 t-small text-pk-muted">
-          Combos with{' '}
-          {combos.map((combo, index) => (
-            <span key={combo.name}>
-              {index > 0 && ', '}
-              <Link
-                to={`/move/${combo.name}`}
-                className="font-bold text-pk-navy underline-offset-2 hover:underline"
-              >
-                {getDisplayName(combo.name)}
-              </Link>
-            </span>
-          ))}
-        </p>
-      )}
+      <Combos label="Combos with" combo={move.contest_combos?.normal} />
+      <Combos
+        label="Super Contest combos with"
+        combo={move.contest_combos?.super}
+      />
     </Panel>
   );
 }
@@ -175,18 +206,29 @@ function MachinesPanel({ move }: { move: Move }) {
 }
 
 export default function MovePage() {
-  const { name = '' } = useParams();
-  const move = useMove(name);
-  useDocumentTitle(getDisplayName(name));
+  const { name: param = '' } = useParams();
+  const move = useMove(param);
+  const title = englishName(move.names, move.name);
+  useDocumentTitle(title);
 
   const { game, generation } = useGame();
   const values = moveValuesIn(move, game);
   const damageClass = damageClassIn(move, values.type.name, generation);
   const effect = englishEffect(move.effect_entries);
-  const meta = move.meta;
+  const description = effect
+    ? effectText(effect.effect, values.effect_chance)
+    : englishFlavorText(move.flavor_text_entries).at(-1)?.flavor_text;
+  const meta = metaIn(move.meta, move.effect_chance, values.effect_chance);
   const ailment =
-    meta?.ailment.name !== 'none' ? meta?.ailment.name : undefined;
-  const metaValues = meta as unknown as Record<string, number> | null;
+    meta && !['none', 'unknown'].includes(meta.ailment.name)
+      ? meta.ailment.name
+      : undefined;
+  // PokeAPI gives HP a move costs its user as negative healing
+  const metaValues: Record<string, number> | null = meta && {
+    ...(meta as unknown as Record<string, number>),
+    recoil: -meta.drain,
+    cost: -meta.healing,
+  };
 
   return (
     <Page>
@@ -204,7 +246,7 @@ export default function MovePage() {
             </Link>
           </>
         }
-        title={getDisplayName(name)}
+        title={title}
         badges={
           <>
             <TypeBadge name={values.type.name} size="lg" icon />
@@ -245,11 +287,7 @@ export default function MovePage() {
 
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <Panel title="What it does">
-          <p className="t-body">
-            {effect
-              ? effectText(effect.effect, values.effect_chance)
-              : 'No description available.'}
-          </p>
+          <Prose>{description || 'No description available.'}</Prose>
           {ailment && (
             <p className="mt-3 t-small text-pk-muted">
               Can cause{' '}
@@ -334,10 +372,10 @@ export default function MovePage() {
         title={`Learned by ${move.learned_by_pokemon.length} Pokémon`}
         actions={
           <Link
-            to={`/moves?type=${move.type.name}`}
+            to={`/moves?type=${values.type.name}`}
             className="t-small font-bold text-pk-red underline underline-offset-2"
           >
-            More {getDisplayName(move.type.name)} moves
+            More {getDisplayName(values.type.name)} moves
           </Link>
         }
       >

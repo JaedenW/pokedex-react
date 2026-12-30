@@ -22,8 +22,9 @@ export function useLoadMoreOnVisible(
     if (!enabled || !sentinel) return;
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) loadMore();
+      (entries) => {
+        // several can arrive at once; the last is how things are now
+        if (entries.at(-1)?.isIntersecting) loadMore();
       },
       {
         root: sentinel.closest('[data-scroll-root]'),

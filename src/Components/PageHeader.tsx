@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { BackIcon } from './Icons';
 import { cn } from '../Utils/cn';
 
@@ -10,13 +10,14 @@ export const EYEBROW_LINKS =
 /** Goes back in history when there is some, otherwise to a sensible fallback. */
 export function BackButton({ fallback = '/' }: { fallback?: string }) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const canGoBack = location.key !== 'default';
 
   return (
     <button
       type="button"
-      onClick={() => (canGoBack ? navigate(-1) : navigate(fallback))}
+      onClick={() =>
+        // React Router counts the entries it added; 0 is where the visit began
+        window.history.state?.idx > 0 ? navigate(-1) : navigate(fallback)
+      }
       className="inline-flex size-11 shrink-0 items-center justify-center rounded-full ds-gloss-silver ds-key transition hover:brightness-105"
       aria-label="Go back"
     >

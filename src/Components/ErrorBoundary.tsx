@@ -4,6 +4,12 @@ import { QueryErrorResetBoundary } from '@tanstack/react-query';
 import { HttpError } from '../Utils/fetchJson';
 import { Page, buttonClass } from './ui';
 
+/** A page's code didn't arrive: offline, or replaced by a newer release. */
+const isChunkError = (error: Error) =>
+  /dynamically imported module|importing a module script|preload css/i.test(
+    error.message
+  );
+
 function ErrorView({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const notFound = error instanceof HttpError && error.status === 404;
 
@@ -16,13 +22,18 @@ function ErrorView({ error, onRetry }: { error: Error; onRetry: () => void }) {
         <p className="mx-auto mt-2 max-w-md t-body text-pk-muted">
           {notFound
             ? "That page doesn't exist in the Pokédex."
-            : "We couldn't reach PokeAPI. Check your connection and try again."}
+            : isChunkError(error)
+              ? "This page couldn't be loaded. Check your connection and try again."
+              : "We couldn't reach PokeAPI. Check your connection and try again."}
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           {!notFound && (
             <button
               type="button"
-              onClick={onRetry}
+              // React remembers a failed page, so only a reload gets it again
+              onClick={
+                isChunkError(error) ? () => window.location.reload() : onRetry
+              }
               className={buttonClass('primary', 'lg')}
             >
               Try again
@@ -37,10 +48,13 @@ function ErrorView({ error, onRetry }: { error: Error; onRetry: () => void }) {
   );
 }
 
+type Fallback = (error: Error, retry: () => void) => ReactNode;
+
 interface BoundaryProps {
   children: ReactNode;
   resetKey: string;
   onReset: () => void;
+  fallback: Fallback;
 }
 
 class Boundary extends Component<BoundaryProps, { error: Error | null }> {
@@ -51,42 +65,78 @@ class Boundary extends Component<BoundaryProps, { error: Error | null }> {
   }
 
   componentDidUpdate(previous: BoundaryProps) {
-    // leaving the page that failed clears the error
+    // leaving what failed clears the error
     if (this.state.error && previous.resetKey !== this.props.resetKey) {
-      this.props.onReset();
-      this.setState({ error: null });
+      this.reset();
     }
   }
 
+  reset = () => {
+    this.props.onReset();
+    this.setState({ error: null });
+  };
+
   render() {
     const { error } = this.state;
-    if (!error) return this.props.children;
-    return (
-      <ErrorView
-        error={error}
-        onRetry={() => {
-          this.props.onReset();
-          this.setState({ error: null });
-        }}
-      />
-    );
+    return error ? this.props.fallback(error, this.reset) : this.props.children;
   }
 }
 
+const pageFallback: Fallback = (error, retry) => (
+  <ErrorView error={error} onRetry={retry} />
+);
+
+/** Shows the whole-page error, or `fallback` for just one part of a page. */
 export default function ErrorBoundary({
   children,
   resetKey,
+  fallback = pageFallback,
 }: {
   children: ReactNode;
   resetKey: string;
+  fallback?: Fallback;
 }) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
-        <Boundary resetKey={resetKey} onReset={reset}>
+        <Boundary resetKey={resetKey} onReset={reset} fallback={fallback}>
           {children}
         </Boundary>
       )}
     </QueryErrorResetBoundary>
+  );
+}
+
+/** Keeps a failed request to the part of the page that needed it. */
+export function PartBoundary({
+  children,
+  resetKey = '',
+  className = '',
+}: {
+  children: ReactNode;
+  resetKey?: string;
+  className?: string;
+}) {
+  return (
+    <ErrorBoundary
+      resetKey={resetKey}
+      fallback={(_, retry) => (
+        <div
+          role="alert"
+          className={`flex flex-wrap items-center justify-center gap-3 rounded-xl border-2 border-dashed border-pk-line px-4 py-5 text-center ${className}`}
+        >
+          <p className="t-body text-pk-muted">This part didn’t load.</p>
+          <button
+            type="button"
+            onClick={retry}
+            className={buttonClass('secondary', 'sm')}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+    >
+      {children}
+    </ErrorBoundary>
   );
 }

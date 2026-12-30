@@ -2,6 +2,7 @@ import { useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery } from '../../api/pokeapi';
 import {
   coverage,
+  dealsFixedDamage,
   memberTypesInGeneration,
   relationsInGeneration,
   teamDefence,
@@ -9,11 +10,7 @@ import {
   typesInGeneration,
   type TeamMember,
 } from '../../Utils/teamPlan';
-import {
-  movesLearnableIn,
-  moveValuesIn,
-  statsInGeneration,
-} from '../../Utils/history';
+import { moveValuesIn, statsInGeneration } from '../../Utils/history';
 import { STAT_LABELS, baseStatTotal } from '../../Utils/stats';
 import { TYPES, formatMultiplier } from '../../Utils/typeChart';
 import { getDisplayName } from '../../Utils/text';
@@ -51,7 +48,7 @@ export default function TeamAnalysis({
   generation: number;
 }) {
   const members = useSuspenseQueries({
-    queries: team.map((member) => memberQuery(member.name)),
+    queries: team.map((member) => memberQuery(member.name, game)),
   });
   const typeResults = useSuspenseQueries({
     queries: TYPES.map((type) => apiQuery<Type>(`type/${type}`)),
@@ -61,7 +58,7 @@ export default function TeamAnalysis({
   const moveNames = [
     ...new Set(
       team.flatMap((member, i) => {
-        const learnable = movesLearnableIn(members[i].data.pokemon, game);
+        const { learnable } = members[i].data;
         return member.moves.filter((move) => learnable.has(move));
       })
     ),
@@ -77,30 +74,37 @@ export default function TeamAnalysis({
       relationsInGeneration(typeResults[i].data, generation),
     ])
   );
+  const existing: readonly string[] = typesInGeneration(generation);
   const memberTypes = members.map((m) =>
-    memberTypesInGeneration(m.data.pokemon, generation).filter(
-      (type) => type in relations
+    memberTypesInGeneration(m.data.pokemon, generation).filter((type) =>
+      existing.includes(type)
     )
   );
 
   // a move's type as it was in this game (Charm was Normal before X / Y)
-  const existing: readonly string[] = typesInGeneration(generation);
-  const damagingTypes = [
+  const damaging = moveResults
+    .map((r) => r.data)
+    .filter((move) => move.damage_class.name !== 'status');
+  const typesOf = (moves: Move[]) => [
     ...new Set(
-      moveResults
-        .map((r) => r.data)
-        .filter((move) => move.damage_class.name !== 'status')
+      moves
         .map((move) => moveValuesIn(move, game).type.name)
         .filter((type) => existing.includes(type))
     ),
   ];
-  const usingMoves = damagingTypes.length > 0;
+  const damagingTypes = typesOf(
+    damaging.filter((move) => !dealsFixedDamage(move.name))
+  );
+  const fixedTypes = typesOf(
+    damaging.filter((move) => dealsFixedDamage(move.name))
+  );
+  const usingMoves = damagingTypes.length + fixedTypes.length > 0;
   const attackTypes = usingMoves
     ? damagingTypes
     : [...new Set(memberTypes.flat())];
 
   const defence = teamDefence(memberTypes, relations, generation);
-  const hits = coverage(attackTypes, relations, generation);
+  const hits = coverage(attackTypes, relations, generation, fixedTypes);
   const notes = teamNotes(defence, hits, team.length);
 
   const statRows = members.map((m, i) => {
@@ -154,16 +158,14 @@ export default function TeamAnalysis({
                 <TypeIcon name={type} className="size-9 shrink-0" />
                 <span className="t-small leading-tight">
                   <span
-                    className={
-                      weak ? 'font-bold text-pk-red' : 'text-pk-muted/70'
-                    }
+                    className={weak ? 'font-bold text-pk-red' : 'text-pk-muted'}
                   >
                     {weak} weak
                   </span>
                   <br />
                   <span
                     className={
-                      resist + immune ? 'text-green-700' : 'text-pk-muted/70'
+                      resist + immune ? 'text-green-700' : 'text-pk-muted'
                     }
                   >
                     {resist + immune} resist
@@ -182,8 +184,12 @@ export default function TeamAnalysis({
       <Panel title="Offensive coverage">
         <p className="mb-3 t-small text-pk-muted">
           {usingMoves
-            ? `Best damage any chosen damaging move deals to each type (${damagingTypes.map((t) => getDisplayName(t)).join(', ')}).`
-            : 'No moves chosen yet, so this uses each member’s own types (STAB). Add moves for exact coverage.'}
+            ? `Best damage any chosen damaging move deals to each type (${[
+                ...new Set([...damagingTypes, ...fixedTypes]),
+              ]
+                .map((t) => getDisplayName(t))
+                .join(', ')}).`
+            : `${moveNames.length ? 'None of the chosen moves deal damage' : 'No moves chosen yet'}, so this uses each member’s own types (STAB). Add damaging moves for exact coverage.`}
         </p>
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-9">
           {hits.map(({ type, best: value }) => (

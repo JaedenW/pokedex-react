@@ -7,22 +7,23 @@ import {
 import { fetchJson } from '../Utils/fetchJson';
 import type {
   Ability,
-  DamageClass,
   EvolutionChain,
   Item,
-  ItemCategory,
   LocationAreaEncounter,
   Move,
   NamedAPIResourceList,
   Pokedex,
   Pokemon,
-  PokemonSpecies,
   Region,
   Type,
   VersionGroup,
 } from '../types/pokeapi';
 
 export const API_BASE = 'https://pokeapi.co/api/v2';
+
+/** A name from the address, made safe to put in an API path. */
+export const segment = (name: string) =>
+  encodeURIComponent(name).replace(/^\.+$/, '_');
 
 export const apiUrl = (path: string) => `${API_BASE}/${path}`;
 
@@ -46,7 +47,7 @@ export function useApi<T>(path: string) {
 }
 
 /** Like useApi, but only fetches when a path is given (e.g. a chosen filter). */
-export function useOptionalApi<T>(path: string | null | undefined) {
+export function useOptionalApi<T>(path: string | false | null | undefined) {
   const queries: ReturnType<typeof apiQuery<T>>[] = path
     ? [apiQuery<T>(path)]
     : [];
@@ -59,30 +60,29 @@ export function useApiQuery<T>(path: string, enabled = true) {
   return useQuery({ ...apiQuery<T>(path), enabled });
 }
 
-export const useSpecies = (name: string) =>
-  useApi<PokemonSpecies>(`pokemon-species/${name}`);
-export const usePokemon = (name: string) => useApi<Pokemon>(`pokemon/${name}`);
-export const useMove = (name: string) => useApi<Move>(`move/${name}`);
-export const useAbility = (name: string) => useApi<Ability>(`ability/${name}`);
-export const useItem = (name: string) => useApi<Item>(`item/${name}`);
-export const useTypeData = (name: string) => useApi<Type>(`type/${name}`);
+export const usePokemon = (name: string) =>
+  useApi<Pokemon>(`pokemon/${segment(name)}`);
+export const useMove = (name: string) => useApi<Move>(`move/${segment(name)}`);
+export const useAbility = (name: string) =>
+  useApi<Ability>(`ability/${segment(name)}`);
+export const useItem = (name: string) => useApi<Item>(`item/${segment(name)}`);
+export const useTypeData = (name: string) =>
+  useApi<Type>(`type/${segment(name)}`);
 export const usePokedexData = (name: string) =>
-  useApi<Pokedex>(`pokedex/${name}`);
-export const useRegionData = (name: string) => useApi<Region>(`region/${name}`);
+  useApi<Pokedex>(`pokedex/${segment(name)}`);
+export const useRegionData = (name: string) =>
+  useApi<Region>(`region/${segment(name)}`);
 export const useEvolutionChain = (path: string) => useApi<EvolutionChain>(path);
 export const useEncounters = (pokemonId: number) =>
   useApi<LocationAreaEncounter[]>(`pokemon/${pokemonId}/encounters`);
 export const useVersionGroups = () =>
   useApi<NamedAPIResourceList>('version-group?limit=50');
 export const useVersionGroup = (name: string) =>
-  useApi<VersionGroup>(`version-group/${name}`);
-export const useItemCategory = (name: string) =>
-  useApi<ItemCategory>(`item-category/${name}`);
-export const useDamageClass = (name: string) =>
-  useApi<DamageClass>(`move-damage-class/${name}`);
+  useApi<VersionGroup>(`version-group/${segment(name)}`);
 
 // Name indexes used by lists and search
 export const speciesIndexPath = 'pokemon-species?limit=2000';
+export const pokemonIndexPath = 'pokemon?limit=2000';
 export const moveIndexPath = 'move?limit=2000';
 export const abilityIndexPath = 'ability?limit=1000';
 export const itemIndexPath = 'item?limit=3000';

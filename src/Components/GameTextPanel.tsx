@@ -1,4 +1,5 @@
 import React from 'react';
+import { baseGame } from '../Utils/games';
 import { useSelection } from '../Utils/selection';
 import { englishFlavorText, versionGroupLabel } from '../Utils/text';
 import { Panel, SelectBox } from './ui';
@@ -23,9 +24,9 @@ export default function GameTextPanel({
   const group =
     picked?.game === game && has(picked.group)
       ? picked.group
-      : has(game)
-        ? game
-        : flavour.at(-1)?.version_group?.name;
+      : // DLC has no text of its own
+        ([game, game && baseGame(game)].find(has) ??
+        flavour.at(-1)?.version_group?.name);
 
   if (!flavour.length) return null;
 

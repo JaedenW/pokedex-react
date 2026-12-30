@@ -10,6 +10,8 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: Infinity,
+      // try, and fail, while offline rather than waiting without a word
+      networkMode: 'always',
       // a missing resource won't appear on retry
       retry: (failureCount, error) =>
         !(error instanceof HttpError && error.status === 404) &&

@@ -1,10 +1,10 @@
 import { Link, useParams } from 'react-router';
-import { useApi, useItem } from '../api/pokeapi';
+import { segment, useApi, useItem } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
 import ItemImage from '../Components/ItemImage';
 import TypeBadge from '../Components/TypeBadge';
-import { Page, Panel, StatTile, buttonClass } from '../Components/ui';
+import { Page, Panel, Prose, StatTile, buttonClass } from '../Components/ui';
 import { englishEffect, getDisplayName } from '../Utils/text';
 import type { Berry } from '../types/pokeapi';
 
@@ -16,9 +16,9 @@ const withUnit = (value: number | null, unit: string) =>
 
 export default function BerryPage() {
   const { name = '' } = useParams();
-  const berry = useApi<Berry>(`berry/${name}`);
+  const berry = useApi<Berry>(`berry/${segment(name)}`);
   const item = useItem(berry.item.name);
-  const title = `${getDisplayName(name)} Berry`;
+  const title = `${getDisplayName(berry.name)} Berry`;
   useDocumentTitle(title);
   const effect = englishEffect(item.effect_entries);
 
@@ -66,7 +66,10 @@ export default function BerryPage() {
           }
         />
         <StatTile label="Size" value={withUnit(berry.size, 'mm')} />
-        <StatTile label="Growth" value={withUnit(berry.growth_time, 'h')} />
+        <StatTile
+          label="Growth per stage"
+          value={withUnit(berry.growth_time, 'h')}
+        />
         <StatTile label="Max harvest" value={berry.max_harvest ?? '—'} />
         <StatTile label="Smoothness" value={berry.smoothness ?? '—'} />
         <StatTile label="Soil dryness" value={berry.soil_dryness ?? '—'} />
@@ -74,27 +77,34 @@ export default function BerryPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Flavours">
+          {!berry.flavors.some((f) => f.potency > 0) && (
+            <p className="t-body text-pk-muted">
+              No flavours are recorded for this berry.
+            </p>
+          )}
           <ul className="space-y-2">
-            {berry.flavors.map(({ flavor, potency }) => (
-              <li
-                key={flavor.name}
-                className="grid grid-cols-[5rem_1fr_2rem] items-center gap-2 t-body"
-              >
-                <Link
-                  to={`/guide/berry-flavor/${flavor.name}`}
-                  className="font-bold text-pk-navy underline-offset-2 hover:underline"
+            {berry.flavors
+              .filter((f) => f.potency > 0)
+              .map(({ flavor, potency }) => (
+                <li
+                  key={flavor.name}
+                  className="grid grid-cols-[5rem_1fr_2rem] items-center gap-2 t-body"
                 >
-                  {getDisplayName(flavor.name)}
-                </Link>
-                <span className="relative h-4 overflow-hidden rounded-full border-[3px] border-pk-navy-deep bg-white">
-                  <span
-                    className="block h-full rounded-full bg-pk-yellow"
-                    style={{ width: `${(potency / MAX_POTENCY) * 100}%` }}
-                  />
-                </span>
-                <span className="text-right">{potency}</span>
-              </li>
-            ))}
+                  <Link
+                    to={`/guide/berry-flavor/${flavor.name}`}
+                    className="font-bold text-pk-navy underline-offset-2 hover:underline"
+                  >
+                    {getDisplayName(flavor.name)}
+                  </Link>
+                  <span className="relative h-4 overflow-hidden rounded-full border-[3px] border-pk-navy-deep bg-white">
+                    <span
+                      className="block h-full rounded-full bg-pk-yellow"
+                      style={{ width: `${(potency / MAX_POTENCY) * 100}%` }}
+                    />
+                  </span>
+                  <span className="text-right">{potency}</span>
+                </li>
+              ))}
           </ul>
         </Panel>
         <Panel title="Natural Gift">
@@ -110,8 +120,12 @@ export default function BerryPage() {
               No Natural Gift is recorded for this berry.
             </p>
           )}
-          {effect && <p className="mt-4 t-body">{effect.effect}</p>}
         </Panel>
+        {effect?.effect && (
+          <Panel title="What it does" className="lg:col-span-2">
+            <Prose>{effect.effect}</Prose>
+          </Panel>
+        )}
       </div>
     </Page>
   );

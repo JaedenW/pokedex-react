@@ -1,11 +1,20 @@
 import { Link } from 'react-router';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
-import { EmptyState, buttonClass } from './ui';
+import { compareVersionGroups, versionGroupLabel } from '../Utils/text';
+import { EmptyState, ShowMore } from './ui';
+import type { NamedAPIResource } from '../types/pokeapi';
 
 export interface ChipLink {
   to: string;
   label: string;
 }
+
+/** Links to games, oldest first. */
+export const gameLinks = (games: NamedAPIResource[]): ChipLink[] =>
+  games
+    .map((game) => game.name)
+    .sort(compareVersionGroups)
+    .map((name) => ({ to: `/game/${name}`, label: versionGroupLabel(name) }));
 
 const BATCH = 60;
 
@@ -38,17 +47,7 @@ export default function LinkChips({
           </li>
         ))}
       </ul>
-      {count < items.length && (
-        <div className="mt-4 text-center">
-          <button
-            type="button"
-            onClick={showMore}
-            className={buttonClass('primary', 'md')}
-          >
-            Show more ({items.length - count} left)
-          </button>
-        </div>
-      )}
+      <ShowMore shown={count} total={items.length} onMore={showMore} />
     </div>
   );
 }

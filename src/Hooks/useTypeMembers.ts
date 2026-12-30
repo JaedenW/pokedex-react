@@ -5,6 +5,9 @@ import { typeMembersIn, typesInGeneration } from '../Utils/teamPlan';
 import { TYPES } from '../Utils/typeChart';
 import type { Pokemon, Type } from '../types/pokeapi';
 
+// the last Pokémon of each generation; later ones never had other types
+const LAST_SPECIES = [151, 251, 386, 493, 649, 721, 809, 905, 1025];
+
 /**
  * The ids of each type's Pokémon, as of a generation. Among the Pokémon in
  * `ids`, only those of a type added later (Fairy, Dark, Steel) can have had
@@ -28,7 +31,9 @@ export function useTypeMembers(
         .slice(types.length)
         .flatMap((r) => r.data.pokemon.map((p) => idFromUrl(p.pokemon.url)))
     ),
-  ].filter((id) => ids.has(id));
+  ].filter(
+    (id) => ids.has(id) && id <= (LAST_SPECIES[(generation ?? 0) - 1] ?? 0)
+  );
   const changed = useSuspenseQueries({
     queries: laterIds.map((id) => apiQuery<Pokemon>(`pokemon/${id}`)),
   });

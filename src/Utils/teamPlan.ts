@@ -28,13 +28,10 @@ export function parseTeam(value: string | null): TeamMember[] {
     const [name, moveList = ''] = entry.split('~');
     if (!name || seen.has(name)) continue;
     seen.add(name);
-    const moves = [...new Set(moveList.split('.').filter(Boolean))].slice(
-      0,
-      MAX_MOVES
-    );
+    const moves = [...new Set(moveList.split('.').filter(Boolean))];
     members.push({ name, moves });
   }
-  return members.slice(0, MAX_TEAM);
+  return members;
 }
 
 export function serializeTeam(team: TeamMember[]) {
@@ -47,23 +44,28 @@ export function serializeTeam(team: TeamMember[]) {
     .join(',');
 }
 
-/** Drops names a mistyped link holds that PokeAPI doesn't know. */
+/**
+ * Reads a team's names and ids as names, leaving out any that a mistyped link
+ * holds, and keeps to the size of a real team.
+ */
 export function knownTeam(
   team: TeamMember[],
-  species: Set<string>,
-  moves: Set<string>
+  pokemon: Map<string, string>,
+  moves: Map<string, string>
 ) {
   const unknown: string[] = [];
-  const known = (names: Set<string>) => (name: string) =>
-    names.has(name) || (unknown.push(name), false);
-  const members = team.flatMap((member) => {
-    const found = {
-      name: member.name,
-      moves: member.moves.filter(known(moves)),
-    };
-    return known(species)(member.name) ? [found] : [];
-  });
-  return { team: members, unknown };
+  const read = (names: Map<string, string>, listed: string[]) => [
+    ...new Set(
+      listed.flatMap((name) => names.get(name) ?? (unknown.push(name), []))
+    ),
+  ];
+  const members = new Map<string, TeamMember>();
+  for (const member of team) {
+    const known = read(moves, member.moves).slice(0, MAX_MOVES);
+    const [name] = read(pokemon, [member.name]);
+    if (name && !members.has(name)) members.set(name, { name, moves: known });
+  }
+  return { team: [...members.values()].slice(0, MAX_TEAM), unknown };
 }
 
 /* ---------- the rules of a particular game ---------- */
@@ -163,22 +165,50 @@ export interface CoverageRow {
   best: number;
 }
 
+// these take a set amount of HP, so only an immunity matters
+const FIXED_DAMAGE = new Set([
+  'seismic-toss',
+  'night-shade',
+  'sonic-boom',
+  'dragon-rage',
+  'psywave',
+  'super-fang',
+  'final-gambit',
+  'endeavor',
+  'counter',
+  'mirror-coat',
+  'metal-burst',
+  'comeuppance',
+  'bide',
+  'natures-madness',
+  'ruination',
+  'guardian-of-alola',
+  'guillotine',
+  'horn-drill',
+  'fissure',
+  'sheer-cold',
+]);
+
+/** Whether a move does the same damage whatever the target's type. */
+export const dealsFixedDamage = (move: string) => FIXED_DAMAGE.has(move);
+
 /** How well a set of attacking types hits each single defending type. */
 export function coverage(
   attackTypes: string[],
   relationsByType: Record<string, Relations>,
-  generation: number
+  generation: number,
+  /** The types of moves that deal fixed damage */
+  fixedTypes: string[] = []
 ): CoverageRow[] {
-  return typesInGeneration(generation).map((defender) => ({
-    type: defender,
-    best: attackTypes.length
-      ? Math.max(
-          ...attackTypes.map((attacker) =>
-            attackMultiplier(relationsByType[attacker], defender)
-          )
-        )
-      : 1,
-  }));
+  return typesInGeneration(generation).map((defender) => {
+    const against = (attacker: string) =>
+      attackMultiplier(relationsByType[attacker], defender);
+    const values = [
+      ...attackTypes.map(against),
+      ...fixedTypes.map((type) => (against(type) === 0 ? 0 : 1)),
+    ];
+    return { type: defender, best: values.length ? Math.max(...values) : 1 };
+  });
 }
 
 /** Plain-language observations about a team's weak points. */
@@ -191,18 +221,21 @@ export function teamNotes(
   const name = (type: string) => type[0].toUpperCase() + type.slice(1);
 
   for (const row of defence) {
-    if (row.weak >= 3 || (row.weak >= 2 && row.resist + row.immune === 0)) {
+    const safe = row.resist + row.immune;
+    if (row.weak >= 3 || (row.weak >= 2 && safe === 0)) {
+      const answer =
+        safe === 0
+          ? 'nothing resists it'
+          : `${safe < row.weak ? 'only ' : ''}${safe} resist${safe === 1 ? 's' : ''} it`;
       notes.push(
-        `${row.weak} of ${teamSize} are weak to ${name(row.type)} and ${
-          row.resist + row.immune === 0
-            ? 'nothing resists it'
-            : `only ${row.resist + row.immune} resist${row.resist + row.immune === 1 ? 's' : ''} it`
-        }.`
+        `${row.weak} of ${teamSize} are weak to ${name(row.type)} and ${answer}.`
       );
     }
   }
   const missed = hits.filter((row) => row.best <= 1).map((r) => name(r.type));
-  if (missed.length && missed.length < hits.length) {
+  if (missed.length && missed.length === hits.length) {
+    notes.push('Nothing here hits any type super effectively.');
+  } else if (missed.length) {
     notes.push(
       `Nothing hits ${missed.join(', ')} super effectively${missed.length > 4 ? ', which is a lot of gaps' : ''}.`
     );

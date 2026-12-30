@@ -1,7 +1,6 @@
-import React from 'react';
 import { Link } from 'react-router';
-import { useApi, useEncounters } from '../../api/pokeapi';
-import { useGame } from '../../Hooks/useGame';
+import { useEncounters } from '../../api/pokeapi';
+import { useVersionChoice } from '../../Hooks/useVersionChoice';
 import { levelRange, summarise } from '../../Utils/encounters';
 import {
   formatLocationName,
@@ -9,11 +8,7 @@ import {
   versionLabel,
 } from '../../Utils/text';
 import { EmptyState, Panel, SelectBox } from '../ui';
-import type {
-  LocationAreaEncounter,
-  NamedAPIResourceList,
-  Pokemon,
-} from '../../types/pokeapi';
+import type { LocationAreaEncounter, Pokemon } from '../../types/pokeapi';
 
 function AreaCard({
   area,
@@ -64,21 +59,16 @@ function AreaCard({
 
 export default function LocationsTab({ pokemon }: { pokemon: Pokemon }) {
   const encounters = useEncounters(pokemon.id);
-  const versions = useApi<NamedAPIResourceList>('version?limit=100');
-  const [chosen, setChosen] = React.useState<string>();
-  const { versions: selected } = useGame();
+  const {
+    versions: games,
+    version,
+    setVersion,
+    note,
+  } = useVersionChoice(
+    encounters.flatMap((e) => e.version_details.map((d) => d.version.name))
+  );
 
-  // games with encounters, oldest first
-  const games = React.useMemo(() => {
-    const present = new Set(
-      encounters.flatMap((e) => e.version_details.map((d) => d.version.name))
-    );
-    return versions.results
-      .map((v) => v.name)
-      .filter((name) => present.has(name));
-  }, [encounters, versions]);
-
-  if (!games.length) {
+  if (!version) {
     return (
       <EmptyState title="Not found in the wild">
         No wild encounters are recorded for this form. It may be obtained by
@@ -87,10 +77,6 @@ export default function LocationsTab({ pokemon }: { pokemon: Pokemon }) {
     );
   }
 
-  const version =
-    chosen && games.includes(chosen)
-      ? chosen
-      : (games.findLast((name) => selected.includes(name)) ?? games.at(-1)!);
   const areas = encounters.filter((e) =>
     e.version_details.some((d) => d.version.name === version)
   );
@@ -102,7 +88,7 @@ export default function LocationsTab({ pokemon }: { pokemon: Pokemon }) {
         <SelectBox
           label="Game"
           value={version}
-          onChange={setChosen}
+          onChange={setVersion}
           className="w-56"
         >
           {games.map((name) => (
@@ -113,6 +99,7 @@ export default function LocationsTab({ pokemon }: { pokemon: Pokemon }) {
         </SelectBox>
       }
     >
+      {note && <p className="mb-3 t-body text-pk-muted">{note}</p>}
       <ul className="grid gap-3 md:grid-cols-2">
         {areas.map((area) => (
           <AreaCard

@@ -1,18 +1,21 @@
 import React from 'react';
-import { useVersionGroups } from '../../api/pokeapi';
+import { usePokemon, useVersionGroups } from '../../api/pokeapi';
 import { baseGame } from '../../Utils/games';
-import { rankMatch } from '../../Utils/search';
+import { matches } from '../../Utils/search';
+import { useSelection } from '../../Utils/selection';
+import { getDefaultVariety } from '../../Utils/species';
 import { compareVersionGroups, versionGroupLabel } from '../../Utils/text';
 import MoveRowList from '../MoveRowList';
 import {
   EmptyState,
   Panel,
+  ResultCount,
   SearchInput,
   SelectBox,
   TabPanel,
   Tabs,
 } from '../ui';
-import type { Pokemon } from '../../types/pokeapi';
+import type { Pokemon, PokemonSpecies } from '../../types/pokeapi';
 
 const METHODS = [
   { id: 'level-up', label: 'Level up' },
@@ -30,6 +33,7 @@ interface LearnedMove {
 }
 
 interface MovesTabProps {
+  species: PokemonSpecies;
   pokemon: Pokemon;
   /** The game chosen in the URL, if any */
   game: string | null;
@@ -37,10 +41,21 @@ interface MovesTabProps {
 }
 
 export default function MovesTab({
-  pokemon,
+  species,
+  pokemon: shown,
   game,
   onGameChange,
 }: MovesTabProps) {
+  // a Gigantamax form knows what the Pokémon itself does
+  const { varieties } = species;
+  const own = shown.name.replace(/-(gmax|eternamax)$/, '');
+  const pokemon = usePokemon(
+    shown.moves.length
+      ? shown.name
+      : (varieties.find((v) => v.pokemon.name === own)?.pokemon.name ??
+          getDefaultVariety(species).pokemon.name)
+  );
+  const { shownGame, pending } = useSelection();
   const groups = useVersionGroups();
   const [method, setMethod] = React.useState<MethodId | null>(null);
   const [filter, setFilter] = React.useState('');
@@ -102,7 +117,7 @@ export default function MovesTab({
   const visible = React.useMemo(() => {
     const list = learned
       .filter((move) => move.method === activeMethod)
-      .filter((move) => !filter || rankMatch(filter, move.name) !== Infinity);
+      .filter((move) => matches(filter, move.name));
     return list.sort((a, b) =>
       activeMethod === 'level-up' && a.level !== b.level
         ? a.level - b.level
@@ -124,7 +139,11 @@ export default function MovesTab({
       actions={
         <SelectBox
           label="Game"
-          value={selectedGame}
+          value={
+            pending && shownGame && games.includes(shownGame)
+              ? shownGame
+              : selectedGame
+          }
           onChange={onGameChange}
           className="w-64"
         >
@@ -136,6 +155,12 @@ export default function MovesTab({
         </SelectBox>
       }
     >
+      {game && !wanted && (
+        <p className="mb-3 t-body text-pk-muted">
+          No moves are recorded for {versionGroupLabel(game)}, so these are from{' '}
+          {versionGroupLabel(selectedGame)}.
+        </p>
+      )}
       <Tabs
         id="move-method"
         label="How it is learned"
@@ -155,7 +180,9 @@ export default function MovesTab({
           onChange={setFilter}
           className="mb-4"
         />
+        <ResultCount className="mb-3">{visible.length} shown</ResultCount>
         <MoveRowList
+          game={selectedGame}
           items={visible.map((move) => ({
             name: move.name,
             level: activeMethod === 'level-up' ? move.level : undefined,

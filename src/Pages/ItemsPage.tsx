@@ -21,7 +21,7 @@ import {
   SearchInput,
   SelectBox,
 } from '../Components/ui';
-import { rankMatch } from '../Utils/search';
+import { matches } from '../Utils/search';
 import { getDisplayName } from '../Utils/text';
 import { cn } from '../Utils/cn';
 import type { ItemCategory, NamedAPIResourceList } from '../types/pokeapi';
@@ -34,28 +34,33 @@ export default function ItemsPage() {
   const categories = useApi<NamedAPIResourceList>(itemCategoryIndexPath);
   const {
     params,
+    deferredParams,
     query,
     deferredQuery: deferred,
     setQuery,
     setParam,
     isPending,
   } = useUrlFilters();
-  const category = params.get('category') ?? '';
+  const read = (from: URLSearchParams) => {
+    const name = from.get('category') ?? '';
+    return categories.results.some((c) => c.name === name) ? name : '';
+  };
+  const category = read(params);
+  const listed = read(deferredParams);
 
   const inCategory = useOptionalApi<ItemCategory>(
-    category && `item-category/${category}`
+    listed && `item-category/${listed}`
   )?.items;
 
   const items = React.useMemo(() => {
     const allowed = inCategory && new Set(inCategory.map((i) => i.name));
     return index.results.filter(
       (item) =>
-        (!allowed || allowed.has(item.name)) &&
-        (!deferred || rankMatch(deferred, item.name) !== Infinity)
+        (!allowed || allowed.has(item.name)) && matches(deferred, item.name)
     );
   }, [index, inCategory, deferred]);
 
-  const resetKey = `${deferred}|${category}`;
+  const resetKey = `${deferred}|${listed}`;
   const [count, showMore] = useVisibleCount(BATCH, resetKey);
   const hasMore = count < items.length;
   const sentinelRef = useLoadMoreOnVisible(showMore, hasMore, count);
@@ -88,9 +93,7 @@ export default function ItemsPage() {
             ))}
           </SelectBox>
         </div>
-        {(query || category) && (
-          <ResultCount className="mt-3">{items.length} shown</ResultCount>
-        )}
+        <ResultCount className="mt-3">{items.length} shown</ResultCount>
       </Panel>
 
       <div className={cn('transition-opacity', isPending && 'opacity-60')}>

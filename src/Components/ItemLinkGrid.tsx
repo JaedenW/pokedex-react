@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
 import { getDisplayName } from '../Utils/text';
 import ItemImage from './ItemImage';
-import { EmptyState, buttonClass } from './ui';
+import { EmptyState, ShowMore } from './ui';
 import type { NamedAPIResource } from '../types/pokeapi';
 
 const BATCH = 48;
@@ -39,17 +39,7 @@ export default function ItemLinkGrid({
           </li>
         ))}
       </ul>
-      {count < items.length && (
-        <div className="mt-4 text-center">
-          <button
-            type="button"
-            onClick={showMore}
-            className={buttonClass('primary', 'md')}
-          >
-            Show more ({items.length - count} left)
-          </button>
-        </div>
-      )}
+      <ShowMore shown={count} total={items.length} onMore={showMore} />
     </div>
   );
 }

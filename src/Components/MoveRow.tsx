@@ -1,9 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { useMove } from '../api/pokeapi';
+import { useMove, useOptionalApi } from '../api/pokeapi';
+import { generationNumber } from '../Utils/games';
+import type { VersionGroup } from '../types/pokeapi';
 import { useGame } from '../Hooks/useGame';
 import { damageClassIn, moveValuesIn } from '../Utils/history';
-import { firstEnglish, getDisplayName } from '../Utils/text';
+import {
+  englishEffect,
+  englishFlavorText,
+  englishName,
+  getDisplayName,
+} from '../Utils/text';
 import { cn } from '../Utils/cn';
 import TypeBadge from './TypeBadge';
 import { ChevronRightIcon } from './Icons';
@@ -33,7 +40,9 @@ function Stat({ label, value }: { label: string; value: number | null }) {
 }
 
 export function MoveRowSkeleton() {
-  return <li className="h-[5.25rem] animate-pulse rounded-xl bg-pk-line/50" />;
+  return (
+    <li className="h-[6.375rem] animate-pulse rounded-xl bg-pk-line/50 sm:h-[3.875rem]" />
+  );
 }
 
 /** One move with its type, class and numbers; tap to read what it does. */
@@ -41,18 +50,32 @@ export default function MoveRow({
   name,
   level,
   label,
+  game: shownGame,
 }: {
   name: string;
   /** Shown first when the move is learned by level */
   level?: number | null;
   /** Shown first instead, e.g. the TM number */
   label?: string;
+  /** The game to give its values in, when not the selected one */
+  game?: string;
 }) {
   const move = useMove(name);
-  const { game, generation } = useGame();
+  const selected = useGame();
+  const group = useOptionalApi<VersionGroup>(
+    shownGame && `version-group/${shownGame}`
+  );
+  const game = shownGame ?? selected.game;
+  const generation = group
+    ? generationNumber(group.generation.name)
+    : selected.generation;
   const values = moveValuesIn(move, game);
   const [open, setOpen] = React.useState(false);
-  const effect = firstEnglish(move.effect_entries);
+  const title = englishName(move.names, name);
+  const effect = englishEffect(move.effect_entries)?.short_effect;
+  const description = effect
+    ? effectText(effect, values.effect_chance)
+    : englishFlavorText(move.flavor_text_entries).at(-1)?.flavor_text;
 
   return (
     <li className="rounded-xl border border-pk-line bg-white">
@@ -72,13 +95,13 @@ export default function MoveRow({
           to={`/move/${name}`}
           className="flex min-h-10 min-w-0 flex-1 items-center t-body leading-tight font-bold text-pk-navy underline-offset-2 hover:underline"
         >
-          {getDisplayName(name)}
+          <span className="min-w-0 break-words">{title}</span>
         </Link>
         <TypeBadge name={values.type.name} size="sm" />
         <button
           type="button"
           aria-expanded={open}
-          aria-label={open ? 'Hide description' : 'Show description'}
+          aria-label={`${open ? 'Hide' : 'Show'} what ${title} does`}
           onClick={() => setOpen((value) => !value)}
           className="flex size-9 shrink-0 items-center justify-center rounded-full transition hover:bg-pk-yellow sm:order-last"
         >
@@ -97,9 +120,7 @@ export default function MoveRow({
       </div>
       {open && (
         <p className="border-t border-pk-line px-4 py-3 t-small text-pk-muted">
-          {effect
-            ? effectText(effect.short_effect, values.effect_chance)
-            : 'No description available.'}
+          {description || 'No description available.'}
         </p>
       )}
     </li>

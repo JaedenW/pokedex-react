@@ -6,8 +6,8 @@ import PageHeader from '../Components/PageHeader';
 import SectionTabs, { WORLD_TABS } from '../Components/SectionTabs';
 import TileLink from '../Components/TileLink';
 import { Page, Pill } from '../Components/ui';
-import { generationNumber } from '../Utils/games';
-import { formatGeneration, getDisplayName } from '../Utils/text';
+import { generationNumber, newIn } from '../Utils/games';
+import { formatGeneration, getDisplayName, plural } from '../Utils/text';
 import type { Generation, NamedAPIResourceList } from '../types/pokeapi';
 
 export default function GenerationsPage() {
@@ -42,7 +42,7 @@ export default function GenerationsPage() {
               >
                 {getDisplayName(generation.main_region.name)} ·{' '}
                 {generation.pokemon_species.length} new Pokémon ·{' '}
-                {generation.moves.length} new moves
+                {plural(newIn(generation).moves.length, 'new move')}
               </TileLink>
             </li>
           );

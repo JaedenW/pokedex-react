@@ -213,6 +213,11 @@
     outline-offset: 2px;
   }
 
+  /* navy would vanish on the navy bars */
+  .on-dark :focus-visible {
+    outline-color: var(--color-pk-yellow);
+  }
+
   /* real text fields use a readable sans-serif while you type */
   input,
   select,
@@ -240,6 +245,13 @@
   content: '';
   -webkit-animation: running-progress 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   animation: running-progress 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-line:before {
+    -webkit-animation: none;
+    animation: none;
+  }
 }
 
 @-webkit-keyframes running-progress {

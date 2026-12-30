@@ -4,7 +4,7 @@ import { SearchIcon } from './Icons';
 import { GameSelectorButton } from './GameSelector';
 import { SECTIONS } from './sections';
 import { useSearch } from '../Utils/SearchContext';
-import { useDexName } from '../Utils/selection';
+import { useSelection } from '../Utils/selection';
 import { cn } from '../Utils/cn';
 
 const isMac =
@@ -14,10 +14,11 @@ const isMac =
 export default function Navbar() {
   const { pathname } = useLocation();
   const { openSearch } = useSearch();
-  const pokedex = useDexName();
+  // not the one in the address, which may be a link to nowhere
+  const { dex: pokedex } = useSelection();
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 flex h-(--header-h) items-center gap-[min(0.75rem,3vw)] border-b-4 border-pk-yellow ds-gloss px-[min(1rem,4vw)] text-white shadow-[0_3px_0_var(--color-pk-navy-deep)] lg:px-6">
+    <header className="on-dark fixed inset-x-0 top-0 z-40 flex h-(--header-h) items-center gap-[min(0.75rem,3vw)] border-b-4 border-pk-yellow ds-gloss pr-[max(min(1rem,4vw),env(safe-area-inset-right,0px))] pl-[max(min(1rem,4vw),env(safe-area-inset-left,0px))] text-white shadow-[0_3px_0_var(--color-pk-navy-deep)] lg:px-6">
       <Link
         to="/"
         className="flex shrink-0 items-center gap-2.5"
@@ -63,7 +64,7 @@ export default function Navbar() {
         type="button"
         onClick={openSearch}
         aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
-        className="hidden h-11 w-44 items-center gap-2.5 rounded-full bg-pk-navy-deep/60 px-4 text-left t-small text-white/75 shadow-[inset_0_2px_3px_rgb(0_0_0/0.35)] ring-1 ring-white/30 transition hover:bg-white/20 xl:flex xl:w-72"
+        className="hidden h-11 w-44 items-center gap-2.5 rounded-full bg-pk-navy-deep/60 px-4 text-left t-small text-white/75 shadow-[inset_0_2px_3px_rgb(0_0_0/0.35)] ring-1 ring-white/30 transition hover:bg-white/20 xl:flex 2xl:w-72"
       >
         <SearchIcon className="size-5 shrink-0" />
         <span className="flex-1 truncate">Search…</span>

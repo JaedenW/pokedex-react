@@ -10,7 +10,6 @@ import { Chip, Loading, Page, Panel } from '../Components/ui';
 import { TYPES, attackMultiplier } from '../Utils/typeChart';
 import { typeColours } from '../Utils/typeColours';
 import { useGame } from '../Hooks/useGame';
-import { useSelection } from '../Utils/selection';
 import { relationsInGeneration, typesInGeneration } from '../Utils/teamPlan';
 import { getDisplayName, versionGroupLabel } from '../Utils/text';
 import { cn } from '../Utils/cn';
@@ -180,7 +179,8 @@ function Calculator() {
 
 export default function TypesPage() {
   useDocumentTitle('Types');
-  const { game } = useSelection();
+  const { game, generation } = useGame();
+  const shown = generation ? typesInGeneration(generation) : TYPES;
 
   return (
     <Page>
@@ -195,7 +195,7 @@ export default function TypesPage() {
       />
 
       <div className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-6">
-        {TYPES.map((type) => (
+        {shown.map((type) => (
           <Link
             key={type}
             to={`/type/${type}`}

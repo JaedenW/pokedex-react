@@ -156,7 +156,9 @@ export default function SearchPalette() {
 
   useDialog(isOpen, closeSearch, overlayRef, inputRef);
   React.useEffect(() => {
-    if (!isOpen) setQuery('');
+    if (isOpen) return;
+    setQuery('');
+    setActive(0);
   }, [isOpen]);
 
   const speciesIds = React.useMemo(
@@ -200,9 +202,10 @@ export default function SearchPalette() {
     const q = query.trim();
     if (!q) return QUICK_LINKS;
     const found: Result[] = [];
-    if (/^\d+$/.test(q) && species.data) {
+    const number = /^#?(\d+)$/.exec(q)?.[1];
+    if (number && species.data) {
       const match = species.data.results.find(
-        (s) => idFromUrl(s.url) === Number(q)
+        (s) => idFromUrl(s.url) === Number(number)
       );
       if (match) found.push(toResult('pokemon', match.name));
     }
@@ -273,6 +276,8 @@ export default function SearchPalette() {
   }
 
   function onKeyDown(event: React.KeyboardEvent) {
+    // Enter and the arrows belong to an unfinished Japanese or Chinese word
+    if (event.nativeEvent.isComposing) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       setActive((index) => Math.min(index + 1, results.length - 1));
@@ -303,7 +308,7 @@ export default function SearchPalette() {
         onMouseDown={(event) => event.stopPropagation()}
         className="flex h-full flex-col bg-pk-cream sm:mx-auto sm:mt-[8vh] sm:h-auto sm:max-h-[78vh] sm:max-w-xl sm:overflow-hidden sm:rounded-xl sm:shadow-2xl"
       >
-        <div className="flex items-center gap-2 border-b-4 border-pk-yellow bg-pk-navy p-3">
+        <div className="on-dark flex items-center gap-2 border-b-4 border-pk-yellow bg-pk-navy p-3">
           <SearchIcon className="ml-1 size-6 shrink-0 text-white/70" />
           <input
             ref={inputRef}
@@ -322,7 +327,7 @@ export default function SearchPalette() {
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="go"
-            className="h-12 min-w-0 flex-1 rounded-xl bg-white px-4 text-pk-ink placeholder:text-pk-muted/70 focus:outline-none"
+            className="h-12 min-w-0 flex-1 rounded-xl bg-white px-4 text-pk-ink placeholder:text-pk-muted focus:ring-3 focus:ring-pk-yellow focus:outline-none"
           />
           <button
             type="button"

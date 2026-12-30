@@ -1,21 +1,22 @@
-import { Link, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { useSuspenseQueries } from '@tanstack/react-query';
-import { apiQuery, pathFromUrl, useApi } from '../api/pokeapi';
+import { apiQuery, pathFromUrl, segment, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
 import ItemLinkGrid from '../Components/ItemLinkGrid';
-import LinkChips, { type ChipLink } from '../Components/LinkChips';
+import LinkChips, { gameLinks, type ChipLink } from '../Components/LinkChips';
 import MoveRowList from '../Components/MoveRowList';
 import PokemonLinkGrid from '../Components/PokemonLinkGrid';
-import { Page, Panel, StatTile } from '../Components/ui';
+import { EmptyState, Page, Panel, StatTile } from '../Components/ui';
 import NotFoundPage from './NotFoundPage';
-import { guideResource } from '../Utils/guide';
+import { guideResource, type GuideResource } from '../Utils/guide';
 import { STAT_LABELS } from '../Utils/stats';
 import {
   englishEffect,
-  englishName,
+  entryTitle,
   firstEnglish,
   getDisplayName,
+  plural,
   versionGroupLabel,
 } from '../Utils/text';
 import type {
@@ -250,6 +251,19 @@ function StatDetails({ entry }: { entry: GuideEntry }) {
   );
 }
 
+const hasAny = <T,>(list: T[] | undefined): list is T[] =>
+  Boolean(list?.length);
+
+/** Whether an entry lists anything at all. */
+const isBlank = (entry: GuideEntry) =>
+  !Object.entries(entry).some(
+    ([key, value]) =>
+      !['names', 'descriptions', 'effect_entries'].includes(key) &&
+      (Array.isArray(value)
+        ? value.length > 0
+        : value && typeof value === 'object' && 'increase' in value)
+  );
+
 /** Reads whichever of the shared fields a resource has. */
 function EntrySections({
   resource,
@@ -281,10 +295,10 @@ function EntrySections({
       {(resource === 'stat' || resource === 'pokeathlon-stat') && (
         <StatDetails entry={entry} />
       )}
-      {entry.values && (
+      {(entry.values?.length ?? 0) > 0 && (
         <Panel title="Values">
           <ul className="flex flex-wrap gap-2 t-small">
-            {entry.values.map((value) => (
+            {entry.values?.map((value) => (
               <li
                 key={value.name}
                 className="rounded-lg border border-pk-line bg-white px-3 py-1"
@@ -295,7 +309,7 @@ function EntrySections({
           </ul>
         </Panel>
       )}
-      {entry.categories && (
+      {hasAny(entry.categories) && (
         <Panel title="Categories">
           <LinkChips
             items={entry.categories.map((category) => ({
@@ -305,18 +319,13 @@ function EntrySections({
           />
         </Panel>
       )}
-      {entry.version_groups && (
+      {hasAny(entry.version_groups) && (
         <Panel title="Games">
-          <LinkChips
-            items={entry.version_groups.map((group) => ({
-              to: `/game/${group.name}`,
-              label: versionGroupLabel(group.name),
-            }))}
-          />
+          <LinkChips items={gameLinks(entry.version_groups)} />
         </Panel>
       )}
-      {berries && (
-        <Panel title={`${berries.length} berries`}>
+      {hasAny(berries) && (
+        <Panel title={plural(berries.length, 'berry', 'berries')}>
           <LinkChips
             items={[...berries]
               .sort((a, b) => b.potency - a.potency)
@@ -329,8 +338,8 @@ function EntrySections({
           />
         </Panel>
       )}
-      {entry.items && (
-        <Panel title={`${entry.items.length} items`}>
+      {hasAny(entry.items) && (
+        <Panel title={plural(entry.items.length, 'item')}>
           <ItemLinkGrid items={entry.items} />
         </Panel>
       )}
@@ -339,20 +348,20 @@ function EntrySections({
           <ItemLinkGrid items={entry.affecting_items ?? []} />
         </Panel>
       )}
-      {entry.required_for_evolution && (
+      {hasAny(entry.required_for_evolution) && (
         <Panel title="Must be this gender to evolve">
           <PokemonLinkGrid
             items={entry.required_for_evolution.map((pokemon) => ({ pokemon }))}
           />
         </Panel>
       )}
-      {species && (
+      {hasAny(species) && (
         <Panel title={`${species.length} Pokémon`}>
           <PokemonLinkGrid items={species} />
         </Panel>
       )}
-      {entry.moves && (
-        <Panel title={`${entry.moves.length} moves`}>
+      {hasAny(entry.moves) && (
+        <Panel title={plural(entry.moves.length, 'move')}>
           <MoveRowList
             items={entry.moves.map((move) => ({ name: move.name }))}
             resetKey={`${resource}|${entry.id}`}
@@ -429,11 +438,24 @@ function EntryFacts({ entry }: { entry: GuideEntry }) {
 export default function GuideEntryPage() {
   const { resource: id = '', name = '' } = useParams();
   const resource = guideResource(id);
-  const entry = useApi<GuideEntry>(`${id}/${name}`);
-  const title = englishName(entry.names, name);
-  useDocumentTitle(title);
-
   if (!resource) return <NotFoundPage />;
+  // these have no pages of their own: the list shows all there is
+  if (resource.numbered) return <Navigate to={`/guide/${id}`} replace />;
+  return <Entry key={`${id}/${name}`} resource={resource} param={name} />;
+}
+
+function Entry({
+  resource,
+  param,
+}: {
+  resource: GuideResource;
+  param: string;
+}) {
+  const { id } = resource;
+  const entry = useApi<GuideEntry>(`${id}/${segment(param)}`);
+  const name = entry.name ?? param; // the address may hold an id
+  const title = entryTitle(entry.names, name);
+  useDocumentTitle(title);
 
   const about =
     firstEnglish(entry.descriptions)?.description ??
@@ -462,7 +484,11 @@ export default function GuideEntryPage() {
       />
       <EntryFacts entry={entry} />
       {id === 'nature' && <NatureDetails name={name} />}
-      <EntrySections resource={id} entry={entry} />
+      {id !== 'nature' && isBlank(entry) ? (
+        <EmptyState title="Nothing else is recorded for this" />
+      ) : (
+        <EntrySections resource={id} entry={entry} />
+      )}
     </Page>
   );
 }

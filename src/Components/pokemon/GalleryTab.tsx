@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery, idFromUrl, pathFromUrl } from '../../api/pokeapi';
-import { officialArtworkUrl } from '../../api/sprites';
+import { officialArtworkUrl, pokemonSpriteUrl } from '../../api/sprites';
+import { generationNumber } from '../../Utils/games';
+import FallbackImage from '../FallbackImage';
 import { Panel } from '../ui';
 import {
+  VERSION_ORDER,
+  englishName,
   formLabel,
   formatGeneration,
   getDisplayName,
@@ -30,7 +34,10 @@ function CosmeticForms({ pokemon }: { pokemon: Pokemon }) {
     queries: pokemon.forms.map((form) =>
       apiQuery<PokemonForm>(pathFromUrl(form.url))
     ),
-  }).map((result) => result.data);
+  })
+    .map((result) => result.data)
+    .filter((form) => form.sprites.front_default);
+  if (forms.length < 2) return null;
 
   return (
     <Panel title={`${forms.length} appearances`}>
@@ -109,17 +116,38 @@ function SpriteSet({
   ));
 }
 
+const hasSprites = (sprites: Record<string, unknown> | undefined) =>
+  SPRITE_KEYS.some(([key]) => typeof sprites?.[key] === 'string');
+
+/** A game's place in time; sprites are filed under pairs and single games. */
+function releaseOrder(game: string) {
+  const name = game.replace(
+    'omegaruby-alphasapphire',
+    'omega-ruby-alpha-sapphire'
+  );
+  const first = VERSION_ORDER.findIndex(
+    (version) => name === version || name.startsWith(`${version}-`)
+  );
+  return first < 0 ? VERSION_ORDER.length : first;
+}
+
 const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4';
 
 function RetroSprites({ pokemon }: { pokemon: Pokemon }) {
   const generations = Object.entries(pokemon.sprites.versions ?? {})
     .map(([generation, games]) => ({
       generation,
-      games: Object.entries(games).filter(
-        ([, tree]) => typeof tree.front_default === 'string'
-      ),
+      games: Object.entries(games)
+        .filter(
+          ([game, tree]) =>
+            game !== 'icons' && typeof tree.front_default === 'string'
+        )
+        .sort(([a], [b]) => releaseOrder(a) - releaseOrder(b)),
     }))
-    .filter(({ games }) => games.length);
+    .filter(({ games }) => games.length)
+    .sort(
+      (a, b) => generationNumber(a.generation) - generationNumber(b.generation)
+    );
 
   if (!generations.length) return null;
 
@@ -144,7 +172,7 @@ function RetroSprites({ pokemon }: { pokemon: Pokemon }) {
                         <img
                           key={key}
                           src={src}
-                          alt={`${game} ${key === 'front_shiny' ? 'shiny ' : ''}sprite`}
+                          alt={`${versionGroupLabel(game)} ${key === 'front_shiny' ? 'shiny ' : ''}sprite`}
                           loading="lazy"
                           className="size-20 object-contain [image-rendering:pixelated]"
                         />
@@ -191,12 +219,11 @@ export default function GalleryTab({
                     selected ? 'border-pk-navy shadow-card' : 'border-pk-line'
                   )}
                 >
-                  <img
-                    src={officialArtworkUrl(idFromUrl(variety.url))}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="size-32 object-contain"
+                  <FallbackImage
+                    sources={[officialArtworkUrl, pokemonSpriteUrl].map((url) =>
+                      url(idFromUrl(variety.url))
+                    )}
+                    className="size-32 max-w-full object-contain"
                   />
                   <span className="mt-1 t-body font-bold">
                     {formLabel(variety.name, species.name)}
@@ -208,53 +235,64 @@ export default function GalleryTab({
         </Panel>
       )}
 
-      <Panel title="Artwork">
-        <div className={GRID}>
-          <SpriteTile
-            large
-            label="Official"
-            src={other?.['official-artwork']?.front_default}
-          />
-          <SpriteTile
-            large
-            label="Official shiny"
-            src={other?.['official-artwork']?.front_shiny}
-          />
-          <SpriteTile large label="HOME" src={other?.home?.front_default} />
-          <SpriteTile large label="HOME shiny" src={other?.home?.front_shiny} />
-          <SpriteTile
-            large
-            label="HOME female"
-            src={other?.home?.front_female}
-          />
-          <SpriteTile
-            large
-            label="HOME shiny female"
-            src={other?.home?.front_shiny_female}
-          />
-          <SpriteTile
-            large
-            label="Dream World"
-            src={other?.dream_world?.front_default}
-          />
-        </div>
-        {species.has_gender_differences && (
-          <p className="mt-3 t-small text-pk-muted">
-            {getDisplayName(species.name)} looks different between genders.
-          </p>
-        )}
-      </Panel>
+      {(hasSprites(other?.['official-artwork']) ||
+        hasSprites(other?.home) ||
+        other?.dream_world?.front_default) && (
+        <Panel title="Artwork">
+          <div className={GRID}>
+            <SpriteTile
+              large
+              label="Official"
+              src={other?.['official-artwork']?.front_default}
+            />
+            <SpriteTile
+              large
+              label="Official shiny"
+              src={other?.['official-artwork']?.front_shiny}
+            />
+            <SpriteTile large label="HOME" src={other?.home?.front_default} />
+            <SpriteTile
+              large
+              label="HOME shiny"
+              src={other?.home?.front_shiny}
+            />
+            <SpriteTile
+              large
+              label="HOME female"
+              src={other?.home?.front_female}
+            />
+            <SpriteTile
+              large
+              label="HOME shiny female"
+              src={other?.home?.front_shiny_female}
+            />
+            <SpriteTile
+              large
+              label="Dream World"
+              src={other?.dream_world?.front_default}
+            />
+          </div>
+          {species.has_gender_differences && (
+            <p className="mt-3 t-small text-pk-muted">
+              {englishName(species.names, species.name)} looks different between
+              genders.
+            </p>
+          )}
+        </Panel>
+      )}
 
       {pokemon.forms.length > 1 && <CosmeticForms pokemon={pokemon} />}
 
-      <Panel title="Game sprites">
-        <div className={GRID}>
-          <SpriteSet
-            sprites={pokemon.sprites as unknown as Record<string, unknown>}
-            pixel
-          />
-        </div>
-      </Panel>
+      {hasSprites(pokemon.sprites as unknown as Record<string, unknown>) && (
+        <Panel title="Game sprites">
+          <div className={GRID}>
+            <SpriteSet
+              sprites={pokemon.sprites as unknown as Record<string, unknown>}
+              pixel
+            />
+          </div>
+        </Panel>
+      )}
 
       {other?.showdown && Object.values(other.showdown).some(Boolean) && (
         <Panel title="Animated">

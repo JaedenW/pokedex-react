@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { useQueries, useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery, pathFromUrl, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import LinkChips from '../Components/LinkChips';
@@ -8,11 +8,17 @@ import { Page, Panel } from '../Components/ui';
 import NotFoundPage from './NotFoundPage';
 import { guideResource, type GuideResource } from '../Utils/guide';
 import { STAT_LABELS } from '../Utils/stats';
-import { englishEffect, firstEnglish, getDisplayName } from '../Utils/text';
+import {
+  englishEffect,
+  entryTitle,
+  firstEnglish,
+  getDisplayName,
+} from '../Utils/text';
 import { cn } from '../Utils/cn';
 import type {
   Characteristic,
   ContestEffect,
+  GuideEntry,
   Nature,
   NamedAPIResourceList,
 } from '../types/pokeapi';
@@ -69,7 +75,7 @@ function NatureGrid() {
     <div className="space-y-4">
       <Panel title="Raises and lowers">
         <div className="overflow-x-auto">
-          <table className="w-full border-separate border-spacing-0.5 text-center t-small max-sm:text-[1.0625rem] sm:border-spacing-1">
+          <table className="w-full border-separate border-spacing-0.5 text-center t-small max-sm:text-[1.0625rem] max-[23rem]:text-[0.9rem] sm:border-spacing-1">
             <thead>
               <tr>
                 <th className="t-label font-normal text-pk-muted">
@@ -200,12 +206,18 @@ function ContestEffects({ resource }: { resource: string }) {
 
 function NamedList({ resource }: { resource: GuideResource }) {
   const list = useApi<NamedAPIResourceList>(`${resource.id}?limit=200`);
+  // the proper names arrive entry by entry; the list needn't wait for them
+  const entries = useQueries({
+    queries: list.results.map((entry) =>
+      apiQuery<GuideEntry>(pathFromUrl(entry.url).replace(/\d+$/, entry.name))
+    ),
+  });
   return (
     <Panel>
       <LinkChips
-        items={list.results.map((entry) => ({
+        items={list.results.map((entry, index) => ({
           to: `/guide/${resource.id}/${entry.name}`,
-          label: getDisplayName(entry.name),
+          label: entryTitle(entries[index].data?.names, entry.name),
         }))}
       />
     </Panel>
@@ -215,9 +227,12 @@ function NamedList({ resource }: { resource: GuideResource }) {
 export default function GuideListPage() {
   const { resource: id = '' } = useParams();
   const resource = guideResource(id);
-  useDocumentTitle(resource?.title ?? 'Guide');
+  return resource ? <List resource={resource} /> : <NotFoundPage />;
+}
 
-  if (!resource) return <NotFoundPage />;
+function List({ resource }: { resource: GuideResource }) {
+  const { id } = resource;
+  useDocumentTitle(resource.title);
 
   return (
     <Page wide={id === 'nature'}>

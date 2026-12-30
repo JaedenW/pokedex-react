@@ -1,14 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router';
 import {
+  englishName,
   firstEnglish,
   formLabel,
   formatDexNumber,
-  getDisplayName,
 } from '../../Utils/text';
 import { typeColours } from '../../Utils/typeColours';
 import { officialArtworkUrl } from '../../api/sprites';
 import { cn } from '../../Utils/cn';
+import FallbackImage from '../FallbackImage';
 import TypeBadge from '../TypeBadge';
 import { SoundIcon, SparkleIcon, TeamIcon } from '../Icons';
 import { buttonClass } from '../ui';
@@ -22,6 +23,15 @@ const canPlayOgg =
 function CryButton({ url }: { url: string }) {
   const [playing, setPlaying] = React.useState(false);
   const audio = React.useRef<HTMLAudioElement | null>(null);
+
+  // leaving, or changing form, ends the cry
+  React.useEffect(
+    () => () => {
+      audio.current?.pause();
+      setPlaying(false);
+    },
+    [url]
+  );
 
   function play() {
     audio.current?.pause();
@@ -72,10 +82,8 @@ export default function PokemonHero({
   const primary = typeColours[types[0]] ?? '#a8a77a';
   const secondary = typeColours[types[1]] ?? primary;
   const artwork = pokemon.sprites.other?.['official-artwork'];
-  const art =
-    (shiny ? artwork?.front_shiny : artwork?.front_default) ??
-    officialArtworkUrl(pokemon.id, shiny);
-  const displayName = getDisplayName(species.name);
+  const key = shiny ? 'front_shiny' : 'front_default';
+  const displayName = englishName(species.names, species.name);
   const form = formLabel(pokemon.name, species.name);
   const genus = firstEnglish(species.genera)?.genus;
 
@@ -102,12 +110,18 @@ export default function PokemonHero({
           <SparkleIcon className="size-5" />
           Shiny
         </button>
-        <img
-          key={art}
-          src={art}
+        <FallbackImage
+          key={`${pokemon.id}${key}`}
+          lazy={false}
+          sources={[
+            artwork?.[key],
+            officialArtworkUrl(pokemon.id, shiny),
+            pokemon.sprites.other?.home?.[key],
+            pokemon.sprites[key],
+            officialArtworkUrl(species.id, shiny),
+          ]}
           alt={`${displayName}${form === 'Default' ? '' : ` (${form})`}`}
-          className="relative mx-auto my-6 size-48 max-w-full object-contain drop-shadow-xl sm:my-8 sm:size-80"
-          decoding="async"
+          className="relative mx-auto my-6 flex size-48 max-w-full object-contain drop-shadow-xl sm:my-8 sm:size-80"
         />
       </div>
 

@@ -27,9 +27,6 @@ export const TYPE_IDS: Record<string, number> = {
 export const officialArtworkUrl = (id: number, shiny = false) =>
   `${SPRITES}/pokemon/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`;
 
-export const homeSpriteUrl = (id: number, shiny = false) =>
-  `${SPRITES}/pokemon/other/home/${shiny ? 'shiny/' : ''}${id}.png`;
-
 export const pokemonSpriteUrl = (id: number, shiny = false) =>
   `${SPRITES}/pokemon/${shiny ? 'shiny/' : ''}${id}.png`;
 

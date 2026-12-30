@@ -6,13 +6,15 @@ import {
   useMemo,
   useRef,
   useState,
+  useTransition,
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router';
-import { apiQuery } from '../api/pokeapi';
+import { apiQuery, segment } from '../api/pokeapi';
 import type { VersionGroup } from '../types/pokeapi';
 import { DEFAULT_DEX, dexHref } from './dex';
+import { versionGroupLabel } from './text';
 
 /**
  * The game and Pokédex everything else is read through. It lives for the
@@ -43,6 +45,13 @@ function load(): Selection {
 }
 
 interface SelectionContextValue extends Selection {
+  /** The game being switched to, until everything has followed; else `game` */
+  shownGame: string | null;
+  /** Whether a choice is still loading */
+  pending: boolean;
+  /** Why the last choice didn't work, for the notice in the app shell */
+  problem: string | null;
+  dismissProblem: () => void;
   /** Pick a game, moving to its main Pokédex (or National when it has none) */
   chooseGame: (game: string | null, dex?: string) => Promise<void>;
   chooseDex: (dex: string) => void;
@@ -58,10 +67,16 @@ const SelectionContext = createContext<SelectionContextValue | null>(null);
 export function SelectionProvider({ children }: { children: ReactNode }) {
   const [selection, setSelection] = useState<Selection>(load);
   const [selectorOpen, setSelectorOpen] = useState(false);
+  // undefined while nothing is being switched to; null means "all games"
+  const [wanted, setWanted] = useState<string | null>();
+  const [problem, setProblem] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    setWanted(undefined);
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
     } catch {
@@ -70,65 +85,117 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   }, [selection]);
 
   const latestChoice = useRef(0);
+  const current = useRef(selection);
+  useEffect(() => {
+    current.current = selection;
+  }, [selection]);
+
+  // Back, or a link, leaves the dialog behind; following a choice made in it
+  // doesn't
+  const followedTo = useRef<string>(undefined);
+  useEffect(() => {
+    if (followedTo.current !== pathname) setSelectorOpen(false);
+    followedTo.current = undefined;
+  }, [pathname]);
 
   const adoptDex = useCallback(
     (dex: string) =>
-      setSelection((current) =>
-        current.dex === dex ? current : { ...current, dex }
+      setSelection((previous) =>
+        previous.dex === dex ? previous : { ...previous, dex }
       ),
     []
   );
 
-  // pages that put the choice in their address follow it when it changes
-  const followInUrl = useCallback(
+  /*
+    A transition, so the page stays up, scrolled and focused where it was,
+    until what it shows for the new choice has loaded. Pages that put the
+    choice in their address follow it.
+  */
+  const apply = useCallback(
     (next: Selection) => {
-      // read at the moment of use: choosing a game waits for its details, and
-      // React Router's location lags behind edits made in the meantime
-      const { pathname, search } = window.location;
-      if (DEX_PATH.test(pathname)) {
-        navigate(dexHref(next.dex));
-      } else if (pathname === '/team') {
-        const params = new URLSearchParams(search);
-        if (next.game) params.set('game', next.game);
-        else params.delete('game');
-        navigate({ search: params.toString() }, { replace: true });
-      }
+      startTransition(() => {
+        current.current = next;
+        setSelection(next);
+        // the live address: React Router's location lags behind quick edits
+        const { pathname: path, search } = window.location;
+        const openDex = DEX_PATH.exec(path)?.[1];
+        if (openDex) {
+          if (openDex === next.dex) return;
+          followedTo.current = dexHref(next.dex);
+          navigate({ pathname: dexHref(next.dex), search });
+        } else if (/^\/team\/?$/.test(path)) {
+          const params = new URLSearchParams(search);
+          if (next.game) params.set('game', next.game);
+          else params.delete('game');
+          navigate(
+            { pathname: path, search: params.toString() },
+            { replace: true }
+          );
+        }
+      });
     },
     [navigate]
+  );
+
+  const chooseGame = useCallback(
+    async (game: string | null, dex?: string) => {
+      const choice = ++latestChoice.current;
+      setProblem(null);
+      setWanted(game);
+      let nextDex = dex ?? DEFAULT_DEX;
+      if (game && !dex) {
+        try {
+          const group = await queryClient.fetchQuery(
+            apiQuery<VersionGroup>(`version-group/${segment(game)}`)
+          );
+          nextDex = group.pokedexes[0]?.name ?? DEFAULT_DEX;
+        } catch {
+          // a game that can't be loaded must not become the selection
+          if (choice !== latestChoice.current) return;
+          setWanted(undefined);
+          setProblem(
+            `${versionGroupLabel(game)} couldn’t be loaded, so the game hasn’t changed.`
+          );
+          return;
+        }
+      }
+      if (choice !== latestChoice.current) return; // a newer choice won
+      // choosing the same game again, as opening a team link does, keeps the
+      // Pokédex being browsed
+      if (!dex && game === current.current.game) nextDex = current.current.dex;
+      apply({ game, dex: nextDex });
+    },
+    [apply, queryClient]
   );
 
   const value = useMemo<SelectionContextValue>(
     () => ({
       ...selection,
-      chooseGame: async (game, dex) => {
-        const choice = ++latestChoice.current;
-        let nextDex = dex ?? DEFAULT_DEX;
-        if (game && !dex) {
-          try {
-            const group = await queryClient.fetchQuery(
-              apiQuery<VersionGroup>(`version-group/${game}`)
-            );
-            nextDex = group.pokedexes[0]?.name ?? DEFAULT_DEX;
-          } catch {
-            return; // a game that can't be loaded must not become the selection
-          }
-        }
-        if (choice !== latestChoice.current) return; // a newer choice won
-        const next = { game, dex: nextDex };
-        setSelection(next);
-        followInUrl(next);
-      },
+      shownGame: wanted === undefined ? selection.game : wanted,
+      pending: isPending || wanted !== undefined,
+      problem,
+      dismissProblem: () => setProblem(null),
+      chooseGame,
       chooseDex: (dex) => {
-        const next = { ...selection, dex };
-        setSelection(next);
-        followInUrl(next);
+        latestChoice.current++; // a game still loading must not undo this
+        setWanted(undefined);
+        apply({ ...current.current, dex });
       },
       adoptDex,
       selectorOpen,
       openSelector: () => setSelectorOpen(true),
       closeSelector: () => setSelectorOpen(false),
     }),
-    [selection, selectorOpen, followInUrl, adoptDex, queryClient]
+    [
+      selection,
+      wanted,
+      isPending,
+      problem,
+      selectorOpen,
+      chooseGame,
+      apply,
+      adoptDex,
+    ]
   );
 
   return (

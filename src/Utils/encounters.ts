@@ -36,7 +36,39 @@ const GROUPS = [
   'great-marsh-daily-slot',
   'honey-tree-group',
   'headbutt-tree',
+  'backlot',
+  'bug-catching-contest',
+  'save-data',
+  'alolan-diglett-found',
+  'johto-safari-blocks',
+  'max-den-rarity',
+  'max-den-rating',
+  'berry-tree-type',
+  'trash-can-type',
 ];
+
+// every value these groups have, so one of them always applies
+const ALWAYS_ONE_OF: Record<string, string[]> = {
+  time: ['morning', 'day', 'night'],
+  season: ['spring', 'summer', 'autumn', 'winter'],
+  weekday: [
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
+  ],
+};
+
+/** Whether the values cover every situation there is. */
+const coversAll = (group: string, conditions: Iterable<string>) => {
+  const found = new Set(conditions);
+  return Boolean(
+    ALWAYS_ONE_OF[group]?.every((value) => found.has(`${group}-${value}`))
+  );
+};
 
 function groupOf(condition: string) {
   return (
@@ -47,7 +79,8 @@ function groupOf(condition: string) {
 }
 
 /** "swarm-no", "radar-off", "slot2-none": how a game is unless you act. */
-const isUsual = (condition: string) => /-(no|off|none)$/.test(condition);
+const isUsual = (condition: string) =>
+  /-(no|off|none|inactive|not-mentioned)$/.test(condition);
 
 function conditionLabel(condition: string) {
   const group = groupOf(condition);
@@ -87,6 +120,24 @@ function conditionLabel(condition: string) {
       return `Group ${name}`;
     case 'headbutt-tree':
       return `${name} tree`;
+    case 'backlot':
+      return 'Mentioned by Mr. Backlot';
+    case 'bug-catching-contest':
+      return 'During the Bug-Catching Contest';
+    case 'save-data':
+      return `With save data from ${versionLabel(value.replace(/^from-/, ''))}`;
+    case 'alolan-diglett-found':
+      return `After finding ${value} Diglett`;
+    case 'johto-safari-blocks':
+      return `With ${value.replace(/^(.+)-min-(\d+)$/, '$2+ $1 blocks')}`;
+    case 'max-den-rarity':
+      return `${name} den`;
+    case 'max-den-rating':
+      return `${value} raid`;
+    case 'berry-tree-type':
+      return `${name} berry tree`;
+    case 'trash-can-type':
+      return `${name} trash can`;
     default:
       return getDisplayName(value || condition.replace(/^other-/, ''));
   }
@@ -100,6 +151,17 @@ const listOr = (values: string[]) =>
 /** A situation: the value each group has, when it isn't the usual one */
 type State = Map<string, string>;
 
+// a row can need two values at once, such as both halves of a fossil
+const BOTH = '+';
+
+/** "With Fossilized Bird and Fossilized Drake" */
+const valueLabel = (value: string) =>
+  value
+    .split(BOTH)
+    .map(conditionLabel)
+    .map((label, index) => (index ? label.replace(/^With /, '') : label))
+    .join(' and ');
+
 function linesFor(method: string, details: EncounterDetail[]) {
   const rows = details.map((detail) => ({
     detail,
@@ -110,7 +172,9 @@ function linesFor(method: string, details: EncounterDetail[]) {
     const met = rows.filter(({ conditions }) =>
       conditions.every((condition) => {
         const value = state.get(groupOf(condition));
-        return value === undefined ? isUsual(condition) : value === condition;
+        return value === undefined
+          ? isUsual(condition)
+          : value.split(BOTH).includes(condition);
       })
     );
     return {
@@ -132,7 +196,12 @@ function linesFor(method: string, details: EncounterDetail[]) {
     if (special.length) {
       states.set(
         special.join('|'),
-        new Map(special.map((c) => [groupOf(c), c]))
+        new Map(
+          [...groupBy(special, groupOf)].map(([group, values]) => [
+            group,
+            values.join(BOTH),
+          ])
+        )
       );
     }
   }
@@ -154,7 +223,10 @@ function linesFor(method: string, details: EncounterDetail[]) {
       ...new Set(same.map((state) => state.get(group)!)),
     ]);
     const describe = (groups: string[][]) =>
-      groups.map((g) => listOr(g.map(conditionLabel))).join(', ');
+      groups
+        .filter((g) => !coversAll(groupOf(g[0]), g))
+        .map((g) => listOr(g.map(valueLabel)))
+        .join(', ');
     // "A or B, C or D" only holds when every combination is there
     const complete =
       values.reduce((product, v) => product * v.length, 1) === same.length;
@@ -163,7 +235,15 @@ function linesFor(method: string, details: EncounterDetail[]) {
       : same.map((state) => describe([...state.values()].map((v) => [v])));
     for (const when of labels) lines.push({ method, when, ...numbers });
   }
-  if (usual.chance > 0) {
+  // each time of day having its own line leaves nothing for "otherwise"
+  const alone = [...alike.values()]
+    .flatMap((entry) => entry.states)
+    .filter((state) => state.size === 1)
+    .flatMap((state) => [...state.values()]);
+  const covered = Object.keys(ALWAYS_ONE_OF).some((group) =>
+    coversAll(group, alone)
+  );
+  if (usual.chance > 0 && !covered) {
     lines.push({ method, when: lines.length ? 'Otherwise' : '', ...usual });
   }
   return lines.sort((a, b) => b.chance - a.chance);

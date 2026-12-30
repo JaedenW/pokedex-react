@@ -1,46 +1,42 @@
 import React from 'react';
 import {
   idFromUrl,
+  pokemonIndexPath,
   speciesIndexPath,
   useApi,
   useMove,
 } from '../../api/pokeapi';
-import { pokemonSpriteUrl } from '../../api/sprites';
-import { rankMatch, searchNames } from '../../Utils/search';
+import { officialArtworkUrl, pokemonSpriteUrl } from '../../api/sprites';
+import { matches, searchNames } from '../../Utils/search';
 import { formatDexNumber, getDisplayName } from '../../Utils/text';
 import { cn } from '../../Utils/cn';
-import {
-  damageClassIn,
-  movesLearnableIn,
-  moveValuesIn,
-} from '../../Utils/history';
+import { FIRST_FORM_ID, isFormOffered } from '../../Utils/forms';
+import { damageClassIn, moveValuesIn } from '../../Utils/history';
+import ErrorBoundary, { PartBoundary } from '../ErrorBoundary';
+import FallbackImage from '../FallbackImage';
 import { DamageClassPill } from '../MoveRow';
 import TypeBadge from '../TypeBadge';
 import { CloseIcon } from '../Icons';
 import { useIntroducedBy } from '../../Hooks/useGame';
-import {
-  Chip,
-  EmptyState,
-  Loading,
-  Modal,
-  SearchInput,
-  buttonClass,
-} from '../ui';
-import type { NamedAPIResourceList, Pokemon } from '../../types/pokeapi';
+import { Chip, EmptyState, Loading, Modal, SearchInput, ShowMore } from '../ui';
+import type { NamedAPIResourceList } from '../../types/pokeapi';
 
 /* ---------- choosing a Pokémon ---------- */
 
 function PokemonResults({
+  game,
   roster,
   generation,
   taken,
   onPick,
 }: {
+  game: string;
   roster: Set<string> | null;
   generation: number;
   taken: string[];
   onPick: (name: string) => void;
 }) {
+  const forms = useApi<NamedAPIResourceList>(pokemonIndexPath);
   const index = useApi<NamedAPIResourceList>(speciesIndexPath);
   const [query, setQuery] = React.useState('');
   // regional Pokédexes leave out Pokémon a game has, so offer the rest too
@@ -51,15 +47,20 @@ function PokemonResults({
     'pokemon_species'
   );
 
-  const available = React.useMemo(
-    () =>
-      index.results.filter((s) =>
-        limitToRoster
-          ? roster.has(s.name)
-          : !introduced || introduced.has(s.name)
-      ),
-    [index, roster, limitToRoster, introduced]
-  );
+  const available = React.useMemo(() => {
+    const species = index.results.filter((s) =>
+      limitToRoster ? roster.has(s.name) : !introduced || introduced.has(s.name)
+    );
+    // each followed by the forms of it that play differently
+    const offered = forms.results.filter((p) => {
+      const id = idFromUrl(p.url);
+      return id >= FIRST_FORM_ID && isFormOffered(p.name, id, game, generation);
+    });
+    return species.flatMap((s) => [
+      s,
+      ...offered.filter((p) => p.name.startsWith(`${s.name}-`)),
+    ]);
+  }, [index, forms, roster, limitToRoster, introduced, game, generation]);
   const results = query.trim()
     ? searchNames(query, available, 24)
     : available.slice(0, 24);
@@ -92,18 +93,21 @@ function PokemonResults({
                   onClick={() => onPick(species.name)}
                   className="flex w-full items-center gap-3 rounded-xl border border-pk-line bg-white px-2 py-1 text-left transition hover:border-pk-navy disabled:opacity-40"
                 >
-                  <img
-                    src={pokemonSpriteUrl(idFromUrl(species.url))}
-                    alt=""
-                    className="size-12 [image-rendering:pixelated]"
+                  <FallbackImage
+                    sources={[pokemonSpriteUrl, officialArtworkUrl].map((url) =>
+                      url(idFromUrl(species.url))
+                    )}
+                    className="size-12 shrink-0 object-contain [image-rendering:pixelated]"
                   />
-                  <span className="flex-1 truncate t-body font-bold">
+                  <span className="min-w-0 flex-1 t-body leading-tight font-bold">
                     {getDisplayName(species.name)}
                   </span>
                   <span className="t-small text-pk-muted">
                     {inTeam
                       ? 'In team'
-                      : formatDexNumber(idFromUrl(species.url))}
+                      : idFromUrl(species.url) < FIRST_FORM_ID
+                        ? formatDexNumber(idFromUrl(species.url))
+                        : 'Form'}
                   </span>
                 </button>
               </li>
@@ -120,6 +124,7 @@ function PokemonResults({
 export function PokemonPicker({
   open,
   onClose,
+  game,
   roster,
   generation,
   taken,
@@ -127,6 +132,7 @@ export function PokemonPicker({
 }: {
   open: boolean;
   onClose: () => void;
+  game: string;
   roster: Set<string> | null;
   generation: number;
   taken: string[];
@@ -134,14 +140,17 @@ export function PokemonPicker({
 }) {
   return (
     <Modal open={open} onClose={onClose} label="Add a Pokémon">
-      <React.Suspense fallback={<Loading />}>
-        <PokemonResults
-          roster={roster}
-          generation={generation}
-          taken={taken}
-          onPick={onPick}
-        />
-      </React.Suspense>
+      <PartBoundary>
+        <React.Suspense fallback={<Loading />}>
+          <PokemonResults
+            game={game}
+            roster={roster}
+            generation={generation}
+            taken={taken}
+            onPick={onPick}
+          />
+        </React.Suspense>
+      </PartBoundary>
     </Modal>
   );
 }
@@ -171,14 +180,14 @@ function MovePickRow({
         onClick={onPick}
         className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-pk-line bg-white px-3 py-2 text-left transition hover:border-pk-navy disabled:opacity-40"
       >
-        <span className="min-w-0 flex-1 t-body leading-tight font-bold">
+        <span className="min-w-0 flex-1 basis-full t-body leading-tight font-bold sm:basis-0">
           {getDisplayName(name)}
         </span>
         <TypeBadge name={values.type.name} size="sm" linked={false} />
         <DamageClassPill
           name={damageClassIn(move, values.type.name, generation)}
         />
-        <span className="w-20 text-right t-small text-pk-muted">
+        <span className="ml-auto text-right t-small whitespace-nowrap text-pk-muted sm:w-28">
           {values.power ? `${values.power} pow` : '—'}
           {values.accuracy ? ` · ${values.accuracy}` : ''}
         </span>
@@ -192,86 +201,102 @@ const MOVE_BATCH = 30;
 export function MovePicker({
   open,
   onClose,
-  pokemon,
-  game,
-  generation,
-  selected,
-  onPick,
-}: {
+  name,
+  ...options
+}: MoveOptionsProps & {
   open: boolean;
   onClose: () => void;
-  pokemon: Pokemon;
+  name: string;
+}) {
+  return (
+    <Modal open={open} onClose={onClose} label={`Moves for ${name}`}>
+      {/* inside, so that a search doesn't outlive the dialog */}
+      <MoveOptions {...options} />
+    </Modal>
+  );
+}
+
+interface MoveOptionsProps {
+  /** Every move it can know in this game */
+  learnable: Set<string>;
   game: string;
   generation: number;
   selected: string[];
   onPick: (move: string) => void;
-}) {
+}
+
+function MoveOptions({
+  learnable,
+  game,
+  generation,
+  selected,
+  onPick,
+}: MoveOptionsProps) {
   const [query, setQuery] = React.useState('');
   const [count, setCount] = React.useState(MOVE_BATCH);
+  const names = React.useMemo(() => [...learnable].sort(), [learnable]);
+  const shown = names.filter((name) => matches(query, name));
 
-  // every move it can know in this game
-  const learnable = React.useMemo(
-    () => [...movesLearnableIn(pokemon, game)].sort(),
-    [pokemon, game]
-  );
-  const shown = learnable.filter(
-    (name) => !query || rankMatch(query, name) !== Infinity
-  );
-
+  if (!names.length) {
+    return (
+      <EmptyState title="No moves recorded">
+        PokeAPI has no moves for this Pokémon in this game.
+      </EmptyState>
+    );
+  }
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      label={`Moves for ${getDisplayName(pokemon.name)}`}
-    >
-      {learnable.length ? (
-        <>
-          <SearchInput
-            label="Filter moves"
-            placeholder={`Search ${learnable.length} moves…`}
-            value={query}
-            onChange={(value) => {
-              setQuery(value);
-              setCount(MOVE_BATCH);
-            }}
-            className="mb-4"
-          />
-          <ul className="space-y-1.5">
-            {shown.slice(0, count).map((name) => (
-              <React.Suspense
-                key={name}
-                fallback={
-                  <li className="h-14 animate-pulse rounded-xl bg-pk-line/50" />
-                }
-              >
-                <MovePickRow
-                  game={game}
-                  generation={generation}
-                  name={name}
-                  selected={selected.includes(name)}
-                  onPick={() => onPick(name)}
-                />
-              </React.Suspense>
-            ))}
-          </ul>
-          {count < shown.length && (
-            <div className="mt-4 text-center">
-              <button
-                type="button"
-                onClick={() => setCount((c) => c + MOVE_BATCH)}
-                className={buttonClass('primary', 'md')}
-              >
-                Show more ({shown.length - count} left)
-              </button>
-            </div>
-          )}
-        </>
-      ) : (
-        <EmptyState title="No moves recorded">
-          PokeAPI has no moves for this Pokémon in this game.
-        </EmptyState>
-      )}
-    </Modal>
+    <>
+      <SearchInput
+        label="Filter moves"
+        placeholder={`Search ${names.length} moves…`}
+        value={query}
+        onChange={(value) => {
+          setQuery(value);
+          setCount(MOVE_BATCH);
+        }}
+        className="mb-4"
+      />
+      {!shown.length && <EmptyState title="No moves match" />}
+      <ul className="space-y-1.5">
+        {shown.slice(0, count).map((name) => (
+          <ErrorBoundary
+            key={name}
+            resetKey=""
+            fallback={(_, retry) => (
+              <li className="flex items-center justify-between rounded-xl border border-pk-line bg-white px-3 py-2 t-body">
+                {getDisplayName(name)}
+                <button
+                  type="button"
+                  onClick={retry}
+                  className="t-small font-bold text-pk-red underline"
+                >
+                  Try again
+                </button>
+              </li>
+            )}
+          >
+            <React.Suspense
+              fallback={
+                <li className="h-14 animate-pulse rounded-xl bg-pk-line/50" />
+              }
+            >
+              <MovePickRow
+                game={game}
+                generation={generation}
+                name={name}
+                selected={selected.includes(name)}
+                onPick={() => onPick(name)}
+              />
+            </React.Suspense>
+          </ErrorBoundary>
+        ))}
+      </ul>
+      <ShowMore
+        shown={count}
+        total={shown.length}
+        onMore={() => setCount((c) => c + MOVE_BATCH)}
+      />
+    </>
   );
 }
 

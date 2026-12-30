@@ -30,16 +30,16 @@ export default function DetailBanner({
         backgroundImage: `linear-gradient(to bottom, ${colour}80, ${colour}1f), repeating-linear-gradient(-45deg, transparent 0 10px, rgb(255 255 255 / 0.35) 10px 20px)`,
       }}
     >
-      <div className="flex items-start gap-4">
+      <div className="flex flex-wrap items-start gap-4">
         <BackButton fallback={back} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-[1_1_10rem]">
           {eyebrow && (
-            <p className={cn('mb-1 t-label text-pk-ink/60', EYEBROW_LINKS)}>
+            <p className={cn('mb-1 t-label text-pk-ink', EYEBROW_LINKS)}>
               {eyebrow}
             </p>
           )}
           <h1 className="t-h1 break-words text-pk-ink ds-text">{title}</h1>
-          {subtitle && <p className="mt-1 t-body text-pk-ink/70">{subtitle}</p>}
+          {subtitle && <p className="mt-1 t-body text-pk-ink/90">{subtitle}</p>}
           {badges && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {badges}

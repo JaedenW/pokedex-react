@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { abilityIndexPath, useApi } from '../api/pokeapi';
+import { abilityIndexPath, idFromUrl, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
@@ -13,11 +13,12 @@ import {
   Panel,
   ResultCount,
   SearchInput,
-  buttonClass,
+  ShowMore,
 } from '../Components/ui';
-import { rankMatch } from '../Utils/search';
-import { useIntroducedByGame } from '../Hooks/useGame';
-import { useSelection } from '../Utils/selection';
+import { matches } from '../Utils/search';
+import { useGame, useIntroducedByGame } from '../Hooks/useGame';
+import { hasAbilities } from '../Utils/history';
+import { FIRST_FORM_ID } from '../Utils/forms';
 import { getDisplayName, versionGroupLabel } from '../Utils/text';
 import type { NamedAPIResourceList } from '../types/pokeapi';
 
@@ -33,8 +34,11 @@ export default function AbilitiesPage() {
     setQuery,
     setParam,
   } = useUrlFilters();
-  const { game } = useSelection();
+  const { game, generation } = useGame();
+  // no Pokémon game uses the ones numbered from here on
+  const known = index.results.filter((a) => idFromUrl(a.url) < FIRST_FORM_ID);
   const showAll = params.has('all');
+  const none = !showAll && !hasAbilities(game, generation);
   const [count, showMore] = useVisibleCount(
     BATCH,
     `${deferred}|${game}|${showAll}`
@@ -46,16 +50,18 @@ export default function AbilitiesPage() {
       index.results
         .filter(
           (a) =>
+            !none &&
+            idFromUrl(a.url) < FIRST_FORM_ID &&
             (!introduced || introduced.has(a.name)) &&
-            (!deferred || rankMatch(deferred, a.name) !== Infinity)
+            matches(deferred, a.name)
         )
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [index, deferred, introduced]
+    [index, deferred, introduced, none]
   );
 
   return (
     <Page>
-      <PageHeader title="Abilities" subtitle={`${index.count} abilities`} />
+      <PageHeader title="Abilities" subtitle={`${known.length} abilities`} />
       <SectionTabs tabs={MOVE_TABS} />
       <Panel className="mb-5">
         <SearchInput
@@ -64,21 +70,19 @@ export default function AbilitiesPage() {
           value={query}
           onChange={setQuery}
         />
-        {(game || query) && (
-          <div className="mt-3 flex items-center gap-2">
-            {game && (
-              <Chip
-                active={!showAll}
-                onClick={() => setParam('all', showAll ? null : '1')}
-              >
-                Up to {versionGroupLabel(game)}
-              </Chip>
-            )}
-            <ResultCount className="ml-auto">
-              {abilities.length} shown
-            </ResultCount>
-          </div>
-        )}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {game && (
+            <Chip
+              active={!showAll}
+              onClick={() => setParam('all', showAll ? null : '1')}
+            >
+              <span className="truncate">Up to {versionGroupLabel(game)}</span>
+            </Chip>
+          )}
+          <ResultCount className="ml-auto">
+            {abilities.length} shown
+          </ResultCount>
+        </div>
       </Panel>
 
       {abilities.length ? (
@@ -95,20 +99,22 @@ export default function AbilitiesPage() {
               </li>
             ))}
           </ul>
-          {count < abilities.length && (
-            <div className="mt-5 text-center">
-              <button
-                type="button"
-                onClick={showMore}
-                className={buttonClass('primary', 'md')}
-              >
-                Show more ({abilities.length - count} left)
-              </button>
-            </div>
-          )}
+          <ShowMore
+            shown={count}
+            total={abilities.length}
+            onMore={showMore}
+            className="mt-5"
+          />
         </>
       ) : (
-        <EmptyState title="No abilities match" />
+        <EmptyState
+          title={none ? 'This game has no abilities' : 'No abilities match'}
+        >
+          {none &&
+            (generation && generation < 3
+              ? 'They arrived in Generation III.'
+              : `${versionGroupLabel(game ?? '')} plays without them.`)}
+        </EmptyState>
       )}
     </Page>
   );

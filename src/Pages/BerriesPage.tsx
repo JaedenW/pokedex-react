@@ -14,7 +14,7 @@ import {
   SearchInput,
   SelectBox,
 } from '../Components/ui';
-import { rankMatch } from '../Utils/search';
+import { matches } from '../Utils/search';
 import { getDisplayName } from '../Utils/text';
 import type { Berry, NamedAPIResourceList } from '../types/pokeapi';
 
@@ -40,12 +40,17 @@ export default function BerriesPage() {
     setQuery,
     setParam,
   } = useUrlFilters();
-  const flavour = params.get('flavour') ?? '';
-  const firmness = params.get('firmness') ?? '';
+  const known = (value: string | null, names: string[]) =>
+    value && names.includes(value) ? value : '';
+  const flavour = known(params.get('flavour'), FLAVOURS);
+  const firmness = known(
+    params.get('firmness'),
+    firmnesses.results.map((f) => f.name)
+  );
 
   const shown = berries.filter(
     (berry) =>
-      (!deferred || rankMatch(deferred, berry.name) !== Infinity) &&
+      matches(deferred, berry.name, `${berry.name}-berry`) &&
       (!firmness || berry.firmness?.name === firmness) &&
       (!flavour || berryFlavours(berry)[0]?.flavor.name === flavour)
   );
@@ -90,9 +95,7 @@ export default function BerriesPage() {
             ))}
           </SelectBox>
         </div>
-        {(query || flavour || firmness) && (
-          <ResultCount className="mt-3">{shown.length} shown</ResultCount>
-        )}
+        <ResultCount className="mt-3">{shown.length} shown</ResultCount>
       </Panel>
 
       {shown.length ? (

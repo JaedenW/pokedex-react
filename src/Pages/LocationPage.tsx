@@ -1,21 +1,21 @@
-import React from 'react';
 import { Link, useParams } from 'react-router';
-import { useApi } from '../api/pokeapi';
+import { segment, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import AreaEncounters from '../Components/AreaEncounters';
 import DetailBanner from '../Components/DetailBanner';
-import { EmptyState, Loading, Page, Panel } from '../Components/ui';
+import { EmptyState, Page } from '../Components/ui';
 import {
+  areaLabel,
   englishName,
   formatGeneration,
   getDisplayName,
-  locationLabel,
 } from '../Utils/text';
 import type { Location } from '../types/pokeapi';
 
 export default function LocationPage() {
-  const { name = '' } = useParams();
-  const location = useApi<Location>(`location/${name}`);
+  const { name: param = '' } = useParams();
+  const location = useApi<Location>(`location/${segment(param)}`);
+  const { name } = location; // the address may hold an id
   const title = englishName(location.names, name);
   const region = location.region?.name;
   useDocumentTitle(title);
@@ -51,22 +51,17 @@ export default function LocationPage() {
       />
 
       {location.areas.length ? (
-        <div className="space-y-4">
-          {location.areas.map((area) => (
-            <Panel
-              key={area.name}
-              title={
-                location.areas.length > 1
-                  ? locationLabel(area.name.replace(`${name}-`, ''))
-                  : 'Wild Pokémon'
-              }
-            >
-              <React.Suspense fallback={<Loading className="h-24" />}>
-                <AreaEncounters name={area.name} />
-              </React.Suspense>
-            </Panel>
-          ))}
-        </div>
+        <AreaEncounters
+          key={name}
+          areas={location.areas.map((area) => {
+            const label = areaLabel(area.name, name);
+            const only = location.areas.length === 1;
+            return {
+              name: area.name,
+              title: only && label === 'Main area' ? 'Wild Pokémon' : label,
+            };
+          })}
+        />
       ) : (
         <EmptyState title="No encounter data for this location">
           It may be a story location with no wild Pokémon.

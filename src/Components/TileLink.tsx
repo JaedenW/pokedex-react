@@ -26,6 +26,7 @@ export default function TileLink({
     <Link
       to={to}
       onClick={onClick}
+      aria-current={current ? 'true' : undefined}
       className={cn(
         'block h-full ds-frame ds-frame-hover p-3 transition sm:p-4',
         current && 'border-pk-gold! ring-3 ring-pk-yellow'

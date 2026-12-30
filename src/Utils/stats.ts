@@ -31,6 +31,25 @@ export function calcStat(
   return Math.floor((core + 5) * nature);
 }
 
+/**
+ * The lowest and highest value of a stat at level 100 with perfect IVs. Before
+ * generation 3 there were no natures, and DVs ran from 0 to 15.
+ */
+export function statRange(
+  base: number,
+  isHp: boolean,
+  generation: number | null
+): [number, number] {
+  if (generation && generation < 3) {
+    const low = 2 * base + 30 + (isHp ? 110 : 5);
+    return [low, low + 63];
+  }
+  return [
+    calcStat(base, 100, { isHp, nature: 0.9 }),
+    calcStat(base, 100, { isHp, evs: 252, nature: 1.1 }),
+  ];
+}
+
 export const baseStatTotal = (stats: { base_stat: number }[]) =>
   stats.reduce((sum, stat) => sum + stat.base_stat, 0);
 
@@ -41,7 +60,7 @@ export function genderRatio(genderRate: number) {
   return { female, male: 100 - female };
 }
 
-// Egg cycles are 257 steps in the modern games (255 in the older ones)
+// An egg cycle is about 255 steps; the exact number differs between games
 export const hatchSteps = (hatchCounter: number) => (hatchCounter + 1) * 255;
 
 // Rough catch chance with a plain Poké Ball at full health

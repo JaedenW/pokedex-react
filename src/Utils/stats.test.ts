@@ -5,6 +5,7 @@ import {
   catchChance,
   genderRatio,
   hatchSteps,
+  statRange,
 } from './stats';
 
 describe('calcStat', () => {
@@ -59,5 +60,17 @@ describe('hatchSteps and catchChance', () => {
     expect(catchChance(255)).toBeCloseTo(33.33, 1);
     expect(catchChance(3)).toBeLessThan(1);
     expect(catchChance(1000)).toBe(100);
+  });
+});
+
+describe('statRange', () => {
+  it('uses natures and EVs from generation 3', () => {
+    expect(statRange(100, false, null)).toEqual([212, 328]);
+    expect(statRange(100, true, 3)).toEqual([341, 404]);
+  });
+
+  it('uses the older formula before then, without natures', () => {
+    expect(statRange(100, false, 2)).toEqual([235, 298]);
+    expect(statRange(100, true, 1)).toEqual([340, 403]);
   });
 });

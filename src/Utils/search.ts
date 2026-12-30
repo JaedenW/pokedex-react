@@ -2,8 +2,9 @@ const normalise = (text: string) =>
   text
     .normalize('NFD') // splits é into e and an accent, dropped below
     .toLowerCase()
-    .replace(/[-_]+/g, ' ')
+    .replace(/[-_/\s]+/g, ' ')
     .replace(/[^a-z0-9 ]/g, '')
+    .replace(/ +/g, ' ')
     .trim();
 
 /** Lower is a better match; Infinity means the query doesn't match. */
@@ -15,7 +16,28 @@ export function rankMatch(query: string, name: string) {
   if (n.startsWith(q)) return 1;
   if (n.split(' ').some((word) => word.startsWith(q))) return 2;
   if (n.includes(q)) return 3;
+  // "tm 24" for TM24, "hooh" for Ho-Oh
+  const joined = q.replaceAll(' ', '');
+  if (joined.length > 2 && n.replaceAll(' ', '').includes(joined)) return 3;
   return Infinity;
+}
+
+/** Whether any of the names match; a blank query filters nothing out. */
+export const matches = (query: string, ...names: string[]) =>
+  !normalise(query) ||
+  names.some((name) => rankMatch(query, name) !== Infinity);
+
+/**
+ * Whether a Pokédex number starts with what was typed, as "25", "025" or
+ * "#025"; null when a name was typed instead.
+ */
+export function matchesNumber(query: string, number: number) {
+  const digits = /^#?(\d+)$/.exec(query.trim())?.[1];
+  if (!digits) return null;
+  const printed = digits.startsWith('0')
+    ? String(number).padStart(3, '0')
+    : String(number);
+  return printed.startsWith(digits);
 }
 
 const idOf = (entry: { url?: string }) =>

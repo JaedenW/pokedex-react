@@ -1,8 +1,8 @@
 import React from 'react';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery, idFromUrl, useApi, useOptionalApi } from '../api/pokeapi';
-import { generationNumber } from '../Utils/games';
-import { SPECIAL_TYPES } from '../Utils/history';
+import { baseGame, generationNumber } from '../Utils/games';
+import { SPECIAL_TYPES, movesOfTypeIn } from '../Utils/history';
 import { useSelection } from '../Utils/selection';
 import { compareVersionGroups } from '../Utils/text';
 import { TYPES } from '../Utils/typeChart';
@@ -26,12 +26,20 @@ export function useGame() {
   const group = useOptionalApi<VersionGroup>(
     game ? `version-group/${game}` : null
   );
+  const base = game && baseGame(game);
+  const baseGroup = useOptionalApi<VersionGroup>(
+    base && base !== game ? `version-group/${base}` : null
+  );
+  const names = (of?: VersionGroup) => of?.versions.map((v) => v.name) ?? [];
   return {
     game,
     group,
     generation: group ? generationNumber(group.generation.name) : null,
     /** The game's individual versions, e.g. Diamond and Pearl */
-    versions: group?.versions.map((v) => v.name) ?? [],
+    versions: names(group),
+    /** Those, then its base game's when it is DLC */
+    wantedVersions: group ? [names(group), names(baseGroup)] : [],
+    regions: group?.regions.map((r) => r.name) ?? [],
   };
 }
 
@@ -94,7 +102,7 @@ export function useIntroducedByGame(
   return useIntroducedBy(
     generation && !all ? generation : 0,
     field,
-    game === 'colosseum' || game === 'xd'
+    hasShadowMoves(game)
   );
 }
 
@@ -114,25 +122,62 @@ export function useMovesOfClass(
   const listed = useOptionalApi<DamageClass>(
     damageClass && `move-damage-class/${byType ? 'status' : damageClass}`
   );
+  // Shadow moves have always had a class of their own
+  const current = useOptionalApi<DamageClass>(
+    byType && `move-damage-class/${damageClass}`
+  );
+  const shadow = useOptionalApi<Type>(byType && 'type/shadow');
+  const typeNames = byType
+    ? TYPES.filter(
+        (type) => SPECIAL_TYPES.has(type) === (damageClass === 'special')
+      )
+    : [];
   const types = useSuspenseQueries({
-    queries: byType
-      ? TYPES.filter(
-          (type) => SPECIAL_TYPES.has(type) === (damageClass === 'special')
-        ).map((type) => apiQuery<Type>(`type/${type}`))
-      : [],
+    queries: typeNames.map((type) => apiQuery<Type>(`type/${type}`)),
   });
   return React.useMemo(() => {
     if (!listed) return undefined;
     const names = new Set(listed.moves.map((m) => m.name));
     if (!byType) return names;
-    return new Set(
-      types
-        .flatMap((t) => t.data.moves.map((m) => m.name))
-        .filter((name) => !names.has(name))
-    );
+    const shadowMoves = new Set(shadow?.moves.map((m) => m.name));
+    return new Set([
+      ...types
+        .flatMap((t, index) =>
+          movesOfTypeIn(
+            typeNames[index],
+            t.data.moves.map((m) => m.name),
+            generation
+          )
+        )
+        .filter((name) => !names.has(name)),
+      ...(current?.moves.map((m) => m.name) ?? []).filter((name) =>
+        shadowMoves.has(name)
+      ),
+    ]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [damageClass, byType]);
+  }, [damageClass, byType, generation]);
 }
+
+/** The names of a type's moves in a generation; undefined with no type. */
+export function useMovesOfType(type: string, generation: number | null) {
+  const listed = useOptionalApi<Type>(type && `type/${type}`)?.moves;
+  return React.useMemo(
+    () =>
+      listed &&
+      new Set(
+        movesOfTypeIn(
+          type,
+          listed.map((m) => m.name),
+          generation
+        )
+      ),
+    [listed, type, generation]
+  );
+}
+
+/** Whether a game is one of the two with Shadow Pokémon. */
+export const hasShadowMoves = (game: string | null) =>
+  game === 'colosseum' || game === 'xd';
 
 /** Every game, oldest first, grouped under its generation number. */
 export function useGamesByGeneration() {

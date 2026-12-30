@@ -1,8 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { officialArtworkUrl } from '../../api/sprites';
+import { officialArtworkUrl, pokemonSpriteUrl } from '../../api/sprites';
+import { generationNumber } from '../../Utils/games';
+import { focusIsLost } from '../../Hooks/useDialog';
+import { PartBoundary } from '../ErrorBoundary';
+import FallbackImage from '../FallbackImage';
 import { pokemonHref } from '../../Utils/dex';
-import { learnsMovesIn, movesLearnableIn } from '../../Utils/history';
+import { isInGame } from '../../Utils/history';
 import { memberTypesInGeneration, MAX_MOVES } from '../../Utils/teamPlan';
 import type { TeamMember } from '../../Utils/teamPlan';
 import { getDisplayName } from '../../Utils/text';
@@ -36,30 +40,38 @@ export default function MemberCard({
   onRemove,
   onShift,
 }: MemberCardProps) {
-  const { pokemon } = useMember(member.name);
+  const { species, pokemon, learnable } = useMember(member.name, game);
   const [picking, setPicking] = React.useState(false);
   const types = memberTypesInGeneration(pokemon, generation);
-  const available =
-    !roster || roster.has(member.name) || learnsMovesIn(pokemon, game);
+  const introduced = generationNumber(species.generation.name);
+  const available = isInGame(pokemon, introduced, { game, generation, roster });
   const name = getDisplayName(member.name);
-  const learnable = React.useMemo(
-    () => movesLearnableIn(pokemon, game),
-    [pokemon, game]
-  );
+
+  // adding the last move, or removing one, takes the button used with it
+  const nameRef = React.useRef<HTMLAnchorElement>(null);
+  const addRef = React.useRef<HTMLButtonElement>(null);
+  const edited = React.useRef(false);
+  React.useEffect(() => {
+    if (!edited.current) return;
+    edited.current = false;
+    if (focusIsLost()) (addRef.current ?? nameRef.current)?.focus();
+  }, [member.moves]);
   const control =
-    'flex size-9 items-center justify-center rounded-full border border-pk-line bg-white transition hover:border-pk-navy disabled:opacity-30 disabled:hover:border-pk-line';
+    'flex size-9 items-center justify-center rounded-full border border-pk-line bg-white transition hover:border-pk-navy aria-disabled:opacity-30 aria-disabled:hover:border-pk-line';
 
   return (
     <li className="min-w-0 ds-frame p-4">
       <div className="flex items-start gap-3">
-        <img
-          src={officialArtworkUrl(pokemon.id)}
-          alt=""
-          className="size-24 shrink-0 object-contain"
-          loading="lazy"
+        <FallbackImage
+          sources={[
+            officialArtworkUrl(pokemon.id),
+            pokemonSpriteUrl(pokemon.id),
+          ]}
+          className="size-24 shrink object-contain max-[23rem]:size-16"
         />
         <div className="min-w-0 flex-1">
           <Link
+            ref={nameRef}
             to={pokemonHref(member.name)}
             className="block t-h3 leading-tight break-words underline-offset-2 hover:underline"
           >
@@ -78,26 +90,29 @@ export default function MemberCard({
         </div>
       </div>
 
-      <div className="mt-3 grid gap-1.5">
+      <div className="mt-3 grid grid-cols-1 gap-1.5">
         {member.moves.map((move) => (
-          <React.Suspense
-            key={move}
-            fallback={
-              <div className="h-12 animate-pulse rounded-xl bg-pk-line/50" />
-            }
-          >
-            <MoveChip
-              name={move}
-              game={game}
-              learnable={learnable.has(move)}
-              onRemove={() =>
-                onMoves((moves) => moves.filter((m) => m !== move))
+          <PartBoundary key={move} className="py-2">
+            <React.Suspense
+              fallback={
+                <div className="h-12 animate-pulse rounded-xl bg-pk-line/50" />
               }
-            />
-          </React.Suspense>
+            >
+              <MoveChip
+                name={move}
+                game={game}
+                learnable={learnable.has(move)}
+                onRemove={() => {
+                  edited.current = true;
+                  onMoves((moves) => moves.filter((m) => m !== move));
+                }}
+              />
+            </React.Suspense>
+          </PartBoundary>
         ))}
         {member.moves.length < MAX_MOVES && (
           <button
+            ref={addRef}
             type="button"
             onClick={() => setPicking(true)}
             className="flex h-11 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-pk-line t-small font-bold text-pk-muted transition hover:border-pk-navy hover:text-pk-navy"
@@ -112,7 +127,9 @@ export default function MemberCard({
         <div className="flex gap-1.5">
           <button
             type="button"
-            disabled={index === 0}
+            id={`earlier-${member.name}`}
+            // disabling it would drop the focus of whoever is pressing it
+            aria-disabled={index === 0}
             onClick={() => onShift(-1)}
             aria-label={`Move ${name} earlier`}
             className={control}
@@ -121,7 +138,8 @@ export default function MemberCard({
           </button>
           <button
             type="button"
-            disabled={index === count - 1}
+            id={`later-${member.name}`}
+            aria-disabled={index === count - 1}
             onClick={() => onShift(1)}
             aria-label={`Move ${name} later`}
             className={control}
@@ -131,6 +149,7 @@ export default function MemberCard({
         </div>
         <button
           type="button"
+          id={`remove-${member.name}`}
           onClick={onRemove}
           aria-label={`Remove ${name} from the team`}
           className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 t-small font-bold text-pk-muted transition hover:bg-pk-red hover:text-white"
@@ -143,11 +162,13 @@ export default function MemberCard({
       <MovePicker
         open={picking}
         onClose={() => setPicking(false)}
-        pokemon={pokemon}
+        name={name}
+        learnable={learnable}
         game={game}
         generation={generation}
         selected={member.moves}
         onPick={(move) => {
+          edited.current = true;
           onMoves((moves) =>
             moves.includes(move) || moves.length >= MAX_MOVES
               ? moves

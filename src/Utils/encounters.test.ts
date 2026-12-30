@@ -87,3 +87,78 @@ describe('summarise', () => {
     ]);
   });
 });
+
+describe('summarise with awkward conditions', () => {
+  it('keeps a row that needs two values of one group', () => {
+    expect(
+      lines([row(100, ['item-fossilized-bird', 'item-fossilized-drake'])])
+    ).toEqual([['With Fossilized Bird and Fossilized Drake', 100]]);
+  });
+
+  it('has no "Otherwise" when every value is covered', () => {
+    expect(
+      lines([
+        row(10),
+        row(10, ['time-day']),
+        row(20, ['time-morning']),
+        row(30, ['time-night']),
+      ])
+    ).toEqual([
+      ['Night', 40],
+      ['Morning', 30],
+      ['Day', 20],
+    ]);
+  });
+
+  it('still says "Otherwise" when one of the values changes nothing', () => {
+    expect(
+      lines([row(10), row(10, ['time-day']), row(20, ['time-morning'])])
+    ).toEqual([
+      ['Morning', 30],
+      ['Day', 20],
+      ['Otherwise', 10],
+    ]);
+  });
+
+  it('needs no label when every value is alike', () => {
+    expect(
+      lines([
+        row(10, ['time-day']),
+        row(10, ['time-morning']),
+        row(10, ['time-night']),
+      ])
+    ).toEqual([['', 10]]);
+  });
+
+  it('never adds up the kinds of raid den', () => {
+    expect(
+      lines([
+        row(20, ['max-den-rarity-common', 'max-den-rating-1-star']),
+        row(30, ['max-den-rarity-common', 'max-den-rating-2-star']),
+      ])
+    ).toEqual([
+      ['Common den, 2-star raid', 30],
+      ['Common den, 1-star raid', 20],
+    ]);
+  });
+
+  it('words the rarer conditions', () => {
+    const when = (condition: string) => lines([row(5, [condition])])[0][0];
+    expect(when('bug-catching-contest-yes')).toBe(
+      'During the Bug-Catching Contest'
+    );
+    expect(when('johto-safari-blocks-plains-min-10')).toBe(
+      'With 10+ plains blocks'
+    );
+    expect(when('berry-tree-type-red')).toBe('Red berry tree');
+    expect(when('trash-can-type-tuesday')).toBe('Tuesday trash can');
+    expect(when('alolan-diglett-found-30')).toBe('After finding 30 Diglett');
+    expect(when('backlot-mentioned')).toBe('Mentioned by Mr. Backlot');
+    expect(when('save-data-from-lets-go-eevee')).toBe(
+      "With save data from Let's Go Eevee"
+    );
+    expect(lines([row(5, ['johto-safari-blocks-inactive'])])).toEqual([
+      ['', 5],
+    ]);
+  });
+});

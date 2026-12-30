@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   coverage,
+  dealsFixedDamage,
   knownTeam,
   memberTypesInGeneration,
   parseTeam,
@@ -53,11 +54,9 @@ describe('parseTeam and serializeTeam', () => {
     expect(parseTeam(',,~x,~')).toEqual([]);
   });
 
-  it('drops repeats and enforces the limits', () => {
+  it('drops repeats', () => {
     expect(parseTeam('a,a,b~m.m').map((m) => m.name)).toEqual(['a', 'b']);
     expect(parseTeam('a~m.m')[0].moves).toEqual(['m']);
-    expect(parseTeam('a,b,c,d,e,f,g,h')).toHaveLength(6);
-    expect(parseTeam('a~1.2.3.4.5.6')[0].moves).toHaveLength(4);
   });
 });
 
@@ -240,19 +239,86 @@ describe('typeMembersIn', () => {
 });
 
 describe('knownTeam', () => {
+  const species = new Map([
+    ['pikachu', 'pikachu'],
+    ['25', 'pikachu'],
+    ['charizard', 'charizard'],
+    ['6', 'charizard'],
+  ]);
+  const moves = new Map([
+    ['thunderbolt', 'thunderbolt'],
+    ['85', 'thunderbolt'],
+  ]);
+
   it('separates names that are not real from the rest of the team', () => {
     expect(
-      knownTeam(
-        parseTeam('pikachu~thunderbolt.nope,pikachoo,25'),
-        new Set(['pikachu', '25']),
-        new Set(['thunderbolt'])
-      )
+      knownTeam(parseTeam('pikachu~thunderbolt.nope,pikachoo'), species, moves)
+    ).toEqual({
+      team: [{ name: 'pikachu', moves: ['thunderbolt'] }],
+      unknown: ['nope', 'pikachoo'],
+    });
+  });
+
+  it('turns ids into names, once each', () => {
+    expect(
+      knownTeam(parseTeam('25~85.thunderbolt,pikachu,6'), species, moves)
     ).toEqual({
       team: [
         { name: 'pikachu', moves: ['thunderbolt'] },
-        { name: '25', moves: [] },
+        { name: 'charizard', moves: [] },
       ],
-      unknown: ['nope', 'pikachoo'],
+      unknown: [],
     });
+  });
+
+  it('applies the limits to what is left', () => {
+    const { team } = knownTeam(
+      parseTeam('no,a~x.1.2.3.4.5,b,c,d,e,f,g'),
+      new Map([...'abcdefg'].map((n) => [n, n])),
+      new Map([...'12345'].map((n) => [n, n]))
+    );
+    expect(team.map((m) => m.name)).toEqual([...'abcdef']);
+    expect(team[0].moves).toEqual([...'1234']);
+  });
+});
+
+describe('teamNotes wording', () => {
+  const none = [
+    { type: 'water', best: 1 },
+    { type: 'fire', best: 0.5 },
+  ];
+  it('never calls a team with no coverage balanced', () => {
+    expect(teamNotes([], none, 2)).toEqual([
+      'Nothing here hits any type super effectively.',
+    ]);
+  });
+
+  it('says "only" when fewer resist than are weak', () => {
+    const note = (resist: number) =>
+      teamNotes([{ type: 'rock', weak: 3, resist, immune: 0 }], [], 6)[0];
+    expect(note(1)).toContain('only 1 resists it');
+    expect(note(3)).toContain('and 3 resist it');
+  });
+});
+
+describe('coverage of fixed damage', () => {
+  const fighting = {
+    double_damage_to: named('rock'),
+    half_damage_to: named('bug'),
+    no_damage_to: named('ghost'),
+  };
+  it('is never super effective, but keeps immunities', () => {
+    const best = Object.fromEntries(
+      coverage([], { fighting }, 4, ['fighting']).map((row) => [
+        row.type,
+        row.best,
+      ])
+    );
+    expect(best).toMatchObject({ rock: 1, bug: 1, ghost: 0, water: 1 });
+  });
+
+  it('knows which moves those are', () => {
+    expect(dealsFixedDamage('seismic-toss')).toBe(true);
+    expect(dealsFixedDamage('low-kick')).toBe(false);
   });
 });

@@ -72,10 +72,65 @@ export function Panel({
   );
 }
 
+/** Text that may hold several paragraphs. */
+export function Prose({ children }: { children: string }) {
+  return (
+    <div className="space-y-3 t-body">
+      {children.split('\n\n').map((paragraph, index) => (
+        <p key={index}>{paragraph}</p>
+      ))}
+    </div>
+  );
+}
+
 export function Loading({ className }: { className?: string }) {
   return (
-    <div className={cn('flex h-48 items-center justify-center', className)}>
+    <div
+      className={cn('flex items-center justify-center', className ?? 'h-48')}
+    >
       <Spinner />
+    </div>
+  );
+}
+
+/**
+ * The button under a list shown in parts. Once the last part is out the button
+ * goes, so focus moves on to the first entry it added.
+ */
+export function ShowMore({
+  shown,
+  total,
+  onMore,
+  className = 'mt-4',
+}: {
+  shown: number;
+  total: number;
+  onMore: () => void;
+  className?: string;
+}) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  if (shown >= total) return null;
+
+  function more() {
+    const list = ref.current?.previousElementSibling;
+    onMore();
+    requestAnimationFrame(() => {
+      if (ref.current?.isConnected) return;
+      list?.children[shown]
+        ?.querySelector<HTMLElement>('a, button')
+        ?.focus({ preventScroll: true });
+    });
+  }
+
+  return (
+    <div ref={ref} className={cn('text-center', className)}>
+      <button
+        type="button"
+        onClick={more}
+        className={buttonClass('primary', 'md')}
+      >
+        Show more ({total - shown} left)
+      </button>
     </div>
   );
 }
@@ -165,7 +220,7 @@ export function Chip({
           : undefined
       }
       className={cn(
-        'inline-flex h-10 shrink-0 items-center rounded-full px-4 t-small font-bold whitespace-nowrap ds-key transition',
+        'inline-flex h-10 max-w-full shrink-0 items-center rounded-full px-4 t-small font-bold whitespace-nowrap ds-key transition',
         active
           ? cn(
               'ds-gloss',
@@ -182,7 +237,7 @@ export function Chip({
   );
 }
 
-export interface TabItem<T extends string> {
+interface TabItem<T extends string> {
   id: T;
   label: ReactNode;
 }
@@ -216,6 +271,9 @@ export function Tabs<T extends string>({
   }, [id, value]);
 
   function onKeyDown(event: React.KeyboardEvent) {
+    // leave the browser its own shortcuts, such as Alt+← for Back
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+      return;
     const index = tabs.findIndex((tab) => tab.id === value);
     const target = {
       ArrowLeft: (index - 1 + tabs.length) % tabs.length,
@@ -286,7 +344,7 @@ export function TabPanel({
 }
 
 const FIELD =
-  'h-12 w-full rounded-full border-[3px] border-pk-navy-deep bg-white font-sans text-pk-ink shadow-[inset_0_3px_0_rgb(10_40_95/0.18)] transition placeholder:text-pk-muted/70 focus:border-pk-gold focus:ring-3 focus:ring-pk-yellow focus:outline-none';
+  'h-12 w-full rounded-full border-[3px] border-pk-navy-deep bg-white font-sans text-pk-ink shadow-[inset_0_3px_0_rgb(10_40_95/0.18)] transition placeholder:text-pk-muted focus:border-pk-gold focus:ring-3 focus:ring-pk-yellow focus:outline-none';
 
 export function SearchInput({
   value,
@@ -423,7 +481,7 @@ export function Modal({
           className
         )}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b-[3px] border-pk-navy-deep ds-gloss px-5 py-2 text-white shadow-[inset_0_-3px_0_var(--color-pk-yellow)]">
+        <div className="on-dark flex shrink-0 items-center justify-between gap-3 border-b-[3px] border-pk-navy-deep ds-gloss px-5 py-2 text-white shadow-[inset_0_-3px_0_var(--color-pk-yellow)]">
           <h2 className="t-h3 ds-text-dark">{label}</h2>
           <button
             type="button"

@@ -5,7 +5,7 @@ import { useGameRoster } from '../Hooks/useGame';
 import DetailBanner from '../Components/DetailBanner';
 import LinkChips from '../Components/LinkChips';
 import { Page, Panel, StatTile, buttonClass } from '../Components/ui';
-import { generationNumber } from '../Utils/games';
+import { baseGame, generationNumber } from '../Utils/games';
 import { useSelection } from '../Utils/selection';
 import {
   formatGeneration,
@@ -16,9 +16,16 @@ import {
 import { typesInGeneration } from '../Utils/teamPlan';
 
 export default function GamePage() {
-  const { name = '' } = useParams();
-  const group = useVersionGroup(name);
-  const { game, chooseGame } = useSelection();
+  const { name: param = '' } = useParams();
+  const group = useVersionGroup(param);
+  const { name } = group; // the address may hold an id
+  // DLC leaves out what it shares with its base game
+  const base = useVersionGroup(baseGame(name));
+  const regions = group.regions.length ? group.regions : base.regions;
+  const methods = group.move_learn_methods.length
+    ? group.move_learn_methods
+    : base.move_learn_methods;
+  const { shownGame: game, chooseGame } = useSelection();
   const roster = useGameRoster(group.pokedexes.map((p) => p.name));
   const label = versionGroupLabel(name);
   const generation = generationNumber(group.generation.name);
@@ -39,7 +46,11 @@ export default function GamePage() {
           </Link>
         }
         title={label}
-        subtitle={group.versions.map((v) => versionLabel(v.name)).join(', ')}
+        // a single version only repeats the title
+        subtitle={
+          group.versions.length > 1 &&
+          group.versions.map((v) => versionLabel(v.name)).join(', ')
+        }
         badges={
           <button
             type="button"
@@ -56,7 +67,7 @@ export default function GamePage() {
         <StatTile label="Regional dex" value={roster?.size ?? '—'} />
         <StatTile label="Types" value={typesInGeneration(generation).length} />
         <StatTile label="Pokédexes" value={group.pokedexes.length} />
-        <StatTile label="Regions" value={group.regions.length} />
+        <StatTile label="Regions" value={regions.length} />
       </dl>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -72,7 +83,7 @@ export default function GamePage() {
         <Panel title="Regions">
           <LinkChips
             emptyTitle="No region is recorded for this game"
-            items={group.regions.map((r) => ({
+            items={regions.map((r) => ({
               to: `/region/${r.name}`,
               label: getDisplayName(r.name),
             }))}
@@ -80,7 +91,8 @@ export default function GamePage() {
         </Panel>
         <Panel title="Ways to learn moves">
           <LinkChips
-            items={group.move_learn_methods.map((m) => ({
+            emptyTitle="None are recorded for this game"
+            items={methods.map((m) => ({
               to: `/guide/move-learn-method/${m.name}`,
               label: getDisplayName(m.name),
             }))}
@@ -89,8 +101,7 @@ export default function GamePage() {
         <Panel title="In this game">
           <div className="flex flex-wrap gap-2">
             <Link
-              to="/machines"
-              onClick={() => void chooseGame(name)}
+              to={`/machines?game=${name}`}
               className={buttonClass('secondary', 'sm')}
             >
               TMs &amp; HMs

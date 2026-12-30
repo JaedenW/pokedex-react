@@ -12,6 +12,7 @@ import {
 } from '../Utils/text';
 import { cn } from '../Utils/cn';
 import { ChevronDownIcon, PokeballIcon } from './Icons';
+import { PartBoundary } from './ErrorBoundary';
 import { Loading, Modal, buttonClass } from './ui';
 import type { NamedAPIResourceList, VersionGroup } from '../types/pokeapi';
 
@@ -78,9 +79,26 @@ function RegionCard({ name }: { name: string }) {
   );
 }
 
-function SelectorContent() {
-  const { game, dex, chooseGame, chooseDex, closeSelector } = useSelection();
+function RegionList() {
   const regions = useApi<NamedAPIResourceList>('region?limit=100');
+  return (
+    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      {regions.results.map((region) => (
+        <RegionCard key={region.name} name={region.name} />
+      ))}
+    </div>
+  );
+}
+
+function SelectorContent() {
+  const {
+    shownGame: game,
+    dex,
+    chooseGame,
+    chooseDex,
+    closeSelector,
+  } = useSelection();
+  const [browsing, setBrowsing] = React.useState(false);
   const { games, generations: byGeneration } = useGamesByGeneration();
 
   const current = games.find((g) => g.name === game);
@@ -155,15 +173,20 @@ function SelectorContent() {
             one is used.
           </p>
         )}
-        <details className="mt-4">
+        <details
+          className="mt-4"
+          onToggle={(event) => setBrowsing(event.currentTarget.open)}
+        >
           <summary className="cursor-pointer t-body font-bold text-pk-navy">
             Browse every regional Pokédex
           </summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {regions.results.map((region) => (
-              <RegionCard key={region.name} name={region.name} />
-            ))}
-          </div>
+          {browsing && (
+            <PartBoundary className="mt-3">
+              <React.Suspense fallback={<Loading />}>
+                <RegionList />
+              </React.Suspense>
+            </PartBoundary>
+          )}
         </details>
       </section>
 
@@ -183,16 +206,18 @@ export function GameSelectorModal() {
   const { selectorOpen, closeSelector } = useSelection();
   return (
     <Modal open={selectorOpen} onClose={closeSelector} label="Game & Pokédex">
-      <React.Suspense fallback={<Loading />}>
-        <SelectorContent />
-      </React.Suspense>
+      <PartBoundary>
+        <React.Suspense fallback={<Loading />}>
+          <SelectorContent />
+        </React.Suspense>
+      </PartBoundary>
     </Modal>
   );
 }
 
 /** Shows the current game and Pokédex; opens the dialog. */
 export function GameSelectorButton({ className }: { className?: string }) {
-  const { game, dex, openSelector } = useSelection();
+  const { shownGame: game, dex, openSelector } = useSelection();
   const queryClient = useQueryClient();
 
   // the dialog lists every game, so start loading them as the button is reached
