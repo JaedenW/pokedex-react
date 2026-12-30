@@ -46,7 +46,7 @@ export default function Navbar() {
               to={section.to(pokedex)}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'inline-flex h-11 items-center gap-2 rounded-full border-[3px] px-4 t-body font-bold transition',
+                'inline-flex h-11 items-center gap-2 rounded-full border-[3px] px-1.5 t-body font-bold transition xl:px-3',
                 active
                   ? 'ds-gloss-yellow text-pk-navy ds-key'
                   : 'border-transparent text-white/85 hover:border-white/25 hover:bg-white/10 hover:text-white'
@@ -64,7 +64,7 @@ export default function Navbar() {
         type="button"
         onClick={openSearch}
         aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
-        className="hidden h-11 w-44 items-center gap-2.5 rounded-full bg-pk-navy-deep/60 px-4 text-left t-small text-white/75 shadow-[inset_0_2px_3px_rgb(0_0_0/0.35)] ring-1 ring-white/30 transition hover:bg-white/20 xl:flex 2xl:w-72"
+        className="hidden h-11 w-44 items-center gap-2.5 rounded-full bg-pk-navy-deep/60 px-4 text-left t-small text-white/75 shadow-[inset_0_2px_3px_rgb(0_0_0/0.35)] ring-1 ring-white/30 transition hover:bg-white/20 xl:flex xl:w-60 2xl:w-72"
       >
         <SearchIcon className="size-5 shrink-0" />
         <span className="flex-1 truncate">Search…</span>
