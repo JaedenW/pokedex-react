@@ -159,6 +159,7 @@ function TeamView({
   update,
   unknown = [],
   shared,
+  replaces = false,
 }: {
   game: string;
   members: TeamMember[];
@@ -167,6 +168,8 @@ function TeamView({
   unknown?: string[];
   /** Keeps a team that came from a link */
   shared?: () => void;
+  /** Keeping it would take the place of another */
+  replaces?: boolean;
 }) {
   const game = useGameIndex(selected);
   const label = versionGroupLabel(selected);
@@ -255,13 +258,14 @@ function TeamView({
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 frame px-5 py-3">
           <p className="min-w-0 flex-[1_1_14rem] t-body">
             This team came from a link, for {label}.
+            {replaces && ' Keeping it replaces the team you have there now.'}
           </p>
           <button
             type="button"
             onClick={shared}
             className={buttonClass('primary', 'md')}
           >
-            Keep it as my team
+            {replaces ? 'Replace my team' : 'Keep it as my team'}
           </button>
         </div>
       )}
@@ -527,6 +531,7 @@ function SharedTeam({ game }: { game: string }) {
       knownTeam(parseTeam(value), pokemon, moves);
   }, [speciesIndex, formIndex, moveIndex]);
   const teamParam = params.get('team');
+  const kept = useTeams()[game];
   const { team, unknown } = React.useMemo(
     () => readTeam(teamParam),
     [readTeam, teamParam]
@@ -555,6 +560,7 @@ function SharedTeam({ game }: { game: string }) {
           );
         })
       }
+      replaces={Boolean(kept) && kept !== serializeTeam(team)}
       shared={() => {
         saveTeam(game, serializeTeam(team));
         announce('Kept as your team');
@@ -565,7 +571,7 @@ function SharedTeam({ game }: { game: string }) {
 }
 
 export default function TeamPage() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const { game: selected, chooseGame } = useSelection();
   const gameParam = params.get('game');
   const linked = gameParam && gameParam in GAME_DESIGNS ? gameParam : undefined;
@@ -574,6 +580,17 @@ export default function TeamPage() {
   // a shared link's game becomes the selected game
   React.useEffect(() => {
     if (linked) void chooseGame(linked);
+    // once is enough: left there, it would undo a game chosen later
+    if (gameParam && !hasTeam) {
+      setParams(
+        (now) => {
+          const rest = new URLSearchParams(now);
+          rest.delete('game');
+          return rest;
+        },
+        { replace: true }
+      );
+    }
   }, []);
 
   if (hasTeam) {

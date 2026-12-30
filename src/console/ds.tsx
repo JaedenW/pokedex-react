@@ -307,7 +307,7 @@ export function Team({ mons }: { mons: Mon[] }) {
           const { level, hp } = levelled(game, mon);
           return (
             <K
-              key={mon.id}
+              key={mon.form}
               to={`/pokemon/${mon.slug}`}
               {...spot}
               c={k ? 'pty' : 'pty on'}
@@ -343,7 +343,7 @@ export function Team({ mons }: { mons: Mon[] }) {
           };
           return mon ? (
             <K
-              key={mon.id}
+              key={mon.form}
               to={`/pokemon/${mon.slug}`}
               {...spot}
               label={mon.name}

@@ -35,6 +35,22 @@ describe('ranges', () => {
 });
 
 describe('Pokémon', () => {
+  it('finds nothing for a place or learner the game doesn’t have', () => {
+    expect(mons({ place: 'galar-mine' })).toEqual([]);
+    expect(moves({ learner: 'grookey' })).toEqual([]);
+  });
+
+  it('searches inside a Pokédex asked for by name', () => {
+    const roster = game.roster.slice(0, 3);
+    const found = (q: string, named: boolean) =>
+      filterMons({ q }, { game: { ...game, roster }, named }).map(
+        (m) => m.name
+      );
+    expect(found('garchomp', true)).toEqual([]);
+    expect(found('garchomp', false)).toEqual(['Garchomp']);
+    expect(found('grotle', true)).toEqual(['Grotle']);
+  });
+
   it('starts with the game’s Pokédex, in order', () => {
     expect(mons({})).toHaveLength(210);
     expect(mons({})[0]).toBe('Turtwig');

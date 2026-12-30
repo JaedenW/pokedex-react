@@ -46,6 +46,13 @@ export function withTrail(to: string, here: string) {
 export const backTo = (trail: string[], index: number) =>
   follow(trail[index], trail.slice(0, index));
 
+/** An address without the game it asks for, once another is chosen. */
+export function withoutGame(to: string) {
+  const [path, params] = split(to);
+  params.delete('game');
+  return join(path, params);
+}
+
 /** The address of a page that takes the place of the one at `here`. */
 export const alongside = (to: string, here: string) =>
   follow(to, trailOf(split(here)[1]));

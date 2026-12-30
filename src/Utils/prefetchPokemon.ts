@@ -1,3 +1,4 @@
+import { unescapePart } from './unescape';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import { apiQuery, apiUrl, segment } from '../api/pokeapi';
 import type { Pokemon, PokemonSpecies } from '../types/pokeapi';
@@ -36,7 +37,7 @@ export const resolveQuery = (name: string) =>
 
 /** Loads what the top of a Pokémon's page needs, given a link to it. */
 export async function prefetchPokemon(queryClient: QueryClient, href: string) {
-  const name = decodeURIComponent(href.split(/[/?#]/)[2] ?? '');
+  const name = unescapePart(href.split(/[/?#]/)[2] ?? '');
   try {
     const found = await queryClient.ensureQueryData(resolveQuery(name));
     if ('redirect' in found) return;

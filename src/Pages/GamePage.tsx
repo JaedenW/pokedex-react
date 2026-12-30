@@ -107,12 +107,15 @@ export default function GamePage() {
         </Panel>
         <Panel title="In this game">
           <div className="flex flex-wrap gap-2">
-            <Link
-              to="/dex?kind=moves&by=tm"
-              className={buttonClass('secondary', 'sm')}
-            >
-              TMs &amp; HMs
-            </Link>
+            {/* the Dex lists those of the game being read as */}
+            {selected && (
+              <Link
+                to="/dex?kind=moves&by=tm"
+                className={buttonClass('secondary', 'sm')}
+              >
+                TMs &amp; HMs
+              </Link>
+            )}
             <Link
               to={`/team?game=${name}`}
               className={buttonClass('secondary', 'sm')}

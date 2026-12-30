@@ -1,3 +1,4 @@
+import { unescapePart } from '../Utils/unescape';
 import type { ComponentProps, ReactNode } from 'react';
 import {
   Link as PlainLink,
@@ -244,5 +245,5 @@ export function usePageBefore() {
   const [params] = useSearchParams();
   const before = trailOf(params).at(-1);
   const name = before && /^\/pokemon\/([^/?]+)/.exec(before)?.[1];
-  return name ? { to: before, name: decodeURIComponent(name) } : null;
+  return name ? { to: before, name: unescapePart(name) } : null;
 }

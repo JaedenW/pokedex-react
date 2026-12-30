@@ -19,16 +19,20 @@ export function useUrlFilters() {
   const latest = React.useRef(search);
   const lastWrite = React.useRef(0);
   const path = React.useRef(window.location.pathname);
+  // the address as this last read or wrote it: any other is someone else's
+  const seen = React.useRef(search);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // follow the address when a link or Back changes it
   React.useEffect(() => {
-    const moved = path.current !== window.location.pathname;
+    const live = liveSearch();
+    const moved =
+      path.current !== window.location.pathname || live !== seen.current;
     if (timer.current && !moved) return; // a change is still on its way there
     clearTimeout(timer.current);
     timer.current = undefined;
     path.current = window.location.pathname;
-    latest.current = liveSearch();
+    seen.current = latest.current = live;
     setSearch(latest.current);
   }, [routerParams, pathname]);
 
@@ -36,9 +40,15 @@ export function useUrlFilters() {
 
   function write() {
     timer.current = undefined;
-    // the reader may already be on the way to another page
-    if (window.location.pathname !== path.current) return;
+    // a link may have been followed since
+    if (
+      window.location.pathname !== path.current ||
+      liveSearch() !== seen.current
+    ) {
+      return;
+    }
     lastWrite.current = Date.now();
+    seen.current = latest.current;
     setParams(new URLSearchParams(latest.current), { replace: true });
   }
 

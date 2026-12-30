@@ -1,9 +1,10 @@
-import { Link as PlainLink, useSearchParams } from 'react-router';
+import { Link as PlainLink, useLocation, useSearchParams } from 'react-router';
 import type { GameIndex, Learnsets, Mon } from '../data/decode';
 import { STATS } from '../data/filters';
 import { currentTeam, saveTeam, useTeams } from '../data/teams';
 import { useGameIndex, useLearnsets } from '../data/load';
 import { speciesOf } from '../data/team';
+import { alongside } from '../data/trail';
 import { effectLabel } from '../data/battle';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { announce } from '../Utils/announce';
@@ -84,14 +85,22 @@ function MoveFacts({
 }
 
 const MOST = 4;
-const linkTo = (mons: { slug: string }[]) =>
-  mons.length
-    ? `/compare?with=${mons.map((mon) => mon.slug).join(',')}`
-    : '/compare';
+/** The address with other Pokémon in it, still led to by the same pages. */
+function useLinkTo() {
+  const { pathname, search } = useLocation();
+  return (mons: { slug: string }[]) =>
+    alongside(
+      mons.length
+        ? `/compare?with=${mons.map((mon) => mon.slug).join(',')}`
+        : '/compare',
+      pathname + search
+    );
+}
 
 function Compare({ mons, game }: { mons: Mon[]; game: GameIndex }) {
   const { game: selected } = useSelection();
   const { learnsets } = useLearnsets(selected);
+  const linkTo = useLinkTo();
   const members = parseTeam(useTeams()[selected ?? ''] ?? null);
   const columns = {
     gridTemplateColumns: `repeat(${mons.length}, minmax(0, 1fr))`,
@@ -190,7 +199,7 @@ function Compare({ mons, game }: { mons: Mon[]; game: GameIndex }) {
       <section className="mt-10">
         <Heading
           title="What hits them"
-          note="Types that do more or less than usual to at least one"
+          note="Types that do more than usual to at least one"
         />
         <div className="overflow-x-auto">
           <table className="w-full table-fixed text-center">
@@ -285,10 +294,14 @@ export default function ComparePage() {
   const { game: selected } = useSelection();
   const game = useGameIndex(selected);
   const [params] = useSearchParams();
+  const linkTo = useLinkTo();
   const slugs = [
     ...new Set(params.get('with')?.split(',').filter(Boolean)),
   ].slice(0, MOST);
-  const mons = slugs.flatMap((slug) => speciesOf(game, slug) ?? []);
+  // two forms are one species, and stand here once
+  const mons = [
+    ...new Set(slugs.flatMap((slug) => speciesOf(game, slug) ?? [])),
+  ];
   const absent = slugs.filter((slug) => !speciesOf(game, slug));
   useDocumentTitle('Compare');
 

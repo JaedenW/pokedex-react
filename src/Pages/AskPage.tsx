@@ -220,6 +220,7 @@ function MonAnswer({
   answer: Extract<Answer, { type: 'where' | 'beats' }>;
   game: GameIndex;
 }) {
+  const { game: selected } = useSelection();
   const mon = game.monBySlug.get(answer.mon);
   if (!mon) return null;
   if (answer.type === 'beats') {
@@ -237,6 +238,7 @@ function MonAnswer({
       </div>
     );
   }
+  const recorded = game.places.length > 0;
   const places = game.places.filter((place) => place.mons.includes(mon));
   const from = game.mon.get(mon.from);
   return (
@@ -248,12 +250,16 @@ function MonAnswer({
             ? `${mon.name} lives in ${places.length} place${places.length > 1 ? 's' : ''}`
             : from
               ? `${mon.name} evolves from ${from.name}`
-              : `${mon.name} is not found in the wild`
+              : recorded
+                ? `${mon.name} is not found in the wild`
+                : `Where ${mon.name} lives`
         }
         note={
-          game.places.length
+          recorded
             ? undefined
-            : 'Nobody has recorded places for this game.'
+            : selected
+              ? 'Nobody has recorded places for this game.'
+              : 'Choose a game to see its places: they differ from one to the next.'
         }
       />
       <div className="grid gap-2">

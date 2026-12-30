@@ -231,7 +231,7 @@ function Field({ mons }: { mons: Mon[] }) {
       {mons.slice(0, 2).map((mon, k) => {
         const x = w * (0.3 + k * 0.42);
         return (
-          <span key={mon.id}>
+          <span key={mon.form}>
             <B x={x - z * 0.6} y={row - 14} w={z * 1.2} h={24} c="grs" />
             <Sprite mon={mon} x={x} y={row + 4} z={z} />
           </span>
@@ -295,7 +295,7 @@ export function PlaceScreen({ place }: { place: Place }) {
         <Bar low title="Wild Pokémon" note={String(place.mons.length)} />
         {book.shown.map((mon, k) => (
           <K
-            key={mon.id}
+            key={mon.form}
             to={`/pokemon/${mon.slug}`}
             x={PAD + (k % across) * (wide + PAD)}
             y={kit.bar + 2 + Math.floor(k / across) * kit.row}
@@ -407,7 +407,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
         />
         {book.shown.map((mon, k) => (
           <K
-            key={mon.id}
+            key={mon.form}
             to={`/pokemon/${mon.slug}`}
             label={mon.name}
             x={PAD + (k % cols) * cw}
@@ -469,7 +469,7 @@ export function CompareScreen({ mons }: { mons: Mon[] }) {
         <Bar title="Compare" note="Speed" />
         {mons.map((mon, k) => (
           <K
-            key={mon.id}
+            key={mon.form}
             to={`/pokemon/${mon.slug}`}
             x={PAD + k * (each + PAD)}
             y={kit.bar + PAD}
@@ -515,7 +515,7 @@ export function CompareScreen({ mons }: { mons: Mon[] }) {
               </T>
               {mons.map((mon, k) => (
                 <T
-                  key={mon.id}
+                  key={mon.form}
                   x={name + k * cw}
                   y={0}
                   w={cw - 4}

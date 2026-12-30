@@ -270,7 +270,7 @@ export default function TeamAnalysis({
           </table>
         </div>
         <p className="mt-3 t-small text-muted">
-          The highest value in each column is shown in navy.
+          The highest value in each column is highlighted.
         </p>
       </Panel>
     </div>

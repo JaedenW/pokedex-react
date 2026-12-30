@@ -88,17 +88,30 @@ export function sortOf(kind: Kind, filters: Filters) {
 
 export function filterMons(
   filters: Filters,
-  { game, learnsets }: { game: GameIndex; learnsets?: Learnsets }
+  {
+    game,
+    learnsets,
+    named = false,
+  }: {
+    game: GameIndex;
+    learnsets?: Learnsets;
+    /** The roster is a Pokédex asked for by name, so a search stays in it */
+    named?: boolean;
+  }
 ) {
   const types = listed(filters.type);
   const learns = listed(filters.learns).flatMap(
     (slug) => game.moveBySlug.get(slug)?.id ?? -1
   );
   const place = filters.place && game.placeBySlug.get(filters.place);
-  const lives = place ? new Set(place.mons.map((m) => m.id)) : null;
+  // a place the game doesn't have is home to nothing
+  const lives = filters.place
+    ? new Set(place ? place.mons.map((m) => m.id) : [])
+    : null;
   const q = filters.q?.trim();
   // asked for by name, it may be one the game's Pokédex leaves out
-  const from = filters.all || q || place ? game.mons : game.roster;
+  const from =
+    filters.all || (!named && (q || place)) ? game.mons : game.roster;
 
   const found = from.filter(
     (mon) =>
@@ -136,7 +149,7 @@ export function filterMons(
       (a, b) => statOf(b, sort) - statOf(a, sort) || a.id - b.id
     );
   }
-  if (q && from === game.mons) {
+  if (q) {
     return found.sort(
       (a, b) =>
         rankMatch(q, a.name) - rankMatch(q, b.name) ||
@@ -176,7 +189,7 @@ export function filterMoves(
       (!filters.gen || inRange(filters.gen, move.generation)) &&
       (filters.by !== 'tm' || Boolean(move.tm)) &&
       (filters.priority !== 'first' || move.priority > 0) &&
-      (!learner || (known?.has(move.id) ?? false))
+      (!filters.learner || (known?.has(move.id) ?? false))
   );
   const by: Record<string, (a: GameMove, b: GameMove) => number> = {
     tm: (a, b) => tmOrder(a) - tmOrder(b),

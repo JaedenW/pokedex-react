@@ -1,5 +1,6 @@
 import React from 'react';
 import { useGame } from '../../Hooks/useGame';
+import { FIRST_FORM_ID, formGeneration } from '../../Utils/forms';
 import { generationNumber } from '../../Utils/games';
 import { baseStatTotal } from '../../Utils/stats';
 import { getDisplayName } from '../../Utils/text';
@@ -21,7 +22,11 @@ export default function HistoryPanel({
   pokemon: Pokemon;
 }) {
   const { generation: selected } = useGame();
-  const introduced = generationNumber(species.generation.name);
+  // a form may be newer than its species
+  const introduced = Math.max(
+    generationNumber(species.generation.name),
+    pokemon.id >= FIRST_FORM_ID ? formGeneration(pokemon.id) : 0
+  );
   const [picked, setPicked] = React.useState<{
     for: number | null;
     generation: number;

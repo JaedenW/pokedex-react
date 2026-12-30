@@ -293,7 +293,7 @@ function Party({
         const { level, hp } = levelled(game, mon);
         return (
           <K
-            key={mon.id}
+            key={mon.form}
             row={k}
             to={`/pokemon/${mon.slug}`}
             onPoint={() => onPoint(k)}
@@ -722,7 +722,7 @@ function Status({ mon }: { mon: Mon }) {
 export const ColourEntry = ({ mon }: { mon: Mon }) => (
   <div className="console-duo">
     <ColourData mon={mon} />
-    <Status key={mon.id} mon={mon} />
+    <Status key={mon.form} mon={mon} />
   </div>
 );
 
@@ -734,7 +734,7 @@ export function ColourTeam({ mons }: { mons: Mon[] }) {
     <div className="console-duo">
       <Party mons={mons} at={at} onPoint={setAt} />
       {mon ? (
-        <Status key={mon.id} mon={mon} />
+        <Status key={mon.form} mon={mon} />
       ) : (
         <Glass w={W} h={H} c="gb gbc">
           <Win x={0} y={12} w={20} h={6} />

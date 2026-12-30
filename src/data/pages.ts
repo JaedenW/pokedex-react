@@ -1,3 +1,4 @@
+import { unescapePart } from '../Utils/unescape';
 import { GUIDE_GROUPS } from '../Utils/guide';
 import {
   formatGeneration,
@@ -23,12 +24,7 @@ const SECTIONS: Record<string, Section | null> = {
 const read = (to: string) => {
   const [path, search] = to.split('?');
   const [head = '', ...rest] = path.split('/').slice(1);
-  let last = rest.at(-1) ?? '';
-  try {
-    last = decodeURIComponent(last);
-  } catch {
-    // a stray % is part of the name
-  }
+  const last = unescapePart(rest.at(-1) ?? '');
   return { head, last, params: new URLSearchParams(search) };
 };
 

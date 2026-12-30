@@ -1,3 +1,4 @@
+import { unescapePart } from '../Utils/unescape';
 import React from 'react';
 import { useLocation, useParams } from 'react-router';
 import { useGameIndex } from '../data/load';
@@ -72,7 +73,7 @@ export default function LocationPage() {
   React.useEffect(() => {
     if (!hash) return;
     document
-      .getElementById(decodeURIComponent(hash.slice(1)))
+      .getElementById(unescapePart(hash.slice(1)))
       ?.scrollIntoView({ block: 'start' });
   }, [hash]);
 

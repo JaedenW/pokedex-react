@@ -1,6 +1,10 @@
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery, segment } from '../api/pokeapi';
-import { statsInGeneration } from '../Utils/history';
+import {
+  abilitiesInGeneration,
+  hasAbilities,
+  statsInGeneration,
+} from '../Utils/history';
 import {
   memberTypesInGeneration,
   parseTeam,
@@ -28,6 +32,7 @@ export interface Teammate {
 
 /** A team as the game has it; forms bring their own types and stats. */
 export function useTeammates(game: GameIndex, members: TeamMember[]) {
+  const selected = game.name;
   const known = members.flatMap((member) => {
     const mon = speciesOf(game, member.name);
     return mon ? [{ member, mon }] : [];
@@ -54,7 +59,10 @@ export function useTeammates(game: GameIndex, members: TeamMember[]) {
         types: memberTypesInGeneration(data, game.generation),
         stats,
         total: stats.reduce((a, b) => a + b, 0),
-        abilities: data.abilities.flatMap((a) =>
+        abilities: (hasAbilities(selected, game.generation)
+          ? abilitiesInGeneration(data, game.generation)
+          : []
+        ).flatMap((a) =>
           a.ability
             ? [
                 {

@@ -140,8 +140,9 @@ const COSTLY = new Set([
 ]);
 
 /** What a hit does on average, counting the times it misses. */
-const worth = ({ high, move }: Hit) =>
-  high * (move.accuracy ? move.accuracy / 100 : 1);
+const worth = ({ high, effect, move }: Hit) =>
+  // one of a set amount still does more than one that does nothing
+  (effect ? high : -1) * (move.accuracy ? move.accuracy / 100 : 1);
 
 /** A Pokémon's attacks on another, the one worth most first. */
 export function answerTo(
@@ -167,6 +168,11 @@ export function answerTo(
         a.move.name.localeCompare(b.move.name)
     );
 }
+
+/** The attack to use, when there is one that does anything. */
+export const bestAnswer = (
+  ...asked: Parameters<typeof answerTo>
+): Hit | undefined => answerTo(...asked).find(({ effect }) => effect);
 
 export interface Gap {
   type: string;

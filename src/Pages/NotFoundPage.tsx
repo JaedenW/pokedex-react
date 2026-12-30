@@ -1,3 +1,4 @@
+import { unescapePart } from '../Utils/unescape';
 import { useLocation } from 'react-router';
 import { closest } from '../data/ask';
 import { useGameIndex } from '../data/load';
@@ -11,12 +12,7 @@ export default function NotFoundPage() {
   useDocumentTitle('Not found');
   const { pathname } = useLocation();
   const every = useGameIndex(null);
-  let word = pathname.split('/').filter(Boolean).at(-1) ?? '';
-  try {
-    word = decodeURIComponent(word);
-  } catch {
-    // a stray % is part of it
-  }
+  const word = unescapePart(pathname.split('/').filter(Boolean).at(-1) ?? '');
   const near = closest(
     word,
     every.mons.map((mon) => mon.name),

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams } from 'react-router';
-import { answerTo, countersTo, effectLabel, type Hit } from '../data/battle';
+import { bestAnswer, countersTo, effectLabel, type Hit } from '../data/battle';
 import type { GameIndex, Learnsets, Mon } from '../data/decode';
 import { useGameIndex, useLearnsets } from '../data/load';
 import { useMyTeam } from '../data/team';
@@ -84,7 +84,7 @@ function Back({
   if (!learnset || !team.length) return null;
   const hits = team.map((mon) => ({
     mon,
-    hit: answerTo(game, foe, mon, { learnset })[0] as Hit | undefined,
+    hit: bestAnswer(game, foe, mon, { learnset }),
   }));
   return (
     <section className="mt-10">
@@ -94,7 +94,7 @@ function Back({
       />
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {hits.map(({ mon, hit }) => (
-          <li key={mon.id} className="flex items-center gap-3 row px-4 py-2">
+          <li key={mon.form} className="flex items-center gap-3 row px-4 py-2">
             <PokemonSprite id={mon.form} className="size-12 shrink-0" />
             <span className="min-w-0">
               <span className="block t-body font-bold">{mon.name}</span>
@@ -120,17 +120,18 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
     .map(({ member, mon }) => ({
       mon,
       moves: member.moves,
-      hit: answerTo(game, mon, foe, {
+      hit: bestAnswer(game, mon, foe, {
         moves: member.moves,
         learnset: learnsets?.get(speciesId(game, mon)),
-      })[0] as Hit | undefined,
+      }),
     }))
     .sort((a, b) => (b.hit?.high ?? -1) - (a.hit?.high ?? -1));
   const counters = React.useMemo(
     () => (learnsets ? countersTo(game, learnsets, foe) : []),
     [game, learnsets, foe]
   );
-  const best = fighters.find(({ hit }) => hit) ?? counters[0];
+  const mine = fighters.find(({ hit }) => hit);
+  const best = mine ?? counters[0];
   const praise = bestAt(game, foe);
   const drawn = useDrawn();
 
@@ -180,7 +181,11 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
             {best?.hit ? (
               <>
                 <p className="t-body">
-                  {fighters.length ? 'Send in' : 'Nothing does it better than'}
+                  {mine
+                    ? 'Send in'
+                    : fighters.length
+                      ? 'Nothing on your team can hurt it, but this can'
+                      : 'Nothing does it better than'}
                 </p>
                 <h2 className="mt-1 t-h1 break-words">{best.mon.name}</h2>
                 <p className="mt-3 max-w-60 t-h3">

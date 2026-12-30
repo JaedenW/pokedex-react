@@ -94,13 +94,15 @@ export default function SelectBox({
   function onKeyDown(event: React.KeyboardEvent) {
     if (event.ctrlKey || event.metaKey) return;
     const { key } = event;
-    const letter = key.length === 1 && (key !== ' ' || typed.current.text);
+    const now = event.timeStamp;
+    const { text, at: last } = typed.current;
+    const going = now - last < 700 ? text : '';
+    // a space is part of a name only while one is being typed
+    const letter = key.length === 1 && (key !== ' ' || going);
     if (letter && !event.altKey) {
       event.preventDefault();
       event.stopPropagation();
-      const now = event.timeStamp;
-      const { text, at: last } = typed.current;
-      const word = (now - last < 700 ? text : '') + key.toLowerCase();
+      const word = going + key.toLowerCase();
       typed.current = { text: word, at: now };
       const found = options.findIndex(([, name]) =>
         name.toLowerCase().startsWith(word)

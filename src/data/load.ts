@@ -1,3 +1,4 @@
+import { getDisplayName } from '../Utils/text';
 import { useMemo } from 'react';
 import {
   queryOptions,
@@ -57,9 +58,22 @@ export type Dexes = Record<
 >;
 
 export const useCore = () => useSuspenseQuery(fileQuery<Core>('core')).data;
-export const useMore = () => useSuspenseQuery(fileQuery<More>('more')).data;
+/** The rest, without the gaps PokeAPI has in its items: no name, or listed twice. */
+const named = (more: More): More => {
+  const slugs = new Set<string>();
+  return {
+    ...more,
+    items: more.items.flatMap(([slug, name, ...rest]) => {
+      if (slugs.has(slug)) return [];
+      slugs.add(slug);
+      return [[slug, name || getDisplayName(slug), ...rest]];
+    }),
+  };
+};
+const moreQuery = { ...fileQuery<More>('more'), select: named };
+export const useMore = () => useSuspenseQuery(moreQuery).data;
 /** The same without waiting for it. */
-export const usePeekMore = () => useQuery(fileQuery<More>('more')).data;
+export const usePeekMore = () => useQuery(moreQuery).data;
 /** One regional Pokédex by name, fetched only when a page is about one. */
 export const useOneDex = (name: string | undefined) =>
   useSuspenseQuery({

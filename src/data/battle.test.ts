@@ -12,6 +12,7 @@ import {
 } from './decode';
 import {
   answerTo,
+  bestAnswer,
   battleStats,
   countersTo,
   coverFor,
@@ -159,5 +160,25 @@ describe('what beats something', () => {
       learnset: learnsets.get(471),
     });
     expect(first.move.name).toBe('Ice Beam');
+  });
+});
+
+describe('attacks that do nothing', () => {
+  const [from, to] = [mon(pt, 'garchomp'), mon(pt, 'staraptor')];
+  it('are never the answer', () => {
+    expect(bestAnswer(pt, from, to, { moves: ['earthquake'] })).toBeUndefined();
+    expect(
+      bestAnswer(pt, from, to, { moves: ['earthquake', 'dragon-rage'] })?.move
+        .slug
+    ).toBe('dragon-rage');
+  });
+  it('come after one of a set amount', () => {
+    const hits = answerTo(pt, from, to, {
+      moves: ['earthquake', 'dragon-rage'],
+    });
+    expect(hits.map((hit) => hit.move.slug)).toEqual([
+      'dragon-rage',
+      'earthquake',
+    ]);
   });
 });

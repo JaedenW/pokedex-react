@@ -144,11 +144,13 @@ function GetOne({
             )}
             {!from && !places.length && (
               <p className="mt-0.5 t-small text-muted">
-                {!game.places.length
-                  ? 'Nobody has recorded where this one lives.'
-                  : step.baby
-                    ? 'Hatches from an Egg.'
-                    : 'Not found in the wild in this game.'}
+                {!selected
+                  ? 'Choose a game to see where it lives.'
+                  : !game.places.length
+                    ? 'Nobody has recorded where this one lives.'
+                    : step.baby
+                      ? 'Hatches from an Egg.'
+                      : 'Not found in the wild in this game.'}
               </p>
             )}
           </div>
@@ -390,6 +392,7 @@ function Entry({
       }
       if (
         /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) ||
+        target.role === 'combobox' ||
         target.isContentEditable
       ) {
         return;

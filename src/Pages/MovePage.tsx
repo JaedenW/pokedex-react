@@ -241,8 +241,9 @@ function InThisGame({ slug }: { slug: string }) {
   const byLevel = learners.filter((mon) =>
     learnsets?.get(mon.id)?.level.has(move.id)
   );
+  // not from the learners: a team may hold what the game's Pokédex leaves out
   const mine = team.filter(({ mon }) =>
-    learners.some((learner) => learner.slug === mon.slug)
+    learnsets?.get(mon.id)?.all.has(move.id)
   );
   const names = (types: string[]) =>
     types

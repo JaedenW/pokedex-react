@@ -107,7 +107,7 @@ export function warning(game: GameIndex, mons: Mon[]) {
   const type = getDisplayName(worst.type);
   if (mons.length && worst.weak.length > worst.safe.length)
     return `${worst.weak.length} of ${mons.length} ${worst.weak.length === 1 ? 'is' : 'are'} weak to ${type}.`;
-  return 'No type troubles this team.';
+  return 'No type has the upper hand.';
 }
 
 /** For each type that troubles a team, who it hits hardest. */

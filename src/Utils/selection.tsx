@@ -39,7 +39,8 @@ interface SelectionContextValue extends Selection {
   /** Why the last choice didn't work, for the notice in the app shell */
   problem: string | null;
   dismissProblem: () => void;
-  chooseGame: (game: string | null) => Promise<void>;
+  /** Says whether the game was changed */
+  chooseGame: (game: string | null) => Promise<boolean>;
 }
 
 const SelectionContext = createContext<SelectionContextValue | null>(null);
@@ -79,22 +80,24 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
         ]);
       } catch {
         // a game that can't be loaded must not become the selection
-        if (choice !== latestChoice.current) return;
+        if (choice !== latestChoice.current) return false;
         setWanted(undefined);
         setProblem(
           `${game ? versionGroupLabel(game) : 'All games'} couldn’t be loaded, so the game hasn’t changed.`
         );
-        return;
+        return false;
       }
-      if (choice !== latestChoice.current) return; // a newer choice won
+      if (choice !== latestChoice.current) return false; // a newer choice won
       // a transition, so the page stays up, scrolled and focused where it was,
       // until what it shows for the new game has loaded
-      startTransition(() =>
+      startTransition(() => {
         setSelection((previous) =>
           previous.game === game ? previous : { game }
-        )
-      );
-      setWanted((name) => (name === game ? undefined : name));
+        );
+        // in step with it, or the old game would show again in between
+        setWanted((name) => (name === game ? undefined : name));
+      });
+      return true;
     },
     [queryClient]
   );

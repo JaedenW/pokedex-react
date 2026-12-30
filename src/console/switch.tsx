@@ -127,7 +127,7 @@ export function Team({ mons }: { mons: Mon[] }) {
       <div className="col">
         {mons.map((one, k) => (
           <K
-            key={one.id}
+            key={one.form}
             row={k}
             to={`/pokemon/${one.slug}`}
             onPoint={() => setAt(k)}

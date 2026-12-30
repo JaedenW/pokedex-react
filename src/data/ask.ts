@@ -144,17 +144,27 @@ function namesIn({ game, abilities }: Vocabulary) {
   return names;
 }
 
+// moves that share a name with something people ask about more often
+const COMMON = new Set([...TYPES, 'counter']);
+const MEANS_A_MOVE =
+  /^(?:learn(?:s|ing)?|know(?:s|ing)?|with|has|have|having)$/;
+
 /** Finds the names in a sentence, longest first, and takes them out of it. */
 function takeNames(text: string, names: Map<string, Name[]>) {
   const words = text.split(' ');
   const found: Name[][] = [];
   const rest: string[] = [];
+  // "psychic types" are a type; what "learns psychic" knows a move
+  const isName = (from: number, phrase: string) =>
+    !COMMON.has(phrase) ||
+    (words.slice(0, from).some((word) => MEANS_A_MOVE.test(word)) &&
+      !/^types?$/.test(words[from + 1] ?? ''));
   for (let i = 0; i < words.length;) {
     let length = Math.min(5, words.length - i);
     let hit: Name[] | undefined;
     for (; length; length--) {
       const phrase = words.slice(i, i + length).join(' ');
-      hit = names.get(phrase);
+      hit = isName(i, phrase) ? names.get(phrase) : undefined;
       if (hit) break;
     }
     if (hit) {
@@ -214,7 +224,6 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
   }
 
   const named = takeNames(left, names);
-  // a type is a type before it is anything else that shares its name
   left = named.rest;
   const pick = (of: OpenKind) =>
     named.found.flatMap((all) => all.find((name) => name.kind === of) ?? []);

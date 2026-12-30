@@ -664,7 +664,11 @@ export default function DexPage() {
   const mons = React.useMemo(
     () =>
       kind === 'pokemon'
-        ? filterMons(withSort(shownFilters), { game, learnsets })
+        ? filterMons(withSort(shownFilters), {
+            game,
+            learnsets,
+            named: Boolean(pokedex),
+          })
         : [],
     [kind, listKey, game, learnsets]
   );

@@ -190,7 +190,7 @@ export function Team({ mons }: { mons: Mon[] }) {
           const { level, hp } = levelled(game, one);
           return (
             <K
-              key={one.id}
+              key={one.form}
               row={k}
               to={`/pokemon/${one.slug}`}
               onPoint={() => setAt(k)}

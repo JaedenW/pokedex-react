@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate, useNavigationType, useSearchParams } from 'react-router';
 import type { GameIndex } from '../data/decode';
 import { useGameIndex } from '../data/load';
-import { backTo, trailOf } from '../data/trail';
+import { withoutGame, backTo, trailOf } from '../data/trail';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { generationNumber } from '../Utils/games';
 import { useSelection } from '../Utils/selection';
@@ -130,12 +130,17 @@ export default function GamesPage() {
   }, [way]);
 
   async function choose(name: string | null) {
-    await chooseGame(name);
+    const chosen = await chooseGame(name);
+    // it may have failed, or the reader may have gone on somewhere else
+    if (!chosen || window.location.pathname !== '/games') return;
     const led = trailOf(params);
     // back to what was being read, now as it was in that game
-    void navigate(led.length ? backTo(led, led.length - 1) : '/dex', {
-      replace: true,
-    });
+    void navigate(
+      led.length ? withoutGame(backTo(led, led.length - 1)) : '/dex',
+      {
+        replace: true,
+      }
+    );
   }
 
   return (
