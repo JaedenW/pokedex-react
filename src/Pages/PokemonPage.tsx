@@ -7,7 +7,7 @@ import {
   useParams,
 } from 'react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { apiUrl, idFromUrl, segment, usePokemon } from '../api/pokeapi';
+import { idFromUrl, usePokemon } from '../api/pokeapi';
 import { pokemonSpriteUrl } from '../api/sprites';
 import { usePrevNext, type Neighbour } from '../Hooks/usePrevNext';
 import { dialogOpen } from '../Hooks/useDialog';
@@ -23,9 +23,9 @@ import GalleryTab from '../Components/pokemon/GalleryTab';
 import EvolutionTab from '../Components/pokemon/EvolutionTab';
 import MovesTab from '../Components/pokemon/MovesTab';
 import LocationsTab from '../Components/pokemon/LocationsTab';
-import { fetchJson, HttpError } from '../Utils/fetchJson';
 import { pokemonHref } from '../Utils/dex';
 import { FIRST_FORM_ID, isTeamForm } from '../Utils/forms';
+import { resolveQuery } from '../Utils/prefetchPokemon';
 import { generationNumber } from '../Utils/games';
 import { isInGame } from '../Utils/history';
 import { useSelection } from '../Utils/selection';
@@ -48,30 +48,6 @@ const TABS = [
   { id: 'locations', label: 'Locations' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
-
-type Resolved =
-  { species: PokemonSpecies } | { redirect: string; form: string | null };
-
-// Links may name a species ("charizard"), a form ("charizard-mega-x") or an id
-async function resolveSpecies(name: string): Promise<Resolved> {
-  try {
-    return {
-      species: await fetchJson<PokemonSpecies>(
-        apiUrl(`pokemon-species/${segment(name)}`)
-      ),
-    };
-  } catch (error) {
-    if (!(error instanceof HttpError && error.status === 404)) throw error;
-    const pokemon = await fetchJson<Pokemon>(
-      apiUrl(`pokemon/${segment(name)}`)
-    );
-    // the default form ("deoxys-normal") is the species page as it is
-    return {
-      redirect: pokemon.species.name,
-      form: pokemon.is_default ? null : pokemon.name,
-    };
-  }
-}
 
 function NeighbourLink({
   neighbour,
@@ -331,10 +307,7 @@ function PokemonView({ species }: { species: PokemonSpecies }) {
 export default function PokemonPage() {
   const { name = '' } = useParams();
   const { search } = useLocation();
-  const { data } = useSuspenseQuery({
-    queryKey: ['resolve-species', name],
-    queryFn: () => resolveSpecies(name),
-  });
+  const { data } = useSuspenseQuery(resolveQuery(name));
 
   // an id or form name moves to the species page, keeping the rest of the link
   if ('redirect' in data) {

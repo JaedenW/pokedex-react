@@ -66,7 +66,7 @@ export default function AbilitiesPage() {
       <Panel className="mb-5">
         <SearchInput
           label="Search abilities"
-          placeholder="Search abilities…"
+          placeholder="Search…"
           value={query}
           onChange={setQuery}
         />

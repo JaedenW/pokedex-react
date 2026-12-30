@@ -9,13 +9,13 @@ import {
 } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import MoveRowList from '../Components/MoveRowList';
+import FilterPanel from '../Components/FilterPanel';
 import PageHeader from '../Components/PageHeader';
 import SectionTabs, { MOVE_TABS } from '../Components/SectionTabs';
 import {
   EmptyState,
   Loading,
   Page,
-  Panel,
   ResultCount,
   SearchInput,
   SelectBox,
@@ -215,29 +215,29 @@ export default function MachinesPage() {
         subtitle={`The machines in ${versionGroupLabel(game)}`}
       />
       <SectionTabs tabs={MOVE_TABS} />
-      <Panel className="mb-5">
-        <div className="flex flex-wrap gap-3">
+      <FilterPanel
+        search={
           <SearchInput
             label="Filter machines"
-            placeholder="Filter by move or TM number…"
+            placeholder="Move or TM number"
             value={query}
             onChange={setQuery}
-            className="min-w-52 flex-1"
           />
-          <SelectBox
-            label="Game"
-            value={shownGame}
-            onChange={(value) => void selection.chooseGame(value)}
-            className="w-64"
-          >
-            {games.map((name) => (
-              <option key={name} value={name}>
-                {versionGroupLabel(name)}
-              </option>
-            ))}
-          </SelectBox>
-        </div>
-      </Panel>
+        }
+      >
+        <SelectBox
+          label="Game"
+          value={shownGame}
+          onChange={(value) => void selection.chooseGame(value)}
+          className="w-full sm:w-64"
+        >
+          {games.map((name) => (
+            <option key={name} value={name}>
+              {versionGroupLabel(name)}
+            </option>
+          ))}
+        </SelectBox>
+      </FilterPanel>
       <MachineList key={game} game={game} query={deferred} />
     </Page>
   );

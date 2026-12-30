@@ -4,16 +4,10 @@ import { apiQuery, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
 import ItemImage from '../Components/ItemImage';
+import FilterPanel from '../Components/FilterPanel';
 import PageHeader from '../Components/PageHeader';
 import SectionTabs, { ITEM_TABS } from '../Components/SectionTabs';
-import {
-  EmptyState,
-  Page,
-  Panel,
-  ResultCount,
-  SearchInput,
-  SelectBox,
-} from '../Components/ui';
+import { EmptyState, Page, SearchInput, SelectBox } from '../Components/ui';
 import { matches } from '../Utils/search';
 import { getDisplayName } from '../Utils/text';
 import type { Berry, NamedAPIResourceList } from '../types/pokeapi';
@@ -59,44 +53,45 @@ export default function BerriesPage() {
     <Page wide>
       <PageHeader title="Berries" subtitle={`${berries.length} berries`} />
       <SectionTabs tabs={ITEM_TABS} />
-      <Panel className="mb-5">
-        <div className="flex flex-wrap gap-3">
+      <FilterPanel
+        search={
           <SearchInput
             label="Search berries"
-            placeholder="Search berries…"
+            placeholder="Search…"
             value={query}
             onChange={setQuery}
-            className="min-w-52 flex-1"
           />
-          <SelectBox
-            label="Main flavour"
-            value={flavour}
-            onChange={(value) => setParam('flavour', value)}
-            className="w-48"
-          >
-            <option value="">Any flavour</option>
-            {FLAVOURS.map((name) => (
-              <option key={name} value={name}>
-                {getDisplayName(name)}
-              </option>
-            ))}
-          </SelectBox>
-          <SelectBox
-            label="Firmness"
-            value={firmness}
-            onChange={(value) => setParam('firmness', value)}
-            className="w-48"
-          >
-            <option value="">Any firmness</option>
-            {firmnesses.results.map((f) => (
-              <option key={f.name} value={f.name}>
-                {getDisplayName(f.name)}
-              </option>
-            ))}
-          </SelectBox>
-        </div>
-        <ResultCount className="mt-3">{shown.length} shown</ResultCount>
-      </Panel>
+        }
+        active={[flavour, firmness].filter(Boolean).length}
+        count={`${shown.length} shown`}
+      >
+        <SelectBox
+          label="Main flavour"
+          value={flavour}
+          onChange={(value) => setParam('flavour', value)}
+          className="w-full sm:w-48"
+        >
+          <option value="">Any flavour</option>
+          {FLAVOURS.map((name) => (
+            <option key={name} value={name}>
+              {getDisplayName(name)}
+            </option>
+          ))}
+        </SelectBox>
+        <SelectBox
+          label="Firmness"
+          value={firmness}
+          onChange={(value) => setParam('firmness', value)}
+          className="w-full sm:w-48"
+        >
+          <option value="">Any firmness</option>
+          {firmnesses.results.map((f) => (
+            <option key={f.name} value={f.name}>
+              {getDisplayName(f.name)}
+            </option>
+          ))}
+        </SelectBox>
+      </FilterPanel>
 
       {shown.length ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">

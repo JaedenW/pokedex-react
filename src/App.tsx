@@ -3,10 +3,12 @@ import { Navigate, Route, Routes, useLocation } from 'react-router';
 import Navbar from './Components/Navbar';
 import BottomTabs from './Components/BottomTabs';
 import ErrorBoundary from './Components/ErrorBoundary';
+import NavigationFeedback from './Components/NavigationFeedback';
+import PageSkeleton from './Components/PageSkeleton';
 import ProgressIndicator from './Components/ProgressIndicator';
 import { AppearanceDialog } from './Components/Appearance';
 import SearchPalette from './Components/SearchPalette';
-import { Loading, buttonClass } from './Components/ui';
+import { buttonClass } from './Components/ui';
 import { useScrollRestoration } from './Hooks/useScrollRestoration';
 import { GameSelectorModal } from './Components/GameSelector';
 import { ANNOUNCER_ID } from './Utils/announce';
@@ -15,7 +17,8 @@ import { useSelection } from './Utils/selection';
 import './index.css';
 
 const DexPage = React.lazy(() => import('./Pages/DexPage'));
-const PokemonPage = React.lazy(() => import('./Pages/PokemonPage'));
+const loadPokemonPage = () => import('./Pages/PokemonPage');
+const PokemonPage = React.lazy(loadPokemonPage);
 const TypePage = React.lazy(() => import('./Pages/TypePage'));
 const TypesPage = React.lazy(() => import('./Pages/TypesPage'));
 const MovesPage = React.lazy(() => import('./Pages/MovesPage'));
@@ -43,10 +46,19 @@ const NotFoundPage = React.lazy(() => import('./Pages/NotFoundPage'));
 
 function App() {
   const { pathname, search } = useLocation();
-  const { game, dex, pending, problem, dismissProblem } = useSelection();
+  const { game, dex, problem, dismissProblem } = useSelection();
   const scrollRef = React.useRef<HTMLElement>(null);
 
   useScrollRestoration(scrollRef);
+
+  // where most visits go next; fetched once the first page has settled
+  React.useEffect(() => {
+    const timer = setTimeout(
+      () => void loadPokemonPage().catch(() => {}),
+      3000
+    );
+    return () => clearTimeout(timer);
+  }, []);
 
   // the page area is what scrolls, so keys only reach it while it has focus;
   // this also moves screen readers to the new page
@@ -70,7 +82,7 @@ function App() {
         Skip to content
       </a>
       <Navbar />
-      {pending && <ProgressIndicator />}
+      <NavigationFeedback />
       <main
         ref={scrollRef}
         id="main"
@@ -83,7 +95,7 @@ function App() {
             fallback={
               <>
                 <ProgressIndicator />
-                <Loading className="h-[60vh]" />
+                <PageSkeleton pathname={pathname} />
               </>
             }
           >

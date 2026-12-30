@@ -3,16 +3,10 @@ import { moveIndexPath, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
 import MoveRowList from '../Components/MoveRowList';
+import FilterPanel from '../Components/FilterPanel';
 import PageHeader from '../Components/PageHeader';
 import SectionTabs, { MOVE_TABS } from '../Components/SectionTabs';
-import {
-  Chip,
-  Page,
-  Panel,
-  ResultCount,
-  SearchInput,
-  SelectBox,
-} from '../Components/ui';
+import { Chip, Page, SearchInput, SelectBox } from '../Components/ui';
 import { matches } from '../Utils/search';
 import { TYPES } from '../Utils/typeChart';
 import { typesInGeneration } from '../Utils/teamPlan';
@@ -83,79 +77,73 @@ export default function MovesPage() {
       <PageHeader title="Moves" subtitle={`${index.count} moves`} />
       <SectionTabs tabs={MOVE_TABS} />
 
-      <Panel className="mb-5" bodyClassName="space-y-3 sm:space-y-4">
-        <div className="flex flex-wrap gap-3">
+      <FilterPanel
+        search={
           <SearchInput
             label="Search moves"
-            placeholder="Search moves…"
+            placeholder="Search…"
             value={query}
             onChange={setQuery}
-            className="min-w-52 flex-1"
           />
-          {/* side by side on phones, so the list starts on the first screen */}
-          <div className="flex w-full gap-3 sm:w-auto">
-            <SelectBox
-              label="Type"
-              value={type}
-              onChange={(value) => setParam('type', value || null)}
-              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
-            >
-              <option value="">All types</option>
-              {types.map((t) => (
-                <option key={t} value={t}>
-                  {getDisplayName(t)}
-                </option>
-              ))}
-            </SelectBox>
-            <SelectBox
-              label="Sort by"
-              value={sort}
-              onChange={(value) =>
-                setParam('sort', value === 'id' ? null : value)
-              }
-              className="min-w-0 flex-1 sm:w-40 sm:flex-none"
-            >
-              <option value="id">Oldest first</option>
-              <option value="name">Name A–Z</option>
-            </SelectBox>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-            {/* narrow enough for all four to share a row on phones */}
-            <Chip
-              active={!damageClass}
-              onClick={() => setParam('class', null)}
-              className="max-sm:px-2.5"
-            >
-              Any
-            </Chip>
-            {CLASSES.map((c) => (
-              <Chip
-                key={c}
-                active={damageClass === c}
-                className="max-sm:px-2.5"
-                onClick={() => setParam('class', damageClass === c ? null : c)}
-              >
-                {getDisplayName(c)}
-              </Chip>
+        }
+        active={[type, damageClass, sort !== 'id'].filter(Boolean).length}
+        count={`${items.length} shown`}
+      >
+        <div className="flex w-full gap-3 sm:w-auto">
+          <SelectBox
+            label="Type"
+            value={type}
+            onChange={(value) => setParam('type', value || null)}
+            className="min-w-0 flex-1 sm:w-44 sm:flex-none"
+          >
+            <option value="">All types</option>
+            {types.map((t) => (
+              <option key={t} value={t}>
+                {getDisplayName(t)}
+              </option>
             ))}
-            {game && (
-              <Chip
-                active={!showAll}
-                onClick={() => setParam('all', showAll ? null : '1')}
-              >
-                <span className="truncate">
-                  Up to {versionGroupLabel(game)}
-                </span>
-              </Chip>
-            )}
-          </div>
-          <ResultCount className="ml-auto shrink-0">
-            {items.length} shown
-          </ResultCount>
+          </SelectBox>
+          <SelectBox
+            label="Sort by"
+            value={sort}
+            onChange={(value) =>
+              setParam('sort', value === 'id' ? null : value)
+            }
+            className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+          >
+            <option value="id">Oldest first</option>
+            <option value="name">Name A–Z</option>
+          </SelectBox>
         </div>
-      </Panel>
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+          {/* narrow enough for all four to share a row on phones */}
+          <Chip
+            active={!damageClass}
+            onClick={() => setParam('class', null)}
+            className="max-sm:px-2.5"
+          >
+            Any
+          </Chip>
+          {CLASSES.map((c) => (
+            <Chip
+              key={c}
+              active={damageClass === c}
+              className="max-sm:px-2.5"
+              onClick={() => setParam('class', damageClass === c ? null : c)}
+            >
+              {getDisplayName(c)}
+            </Chip>
+          ))}
+          {game && (
+            <Chip
+              active={!showAll}
+              onClick={() => setParam('all', showAll ? null : '1')}
+            >
+              <span className="truncate">Up to {versionGroupLabel(game)}</span>
+            </Chip>
+          )}
+        </div>
+      </FilterPanel>
 
       <div className={cn('transition-opacity', isPending && 'opacity-60')}>
         <MoveRowList

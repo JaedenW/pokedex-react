@@ -16,6 +16,7 @@ export default function GameStage({
   speciesId,
   colour,
   shiny = false,
+  still = false,
   alt = '',
   className,
 }: {
@@ -23,15 +24,19 @@ export default function GameStage({
   speciesId: number;
   colour?: string;
   shiny?: boolean;
+  /** Leave out moving pictures, which run to megabytes */
+  still?: boolean;
   alt?: string;
   className?: string;
 }) {
   const { design } = useTheme();
-  const own = design && gameSprite(design, pokemon, shiny);
+  const own =
+    design && !(still && design.sprites.heavy)
+      ? gameSprite(design, pokemon, shiny)
+      : undefined;
   // a Pokémon the game never had still looks at home beside those it did
-  const stillDrawn = design?.sprites.pixels
-    ? [pokemonSpriteUrl(pokemon.id, shiny)]
-    : [homeRenderUrl(pokemon.id, shiny)];
+  const sprite = pokemonSpriteUrl(pokemon.id, shiny);
+  const render = homeRenderUrl(pokemon.id, shiny);
 
   return (
     <div
@@ -40,11 +45,12 @@ export default function GameStage({
     >
       <div className="stand" />
       <FallbackImage
-        key={`${pokemon.id}${shiny}${own}`}
+        key={design?.sprites.pixels ? 'dots' : 'model'}
+        previews={design?.sprites.pixels ? undefined : [sprite, render]}
         lazy={false}
         sources={[
           own,
-          ...stillDrawn,
+          design?.sprites.pixels ? sprite : render,
           officialArtworkUrl(pokemon.id, shiny),
           officialArtworkUrl(speciesId, shiny),
         ]}

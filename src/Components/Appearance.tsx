@@ -60,8 +60,6 @@ function useAppearanceDialog() {
 export function LookPicker() {
   const { look, update } = useTheme();
   const { setOpen } = useAppearanceDialog();
-  const Icon = LOOK_ICONS[look];
-
   return (
     <>
       <div
@@ -96,12 +94,12 @@ export function LookPicker() {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label={`Appearance: ${LOOKS[look].label}`}
-        title="Appearance"
-        className="flex size-[min(2.75rem,12vw)] shrink-0 items-center justify-center rounded-key bg-on-bar/10 transition hover:bg-on-bar/20"
+        aria-label={`Theme: ${LOOKS[look].label}`}
+        title="Theme"
+        className="flex h-[min(2.75rem,12vw)] shrink-0 flex-col items-center justify-center rounded-key bg-on-bar/10 px-1.5 transition hover:bg-on-bar/20 lg:w-11"
       >
-        <Icon className="size-[min(1.5rem,6vw)] lg:hidden" />
-        <PaletteIcon className="hidden size-6 lg:block" />
+        <PaletteIcon className="size-5 lg:size-6" />
+        <span className="t-bar font-semibold lg:hidden">Theme</span>
       </button>
     </>
   );
@@ -201,7 +199,7 @@ export function AppearanceDialog() {
   const { look, update } = useTheme();
   const { open, setOpen } = useAppearanceDialog();
   return (
-    <Modal open={open} onClose={() => setOpen(false)} label="Appearance">
+    <Modal open={open} onClose={() => setOpen(false)} label="Theme">
       <div className="space-y-6">
         <div
           role="group"

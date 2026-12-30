@@ -17,11 +17,12 @@ import { PartBoundary } from './ErrorBoundary';
 import GameStage from './GameStage';
 import type { GridEntry } from './PokemonCard';
 import PokemonSprite from './PokemonSprite';
-import TypeBadge from './TypeBadge';
+import TypeBadge, { TypeIcon } from './TypeBadge';
 import { Loading, buttonClass } from './ui';
 
-// moving the pointer down the list shouldn't load everything it passes
-const SETTLE_MS = 140;
+// Only a pointer that comes to rest picks: crossing the list on the way to the
+// preview, or just moving down it, leaves the picked one alone
+const SETTLE_MS = 120;
 
 /** The top screen: the picked Pokémon, with its entry from the game. */
 function Preview({ species: { name, url }, number }: GridEntry) {
@@ -41,6 +42,8 @@ function Preview({ species: { name, url }, number }: GridEntry) {
         <h2 className="min-w-0 truncate t-h2">{getDisplayName(name)}</h2>
       </div>
       <GameStage
+        key={name}
+        still
         pokemon={pokemon}
         speciesId={species.id}
         colour={typeColours[types[0]]}
@@ -66,7 +69,14 @@ function Preview({ species: { name, url }, number }: GridEntry) {
 }
 
 /** The Pokédex as the games show it: a list, and a screen with the one picked. */
-export default function GameDex({ entries }: { entries: GridEntry[] }) {
+export default function GameDex({
+  entries,
+  typesOf,
+}: {
+  entries: GridEntry[];
+  /** Undefined until they have loaded */
+  typesOf: (id: number) => string[] | undefined;
+}) {
   const [picked, setPicked] = React.useState(entries[0].species.name);
   const shown = React.useDeferredValue(picked);
   const entry = entries.find((e) => e.species.name === shown) ?? entries[0];
@@ -83,7 +93,7 @@ export default function GameDex({ entries }: { entries: GridEntry[] }) {
       {/* touch screens have no pointer to pick with, so phones go straight in */}
       <div className="hidden lg:sticky lg:top-4 lg:block">
         <PartBoundary resetKey={entry.species.name}>
-          <React.Suspense fallback={<Loading className="h-96 frame" />}>
+          <React.Suspense fallback={<Loading className="h-96 frame p-4" />}>
             <Preview {...entry} />
           </React.Suspense>
         </PartBoundary>
@@ -93,7 +103,8 @@ export default function GameDex({ entries }: { entries: GridEntry[] }) {
           <li key={species.name}>
             <Link
               to={pokemonHref(species.name)}
-              onPointerEnter={() => settleOn(species.name)}
+              onPointerMove={() => settleOn(species.name)}
+              onPointerLeave={() => clearTimeout(timer.current)}
               onFocus={() => settleOn(species.name)}
               className={cn(
                 'flex h-16 items-center gap-3 row row-hover pr-4 pl-2 transition',
@@ -110,6 +121,12 @@ export default function GameDex({ entries }: { entries: GridEntry[] }) {
               </span>
               <span className="min-w-0 truncate t-body font-bold">
                 {getDisplayName(species.name)}
+              </span>
+              {/* beside the list, the preview has them */}
+              <span className="ml-auto flex shrink-0 gap-1 lg:hidden">
+                {typesOf(idFromUrl(species.url))?.map((type) => (
+                  <TypeIcon key={type} name={type} className="size-6" />
+                ))}
               </span>
             </Link>
           </li>

@@ -37,6 +37,9 @@
     --backdrop: #101014;
     --page: #101014;
     --surface: #19191f;
+    --sunken: #24242c;
+    --line: #33333e;
+    --muted: #a5a5b4;
     --ink: #f1f1f6;
     --bar: #101014;
     --on-bar: #f1f1f6;
@@ -276,6 +279,19 @@
     font-family: ui-sans-serif, system-ui, sans-serif;
     font-size: 1.0625rem;
   }
+}
+
+/* a link that has been followed, until its page is ready */
+a[data-opening] {
+  opacity: 0.6;
+  scale: 0.985;
+}
+/* a small stand-in for a picture on its way, and the one it takes over from */
+img[data-stand-in] {
+  opacity: 0.75;
+}
+img[data-waiting] {
+  opacity: 0.45;
 }
 
 .progress-line,

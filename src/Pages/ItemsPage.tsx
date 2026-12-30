@@ -11,16 +11,10 @@ import { useLoadMoreOnVisible } from '../Hooks/useLoadMoreOnVisible';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
 import ItemImage from '../Components/ItemImage';
+import FilterPanel from '../Components/FilterPanel';
 import PageHeader from '../Components/PageHeader';
 import SectionTabs, { ITEM_TABS } from '../Components/SectionTabs';
-import {
-  EmptyState,
-  Page,
-  Panel,
-  ResultCount,
-  SearchInput,
-  SelectBox,
-} from '../Components/ui';
+import { EmptyState, Page, SearchInput, SelectBox } from '../Components/ui';
 import { matches } from '../Utils/search';
 import { getDisplayName } from '../Utils/text';
 import { cn } from '../Utils/cn';
@@ -70,31 +64,32 @@ export default function ItemsPage() {
       <PageHeader title="Items" subtitle={`${index.count} items`} />
       <SectionTabs tabs={ITEM_TABS} />
 
-      <Panel className="mb-5">
-        <div className="flex flex-wrap gap-3">
+      <FilterPanel
+        search={
           <SearchInput
             label="Search items"
-            placeholder="Search items…"
+            placeholder="Search…"
             value={query}
             onChange={setQuery}
-            className="min-w-52 flex-1"
           />
-          <SelectBox
-            label="Category"
-            value={category}
-            onChange={(value) => setParam('category', value || null)}
-            className="w-64"
-          >
-            <option value="">All categories</option>
-            {categories.results.map((c) => (
-              <option key={c.name} value={c.name}>
-                {getDisplayName(c.name)}
-              </option>
-            ))}
-          </SelectBox>
-        </div>
-        <ResultCount className="mt-3">{items.length} shown</ResultCount>
-      </Panel>
+        }
+        active={Number(Boolean(category))}
+        count={`${items.length} shown`}
+      >
+        <SelectBox
+          label="Category"
+          value={category}
+          onChange={(value) => setParam('category', value || null)}
+          className="w-full sm:w-64"
+        >
+          <option value="">All categories</option>
+          {categories.results.map((c) => (
+            <option key={c.name} value={c.name}>
+              {getDisplayName(c.name)}
+            </option>
+          ))}
+        </SelectBox>
+      </FilterPanel>
 
       <div className={cn('transition-opacity', isPending && 'opacity-60')}>
         {items.length ? (

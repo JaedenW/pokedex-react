@@ -2,11 +2,24 @@ import { pokemonSpriteUrl, versionSpriteUrl } from '../api/sprites';
 import type { Pokemon } from '../types/pokeapi';
 import type { GameDesign } from './games';
 
-/** Whether someone has asked for less movement, or less data. */
-function wantsStill() {
-  const { connection } = navigator as { connection?: { saveData?: boolean } };
+interface Connection {
+  saveData?: boolean;
+  effectiveType?: string;
+  /** Megabits a second */
+  downlink?: number;
+}
+
+/** Whether to leave a moving picture out, to spare the reader or the wait. */
+function wantsStill(extension: string) {
+  const { connection = {} } = navigator as { connection?: Connection };
+  // the Switch games' run to 4 MB, half a minute's wait on a slow connection
+  const tooSlow =
+    extension === 'webp' &&
+    ((connection.effectiveType ?? '4g') !== '4g' ||
+      (connection.downlink ?? 10) < 5);
   return (
-    connection?.saveData === true ||
+    tooSlow ||
+    connection.saveData === true ||
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 }
@@ -26,7 +39,7 @@ export function gameSprite(
   shiny: boolean
 ) {
   const { generation, game, transparent, extension } = design.sprites;
-  if (extension !== 'png' && wantsStill()) return undefined;
+  if (extension !== 'png' && wantsStill(extension)) return undefined;
   const set = pokemon.sprites.versions?.[generation]?.[game] as
     Record<string, unknown> | undefined;
   const key = shiny ? 'front_shiny' : 'front_default';

@@ -1,20 +1,17 @@
 import React from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { prefetchPokemonCard } from '../Utils/prefetchPokemonCard';
+import { idFromUrl } from '../api/pokeapi';
+import { useGame } from '../Hooks/useGame';
+import { useListedTypes } from '../Hooks/useListedTypes';
 import { useLoadMoreOnVisible } from '../Hooks/useLoadMoreOnVisible';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
 import GameDex from './GameDex';
 import { useTheme } from '../theme/ThemeProvider';
 import PokemonCard, { type GridEntry } from './PokemonCard';
-import PokemonCardSkeleton from './PokemonCardSkeleton';
 import PokemonTile from './PokemonTile';
-import ErrorBoundary from './ErrorBoundary';
 import { cn } from '../Utils/cn';
 import { EmptyState } from './ui';
 
 const BATCH_SIZE = { cards: 24, compact: 60 };
-// Lets the visible batch start its requests before the next batch is warmed
-const PREFETCH_DELAY_MS = 600;
 
 interface PokemonGridProps {
   entries: GridEntry[];
@@ -32,7 +29,6 @@ function PokemonGrid({
   emptyTitle = 'No Pokémon match',
   emptyHint,
 }: PokemonGridProps) {
-  const queryClient = useQueryClient();
   const { look } = useTheme();
   const batch = BATCH_SIZE[view];
 
@@ -40,30 +36,24 @@ function PokemonGrid({
   const hasMore = visibleCount < entries.length;
   const sentinelRef = useLoadMoreOnVisible(loadMore, hasMore, visibleCount);
 
-  React.useEffect(() => {
-    if (view !== 'cards' || look !== 'modern') return;
-    const timer = setTimeout(() => {
-      entries
-        .slice(visibleCount, visibleCount + batch)
-        .forEach(({ species }) =>
-          prefetchPokemonCard(queryClient, species.url)
-        );
-    }, PREFETCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [entries, visibleCount, queryClient, view, batch, look]);
+  const visible = entries.slice(0, visibleCount);
+  const { generation } = useGame();
+  const typesOf = useListedTypes(
+    visible.map(({ species }) => idFromUrl(species.url)),
+    generation
+  );
 
   if (!entries.length) {
     return <EmptyState title={emptyTitle}>{emptyHint}</EmptyState>;
   }
 
-  const visible = entries.slice(0, visibleCount);
   // the first leads the page, unless there are too few to go round it
   const isFeatured = (index: number) => index === 0 && entries.length > 8;
 
   return (
     <div>
       {view === 'cards' && look === 'game' ? (
-        <GameDex entries={visible} />
+        <GameDex entries={visible} typesOf={typesOf} />
       ) : view === 'cards' ? (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {visible.map((entry, index) => (
@@ -71,15 +61,11 @@ function PokemonGrid({
               key={entry.species.name}
               className={cn(isFeatured(index) && 'sm:col-span-2 sm:row-span-2')}
             >
-              {/* a card that can't load still leads to its page */}
-              <ErrorBoundary
-                resetKey=""
-                fallback={() => <PokemonTile {...entry} />}
-              >
-                <React.Suspense fallback={<PokemonCardSkeleton />}>
-                  <PokemonCard {...entry} featured={isFeatured(index)} />
-                </React.Suspense>
-              </ErrorBoundary>
+              <PokemonCard
+                {...entry}
+                types={typesOf(idFromUrl(entry.species.url))}
+                featured={isFeatured(index)}
+              />
             </li>
           ))}
         </ul>

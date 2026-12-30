@@ -10,7 +10,7 @@ import { DEFAULT_TYPE_COLOUR, typeColours } from '../../Utils/typeColours';
 import { deepen } from '../../theme/colour';
 import { useTheme } from '../../theme/ThemeProvider';
 import GameStage from '../GameStage';
-import { officialArtworkUrl } from '../../api/sprites';
+import { officialArtworkUrl, pokemonSpriteUrl } from '../../api/sprites';
 import FallbackImage from '../FallbackImage';
 import TypeBadge from '../TypeBadge';
 import { PokeballOutline, SoundIcon, SparkleIcon, TeamIcon } from '../Icons';
@@ -196,8 +196,8 @@ export default function PokemonHero({
           {buttons}
         </div>
         <FallbackImage
-          key={`${pokemon.id}${key}`}
           lazy={false}
+          previews={[pokemonSpriteUrl(pokemon.id, shiny)]}
           sources={[
             artwork?.[key],
             officialArtworkUrl(pokemon.id, shiny),

@@ -198,3 +198,11 @@ export const PaletteIcon = (p: IconProps) => (
     <path d="M7.5 11.5h.01M10.5 7.5h.01M15 7.5h.01" />
   </Icon>
 );
+
+export const FilterIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="8" cy="17" r="2" />
+  </Icon>
+);

@@ -119,6 +119,12 @@ function SelectorContent() {
   const current = games.find((g) => g.name === game);
   const gameDexes = current?.pokedexes ?? [];
 
+  // out of the way at once, so the page can be seen to follow
+  function choose(name: string | null, firstDex?: string) {
+    void chooseGame(name, firstDex);
+    closeSelector();
+  }
+
   return (
     <div className="space-y-6">
       <p className="t-body text-muted">
@@ -131,7 +137,7 @@ function SelectorContent() {
       <section>
         <Heading>Game</Heading>
         <div className="mb-4">
-          <Choice current={game === null} onClick={() => chooseGame(null)}>
+          <Choice current={game === null} onClick={() => choose(null)}>
             All games
           </Choice>
         </div>
@@ -146,9 +152,7 @@ function SelectorContent() {
                   <Choice
                     key={item.name}
                     current={item.name === game}
-                    onClick={() =>
-                      chooseGame(item.name, item.pokedexes[0]?.name)
-                    }
+                    onClick={() => choose(item.name, item.pokedexes[0]?.name)}
                   >
                     {look === 'game' && <DesignSwatch game={item.name} />}
                     {versionGroupLabel(item.name)}

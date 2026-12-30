@@ -6,19 +6,12 @@ import { useGame } from '../Hooks/useGame';
 import { useTypeMembers } from '../Hooks/useTypeMembers';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
 import PageHeader from '../Components/PageHeader';
-import DexPicker from '../Components/DexPicker';
+import FilterPanel from '../Components/FilterPanel';
 import { useSelection } from '../Utils/selection';
 import PokemonGrid from '../Components/PokemonGrid';
 import type { GridEntry } from '../Components/PokemonCard';
 import { GridIcon, ListIcon } from '../Components/Icons';
-import {
-  Chip,
-  Page,
-  Panel,
-  ResultCount,
-  SearchInput,
-  SelectBox,
-} from '../Components/ui';
+import { Chip, Page, SearchInput, SelectBox } from '../Components/ui';
 import { matches, matchesNumber } from '../Utils/search';
 import { TYPES } from '../Utils/typeChart';
 import { typesInGeneration } from '../Utils/teamPlan';
@@ -133,56 +126,72 @@ export default function DexPage() {
           regionName ? `${getDisplayName(regionName)} region` : 'All regions'
         }
         title={title}
-        actions={<DexPicker />}
+        subtitle={`${all.length} Pokémon`}
       />
 
-      <Panel className="mb-5" bodyClassName="space-y-3 sm:space-y-4">
-        <div className="flex flex-wrap gap-3">
+      <FilterPanel
+        search={
           <SearchInput
             label="Filter this Pokédex"
-            placeholder="Filter by name or number…"
+            placeholder="Name or number"
             value={query}
             onChange={setQuery}
-            className="min-w-52 flex-1"
           />
-          <SelectBox
-            label="Sort by"
-            value={sort}
-            onChange={(value) =>
-              setParam('sort', value === 'number' ? null : value)
-            }
-            className="w-40"
-          >
-            <option value="number">Number</option>
-            <option value="name">Name A–Z</option>
-          </SelectBox>
-          <div className="flex overflow-hidden rounded-key border-2 border-line bg-surface">
-            {(
-              [
-                ['cards', 'Card view', GridIcon],
-                ['compact', 'Compact view', ListIcon],
-              ] as const
-            ).map(([id, viewLabel, ViewIcon]) => (
-              <button
-                key={id}
-                type="button"
-                aria-label={viewLabel}
-                aria-pressed={view === id}
-                onClick={() => setParam('view', id === 'cards' ? null : id)}
-                className={cn(
-                  'flex w-12 items-center justify-center transition',
-                  view === id
-                    ? 'bg-strong text-on-strong'
-                    : 'text-ink hover:bg-sunken'
-                )}
-              >
-                <ViewIcon className="size-5" />
-              </button>
-            ))}
-          </div>
+        }
+        active={selectedTypes.length + Number(sort !== 'number')}
+        count={
+          filtersActive
+            ? `${entries.length} of ${all.length} shown`
+            : `${all.length} Pokémon`
+        }
+        action={
+          filtersActive && (
+            <button
+              type="button"
+              onClick={() => clear('types')}
+              className="t-small font-bold text-danger underline underline-offset-2"
+            >
+              Clear filters
+            </button>
+          )
+        }
+      >
+        <SelectBox
+          label="Sort by"
+          value={sort}
+          onChange={(value) =>
+            setParam('sort', value === 'number' ? null : value)
+          }
+          className="min-w-0 flex-1 sm:w-40 sm:flex-none"
+        >
+          <option value="number">Number</option>
+          <option value="name">Name A–Z</option>
+        </SelectBox>
+        <div className="flex overflow-hidden rounded-key border-2 border-line bg-surface">
+          {(
+            [
+              ['cards', 'Card view', GridIcon],
+              ['compact', 'Compact view', ListIcon],
+            ] as const
+          ).map(([id, viewLabel, ViewIcon]) => (
+            <button
+              key={id}
+              type="button"
+              aria-label={viewLabel}
+              aria-pressed={view === id}
+              onClick={() => setParam('view', id === 'cards' ? null : id)}
+              className={cn(
+                'flex w-12 items-center justify-center transition',
+                view === id
+                  ? 'bg-strong text-on-strong'
+                  : 'text-ink hover:bg-sunken'
+              )}
+            >
+              <ViewIcon className="size-5" />
+            </button>
+          ))}
         </div>
-
-        <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
+        <div className="flex w-full flex-wrap items-center gap-2">
           <span className="shrink-0 t-label text-muted">Type</span>
           {TYPES.filter(
             (type) =>
@@ -202,24 +211,7 @@ export default function DexPage() {
             </Chip>
           ))}
         </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <ResultCount>
-            {filtersActive
-              ? `${entries.length} of ${all.length} shown`
-              : `${all.length} Pokémon`}
-          </ResultCount>
-          {filtersActive && (
-            <button
-              type="button"
-              onClick={() => clear('types')}
-              className="t-small font-bold text-danger underline underline-offset-2"
-            >
-              Clear filters
-            </button>
-          )}
-        </div>
-      </Panel>
+      </FilterPanel>
 
       <div className={cn('transition-opacity', isPending && 'opacity-60')}>
         <PokemonGrid

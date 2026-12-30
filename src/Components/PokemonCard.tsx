@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 import { pokemonHref } from '../Utils/dex';
 import { formatDexNumber, getDisplayName } from '../Utils/text';
 import { DEFAULT_TYPE_COLOUR, typeColours } from '../Utils/typeColours';
-import { officialArtworkUrl } from '../api/sprites';
-import { usePokemonOf } from '../Hooks/usePokemonOf';
+import { idFromUrl } from '../api/pokeapi';
+import { officialArtworkUrl, pokemonSpriteUrl } from '../api/sprites';
 import { cn } from '../Utils/cn';
 import FallbackImage from './FallbackImage';
 import TypeBadge from './TypeBadge';
@@ -16,25 +16,35 @@ export interface GridEntry {
   number: number;
 }
 
-/** One Pokémon on a tile of its type's colour. */
+/**
+ * One Pokémon on a tile of its type's colour. All but the types is known from
+ * the list itself, so the tile is there at once and the colour follows.
+ */
 export default function PokemonCard({
   species,
   number,
+  types,
   featured = false,
 }: GridEntry & {
+  /** Undefined until they have loaded */
+  types: string[] | undefined;
   /** Drawn large, at the head of the list */
   featured?: boolean;
 }) {
   const { name, url } = species;
-  const { pokemon, types } = usePokemonOf(url);
+  const id = idFromUrl(url);
+  const colour = types && (typeColours[types[0]] ?? DEFAULT_TYPE_COLOUR);
 
   return (
     <Link
       to={pokemonHref(name)}
-      className="group type-tile relative flex h-full min-h-44 flex-col overflow-hidden rounded-frame p-4 transition motion-safe:hover:-translate-y-1"
+      className={cn(
+        'group relative flex h-full min-h-44 flex-col overflow-hidden rounded-frame p-4 transition motion-safe:hover:-translate-y-1',
+        types ? 'type-tile' : 'bg-sunken'
+      )}
       style={
         {
-          '--type': typeColours[types[0]] ?? DEFAULT_TYPE_COLOUR,
+          '--type': colour,
         } as CSSProperties
       }
     >
@@ -50,10 +60,8 @@ export default function PokemonCard({
         {formatDexNumber(number)}
       </span>
       <FallbackImage
-        sources={[
-          officialArtworkUrl(pokemon.id),
-          pokemon.sprites.front_default,
-        ]}
+        previews={[pokemonSpriteUrl(id)]}
+        sources={[officialArtworkUrl(id)]}
         className={cn(
           'mt-auto ml-auto object-contain transition motion-safe:group-hover:scale-105',
           featured
@@ -62,7 +70,7 @@ export default function PokemonCard({
         )}
       />
       <span className="absolute bottom-3 left-3 z-10 flex flex-col items-start gap-1">
-        {types.map((type) => (
+        {types?.map((type) => (
           <TypeBadge key={type} name={type} linked={false} size="sm" />
         ))}
       </span>

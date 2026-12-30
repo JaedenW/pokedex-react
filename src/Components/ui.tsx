@@ -1,6 +1,5 @@
 import React, { type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import Spinner from './Spinner';
 import { CloseIcon, SearchIcon } from './Icons';
 import { useDialog } from '../Hooks/useDialog';
 import { cn } from '../Utils/cn';
@@ -81,12 +80,23 @@ export function Prose({ children }: { children: string }) {
   );
 }
 
+/** The outline of a list or panel while it loads. */
 export function Loading({ className }: { className?: string }) {
   return (
     <div
-      className={cn('flex items-center justify-center', className ?? 'h-48')}
+      role="status"
+      aria-label="Loading"
+      className={cn(
+        'flex flex-col gap-2.5 overflow-hidden',
+        className ?? 'h-48'
+      )}
     >
-      <Spinner />
+      {[0, 1, 2, 3].map((row) => (
+        <div
+          key={row}
+          className="min-h-9 flex-1 rounded-row bg-line/60 motion-safe:animate-pulse"
+        />
+      ))}
     </div>
   );
 }

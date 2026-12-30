@@ -1,21 +1,48 @@
 import React from 'react';
+import { loadImage } from '../Utils/imageLoads';
+import { imagePlan } from '../Utils/imageSteps';
 import { cn } from '../Utils/cn';
 import { PokeballOutline } from './Icons';
 
-/** Tries each picture in turn; not every form has every kind of artwork. */
+const NONE: string[] = [];
+
+/**
+ * Tries each picture in turn; not every form has every kind of artwork. When
+ * the picture changes, the old one stays until the new one has loaded, so give
+ * it a `key` if it can come to be of something else.
+ */
 export default function FallbackImage({
   sources,
+  previews = NONE,
   alt = '',
   className,
   lazy = true,
 }: {
   sources: (string | null | undefined)[];
+  /** Lighter pictures to show while the real one loads, lightest first */
+  previews?: string[];
   alt?: string;
   className?: string;
   lazy?: boolean;
 }) {
-  const [failed, setFailed] = React.useState<string[]>([]);
-  const src = sources.find((source) => source && !failed.includes(source));
+  const [failed, setFailed] = React.useState(NONE);
+  const [shown, setShown] = React.useState<string>();
+  const { src, next, waiting } = imagePlan({
+    sources,
+    previews,
+    shown,
+    failed,
+  });
+  const fail = (url: string) => setFailed((list) => [...list, url]);
+
+  React.useEffect(() => {
+    if (!next) return;
+    return loadImage(
+      next,
+      () => setShown(next),
+      () => fail(next)
+    );
+  }, [next]);
 
   if (!src) {
     return (
@@ -33,12 +60,16 @@ export default function FallbackImage({
   }
   return (
     <img
-      key={src}
       src={src}
       alt={alt}
       loading={lazy ? 'lazy' : undefined}
       decoding="async"
-      onError={() => setFailed((list) => [...list, src])}
+      data-stand-in={
+        (previews.includes(src) && src === previews[0]) || undefined
+      }
+      data-waiting={waiting || undefined}
+      onLoad={() => setShown(src)}
+      onError={() => fail(src)}
       className={className}
     />
   );

@@ -39,6 +39,10 @@ export default function TypeBadge({
     linked &&
       // small badges keep their look but get a thumb-sized tap area
       'relative transition after:absolute after:inset-x-0 after:-inset-y-2 hover:brightness-110',
+    linked &&
+      size === 'sm' &&
+      // for fingers they grow, so the areas of two rows don't run together
+      'pointer-coarse:my-1 pointer-coarse:h-8 pointer-coarse:after:-inset-y-1.5',
     className
   );
   const style = {

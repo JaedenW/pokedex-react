@@ -13,17 +13,21 @@ what was true in that game. The only other thing saved is how you like the site 
 look, and the app only reads from PokeAPI.
 
 **Two looks**, switched in the header
+
 - Modern: a clean wiki in light, dark or whatever the system uses, with a choice
   of eight accent colours
 - Game themed: drawn like the menus of the selected game, with its own sprites.
   All 32 games in PokeAPI have a design; with none selected it is Platinum's
 
 **Pokédex**
+
 - The National Dex plus every regional Pokédex
 - Filter by name, number or type; sort by number or name; card or compact view
-- Loads as you scroll, with placeholders that match the real cards
+- Loads as you scroll; names and small pictures come first, then types, colours
+  and full artwork
 
 **Pokémon pages** (`/pokemon/:name`, which also accept ids and form names)
+
 - Official artwork with a shiny toggle, plus the cry
 - Pokédex entries, base stats with level 100 ranges, EV yield, abilities, held
   items and type matchups, using the selected game's rules
@@ -34,6 +38,7 @@ look, and the app only reads from PokeAPI.
 - Previous and next Pokémon (← → keys, or swipe on a phone)
 
 **Moves**
+
 - Moves and abilities, each with a browser and a detail page, limited to what
   existed in the selected game (with a toggle to show everything)
 - A move's values as they were in the selected game, its history of changes,
@@ -41,15 +46,18 @@ look, and the app only reads from PokeAPI.
 - The full TM, TR and HM list for any game
 
 **Items**
+
 - Every item with prices by game, the moves a TM teaches by game, and effects
 - Every berry with flavours, growth and Natural Gift
 
 **World**
+
 - Games, with their versions, regions, Pokédexes and move methods
 - Regions, their locations, and what can be caught in each area by game
 - Generations, with what each one introduced
 
 **Guide**
+
 - The team planner: build a team of six for any game and see shared weaknesses
   and offensive coverage under that game's rules. Regional and alternate forms
   can join too. The team lives in the link
@@ -64,6 +72,7 @@ look, and the app only reads from PokeAPI.
   Pokéathlon stats and languages
 
 **Navigation**
+
 - Search everything with Ctrl/⌘ + K or `/`: Pokémon, moves, abilities, items,
   berries, types, locations, natures, games and Guide pages
 - Top bar on desktop, bottom tabs on phones and tablets, with tabs inside each
