@@ -104,12 +104,6 @@ const SAYINGS: [RegExp, Filters, Kind?][] = [
   [/\blegendar(?:y|ies)\b/, { rank: 'legendary' }, 'pokemon'],
   [/\bmythicals?\b/, { rank: 'mythical' }, 'pokemon'],
   [/\bbab(?:y|ies)\b/, { rank: 'baby' }, 'pokemon'],
-  [
-    /\b(?:not caught(?: yet)?|havent caught|have not caught|not yet caught|uncaught|missing|still need|need)\b/,
-    { caught: 'no' },
-    'pokemon',
-  ],
-  [/\bcaught\b/, { caught: 'yes' }, 'pokemon'],
   [/\bphysical\b/, { class: 'physical' }, 'moves'],
   [/\bspecial\b/, { class: 'special' }, 'moves'],
   [/\bstatus\b/, { class: 'status' }, 'moves'],

@@ -41,7 +41,7 @@ function CosmeticForms({ pokemon }: { pokemon: Pokemon }) {
 
   return (
     <Panel title={`${forms.length} appearances`}>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2.5">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
         {forms.map((form) => (
           <SpriteTile
             key={form.name}

@@ -36,15 +36,15 @@ export default function NotFoundPage() {
           <MonRow key={mon.id} mon={mon} />
         ))}
       </div>
-      <div className="mt-6 flex flex-wrap gap-2.5">
+      <div className="mt-6 flex flex-wrap gap-2">
         <Link
           to={`/ask?q=${encodeURIComponent(getDisplayName(word))}`}
           className={buttonClass('primary', 'md')}
         >
           Ask for it
         </Link>
-        <Link to="/" className={buttonClass('secondary', 'md')}>
-          Back to the start
+        <Link to="/dex" className={buttonClass('secondary', 'md')}>
+          Open the Dex
         </Link>
       </div>
     </Page>

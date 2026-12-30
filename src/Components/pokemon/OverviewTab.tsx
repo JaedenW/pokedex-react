@@ -1,7 +1,8 @@
+import SelectBox, { type Choice } from '../Select';
 import React from 'react';
 import Link from '../Link';
 import { useAbility } from '../../api/pokeapi';
-import { Loading, Panel, SelectBox } from '../ui';
+import { Loading, Panel } from '../ui';
 import ItemImage from '../ItemImage';
 import {
   englishEffect,
@@ -54,13 +55,8 @@ function PokedexEntry({ species }: { species: PokemonSpecies }) {
           value={version}
           onChange={setVersion}
           className="w-52"
-        >
-          {versions.map((name) => (
-            <option key={name} value={name}>
-              {versionLabel(name)}
-            </option>
-          ))}
-        </SelectBox>
+          options={versions.map((name): Choice => [name, versionLabel(name)])}
+        />
       }
     >
       <p className="max-w-prose t-body">{selected?.flavor_text}</p>
@@ -109,7 +105,7 @@ function Facts({ species, pokemon }: TabProps) {
   const note = 'text-muted font-normal t-small';
 
   return (
-    <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <Fact label="Height">
         {heightM} m{' '}
         <span className={note}>
@@ -327,7 +323,7 @@ export default function OverviewTab({ species, pokemon }: TabProps) {
     : pokemon.types.map((t) => t.type.name);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+    <div className="pairs">
       <div className="space-y-4">
         <PokedexEntry species={species} />
         <Panel title="Base stats">

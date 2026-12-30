@@ -1,10 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { officialArtworkUrl, pokemonSpriteUrl } from '../api/sprites';
-import { change, useJournal } from '../data/journal';
 import type { Mon } from '../data/decode';
-import { announce } from '../Utils/announce';
 import { cn } from '../Utils/cn';
-import { useSelection } from '../Utils/selection';
 import {
   DEFAULT_TYPE_COLOUR,
   typeColours,
@@ -13,7 +10,6 @@ import {
 import { deepen } from '../theme/colour';
 import { getDisplayName } from '../Utils/text';
 import FallbackImage from './FallbackImage';
-import { CheckIcon, PlusIcon } from './Icons';
 import Link from './Link';
 import PokemonSprite from './PokemonSprite';
 
@@ -35,7 +31,7 @@ export const TypeDot = ({
   className?: string;
 }) => (
   <span
-    title={getDisplayName(type)}
+    data-tip={getDisplayName(type)}
     style={typeStyle(type)}
     className={cn(
       'inline-block shrink-0 rounded-full bg-(--type) ring-1 ring-ink/20',
@@ -94,7 +90,12 @@ export const Heading = ({
   action?: ReactNode;
   as?: 'h1' | 'h2';
 }) => (
-  <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+  <div
+    className={cn(
+      'mb-4 flex flex-wrap justify-between gap-x-4 gap-y-3',
+      note ? 'items-end' : 'items-center'
+    )}
+  >
     <div className="min-w-0">
       <Tag className={Tag === 'h1' ? 't-h1' : 't-h2'}>{title}</Tag>
       {note && <p className="mt-1.5 max-w-prose t-body text-muted">{note}</p>}
@@ -136,60 +137,3 @@ export const MonRow = ({
     )}
   </Link>
 );
-
-/* ---------- what is kept ---------- */
-
-export function useCaught() {
-  const { game } = useSelection();
-  const { caught } = useJournal();
-  return new Set(caught[game ?? '']);
-}
-
-export function useCatch() {
-  const { game } = useSelection();
-  return (mons: Mon[], on: boolean) => {
-    change({ do: 'catch', game: game ?? '', ids: mons.map((m) => m.id), on });
-    if (mons.length === 1) {
-      announce(`${mons[0].name} ${on ? 'caught' : 'not caught'}`);
-    }
-  };
-}
-
-/** Puts a Pokémon in the pocket, or takes it out. */
-export function PocketButton({
-  mon,
-  className,
-  children,
-}: {
-  mon: Pick<Mon, 'slug' | 'name'>;
-  className?: string;
-  /** Words beside the mark */
-  children?: (inPocket: boolean) => ReactNode;
-}) {
-  const inPocket = useJournal().pocket.includes(mon.slug);
-  const Mark = inPocket ? CheckIcon : PlusIcon;
-  return (
-    <button
-      type="button"
-      aria-pressed={inPocket}
-      aria-label={children ? undefined : `${mon.name} in your pocket`}
-      title={inPocket ? 'Take out of your pocket' : 'Put in your pocket'}
-      onClick={() => {
-        change({ do: 'pocket', slug: mon.slug });
-        announce(
-          `${mon.name} ${inPocket ? 'taken out of' : 'put in'} your pocket`
-        );
-      }}
-      className={
-        className ??
-        cn(
-          'flex size-11 items-center justify-center rounded-full',
-          inPocket ? 'bg-strong text-on-strong' : 'bg-surface text-ink'
-        )
-      }
-    >
-      <Mark className="size-5 shrink-0" />
-      {children?.(inPocket)}
-    </button>
-  );
-}

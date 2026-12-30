@@ -66,7 +66,7 @@ function History({ move }: { move: Move }) {
   if (!rows.length && !move.effect_changes.length) return null;
 
   return (
-    <Panel title="How it has changed" className="lg:col-span-2">
+    <Panel title="How it has changed" className="mb-4">
       <ul className="space-y-2 t-body">
         {rows.map((row) => (
           <li key={row.version_group.name}>
@@ -305,7 +305,7 @@ function InThisGame({ slug }: { slug: string }) {
                 key={mon.id}
                 to={`/pokemon/${mon.slug}`}
                 aria-label={mon.name}
-                title={mon.name}
+                data-tip={mon.name}
                 className="rounded-row transition hover:bg-sunken"
               >
                 <PokemonSprite id={mon.form} className="size-14" />
@@ -317,7 +317,7 @@ function InThisGame({ slug }: { slug: string }) {
       {next.length > 0 && (
         <>
           <h2 className="mt-6 mb-3 t-h3">Where next</h2>
-          <ul className="grid gap-2 md:grid-cols-2">
+          <ul className="grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
             {next.map(([label, to]) => (
               <li key={to}>
                 <Link
@@ -392,7 +392,7 @@ export default function MovePage() {
         }
       />
 
-      <dl className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile label="Power" value={values.power ?? '—'} />
         <StatTile
           label="Accuracy"
@@ -426,7 +426,7 @@ export default function MovePage() {
         </React.Suspense>
       </PartBoundary>
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+      <div className="pairs mb-4">
         <Panel title="What it does">
           <Prose>{description || 'No description available.'}</Prose>
           {ailment && (
@@ -472,7 +472,7 @@ export default function MovePage() {
         <GameTextPanel entries={move.flavor_text_entries} />
       </div>
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+      <div className="pairs mb-4">
         {move.stat_changes.length > 0 && (
           <Panel title="Stat changes">
             <LinkChips
@@ -503,8 +503,8 @@ export default function MovePage() {
             <MachinesPanel move={move} />
           </React.Suspense>
         )}
-        <History move={move} />
       </div>
+      <History move={move} />
 
       <Panel
         title={`Learned by ${move.learned_by_pokemon.length} Pokémon across every game`}

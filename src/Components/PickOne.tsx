@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link as PlainLink } from 'react-router';
 import type { Mon } from '../data/decode';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
 import { matches } from '../Utils/search';
@@ -11,12 +12,16 @@ import { EmptyState, SearchInput, ShowMore } from './ui';
 export default function PickOne({
   mons,
   to,
+  replace = false,
 }: {
   mons: Mon[];
   to: (mon: Mon) => string;
+  /** It only changes this page, and is no step on the trail */
+  replace?: boolean;
 }) {
   const [query, setQuery] = React.useState('');
   const found = mons.filter((mon) => matches(query, mon.name));
+  const Way = replace ? PlainLink : Link;
   const [count, more] = useVisibleCount(48, query);
   return (
     <>
@@ -28,14 +33,18 @@ export default function PickOne({
         className="mb-4 max-w-md"
       />
       {found.length ? (
-        <ul className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
           {found.slice(0, count).map((mon) => (
             <li key={mon.id}>
-              <Link
+              <Way
                 to={to(mon)}
+                replace={replace}
                 className="flex min-h-16 items-center gap-2 row row-hover px-2 transition"
               >
-                <PokemonSprite id={mon.form} className="size-14 shrink-0" />
+                <PokemonSprite
+                  id={mon.form}
+                  className="size-11 shrink-0 sm:size-14"
+                />
                 <span className="min-w-0 flex-1 t-body font-bold break-words">
                   {mon.name}
                 </span>
@@ -44,7 +53,7 @@ export default function PickOne({
                     <TypeDot key={type} type={type} />
                   ))}
                 </span>
-              </Link>
+              </Way>
             </li>
           ))}
         </ul>

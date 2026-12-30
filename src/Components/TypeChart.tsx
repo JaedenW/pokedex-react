@@ -83,12 +83,13 @@ export default function TypeChart({ game }: { game: GameIndex }) {
         <p className="mb-4 t-body text-muted">
           Pick the one or two types a Pokémon has.
         </p>
-        <div className="mb-5 flex flex-wrap gap-2">
+        <div className="mb-6 grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2">
           {game.types.map((type) => (
             <Chip
               key={type}
               active={both.includes(type)}
               colour={typeColours[type]}
+              className="justify-center px-2!"
               onClick={() =>
                 setPicked(
                   both.includes(type)
@@ -113,7 +114,7 @@ export default function TypeChart({ game }: { game: GameIndex }) {
           role="region"
           aria-label="Type chart"
         >
-          <table className="border-separate border-spacing-0 text-center">
+          <table className="w-full border-separate border-spacing-0 text-center">
             <thead>
               <tr>
                 <th className="sticky top-0 left-0 z-20 bg-surface p-1.5 t-label leading-tight text-muted">
@@ -134,9 +135,9 @@ export default function TypeChart({ game }: { game: GameIndex }) {
                       <td
                         key={defender}
                         onMouseEnter={() => setFocus([attacker, defender])}
-                        title={`${getDisplayName(attacker)} against ${getDisplayName(defender)}`}
+                        data-tip={`${getDisplayName(attacker)} against ${getDisplayName(defender)}`}
                         className={cn(
-                          'size-10 min-w-10 border border-surface t-body font-bold',
+                          'h-10 min-w-10 border border-surface t-body font-bold',
                           cell?.tone ?? (near ? 'bg-accent/30' : 'bg-surface')
                         )}
                       >

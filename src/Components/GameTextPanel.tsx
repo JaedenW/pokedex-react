@@ -1,8 +1,9 @@
+import SelectBox, { type Choice } from './Select';
 import React from 'react';
 import { baseGame } from '../Utils/games';
 import { useSelection } from '../Utils/selection';
 import { englishFlavorText, versionGroupLabel } from '../Utils/text';
-import { Panel, SelectBox } from './ui';
+import { Panel } from './ui';
 import type { FlavorTextEntry } from '../types/pokeapi';
 
 /** The text a game shows for a move, item or ability, picked by game. */
@@ -39,13 +40,11 @@ export default function GameTextPanel({
           value={group ?? ''}
           onChange={(value) => setPicked({ game, group: value })}
           className="w-56"
-        >
-          {flavour.map((f) => (
-            <option key={f.version_group?.name} value={f.version_group?.name}>
-              {versionGroupLabel(f.version_group?.name ?? '')}
-            </option>
-          ))}
-        </SelectBox>
+          options={flavour.map((f): Choice => {
+            const name = f.version_group?.name ?? '';
+            return [name, versionGroupLabel(name)];
+          })}
+        />
       }
     >
       <p className="t-body">

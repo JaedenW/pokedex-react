@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { Mon } from '../data/decode';
 import {
   B,
-  Ball,
   Glass,
   Hp,
   K,
@@ -27,7 +26,7 @@ const W = 240;
 const H = 160;
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { game, caught, up } = useWorld();
+  const { game, up } = useWorld();
   const cursor = useCursor(mons, 7);
   const mon = cursor.item;
   return (
@@ -43,10 +42,10 @@ export function Dex({ mons }: { mons: Mon[] }) {
             {game.roster.length}
           </T>
           <T x={5} y={28} c="w">
-            OWN
+            SHOWN
           </T>
           <T r={5} y={39} c="w">
-            {game.roster.filter((m) => caught.has(m.id)).length}
+            {mons.length}
           </T>
         </B>
         {mon && <Sprite mon={mon} x={92} y={118} />}
@@ -63,7 +62,6 @@ export function Dex({ mons }: { mons: Mon[] }) {
               h={18.3}
               c={index === cursor.at ? 'edr on' : 'edr'}
             >
-              <Ball c="sm" on={caught.has(item.id)} />
               <span>{number(item)}</span>
               <span className="cut">{up(item.name)}</span>
             </K>
@@ -77,7 +75,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
         <K to="/ask" x={4} y={144} w={110} h={16} c="w">
           SELECT: SEARCH
         </K>
-        <K to="/" x={166} y={144} w={72} h={16} c="w right">
+        <K to="/games" x={166} y={144} w={72} h={16} c="w right">
           START: MENU
         </K>
       </Glass>
@@ -412,7 +410,7 @@ export function Battle({ fight }: { fight: Fight }) {
             >
               ▶FIGHT
             </K>
-            <K to="/pocket" x={64} y={4} w={48} h={18} c="emn">
+            <K to="/dex?kind=items" x={64} y={4} w={48} h={18} c="emn">
               BAG
             </K>
             <K to="/team" x={6} y={22} w={56} h={18} c="emn">

@@ -2,19 +2,18 @@ import React from 'react';
 import type { GameIndex, Mon } from '../../data/decode';
 import { STATS } from '../../data/filters';
 import { cn } from '../../Utils/cn';
-import { useSelection } from '../../Utils/selection';
 import { englishName, firstEnglish, formLabel } from '../../Utils/text';
 import { memberTypesInGeneration } from '../../Utils/teamPlan';
 import { officialArtworkUrl, pokemonSpriteUrl } from '../../api/sprites';
 import FallbackImage from '../FallbackImage';
 import {
-  CheckIcon,
+  CompareIcon,
   PokeballOutline,
   SoundIcon,
   SparkleIcon,
   SwordsIcon,
 } from '../Icons';
-import { PocketButton, typeStyle, useCatch, useCaught } from '../kit';
+import { typeStyle } from '../kit';
 import Link from '../Link';
 import { useDrawn } from '../../console/Screen';
 import TypeBadge from '../TypeBadge';
@@ -105,9 +104,6 @@ export default function PokemonHero({
   pokemon: Pokemon | undefined;
 }) {
   const [shiny, setShiny] = React.useState(false);
-  const { game: selected } = useSelection();
-  const caught = useCaught().has(mon.id);
-  const mark = useCatch();
   const shownForm = pokemon && pokemon.id !== mon.form ? pokemon : undefined;
   const types = shownForm
     ? memberTypesInGeneration(shownForm, game.generation)
@@ -129,7 +125,13 @@ export default function PokemonHero({
         aria-hidden="true"
         className="pointer-events-none absolute -right-24 -bottom-32 size-[34rem] opacity-15"
       />
-      <div className="relative grid grid-cols-[minmax(0,1fr)] gap-x-2 gap-y-6 p-6 sm:p-10 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:grid-rows-[1fr_auto]">
+      <div
+        className={cn(
+          'relative grid grid-cols-[minmax(0,1fr)] gap-x-2 gap-y-6 p-6 sm:p-10',
+          pictured &&
+            'md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:grid-rows-[1fr_auto]'
+        )}
+      >
         <div className="md:self-end">
           <p className="t-small">
             {[
@@ -178,27 +180,20 @@ export default function PokemonHero({
             />
           </div>
         )}
-        <div className="flex flex-wrap gap-2.5 max-sm:gap-2 md:self-start">
-          {selected && (
-            <button
-              type="button"
-              aria-pressed={caught}
-              onClick={() => mark([mon], !caught)}
-              className={buttonClass(caught ? 'accent' : 'secondary', 'md')}
-            >
-              <CheckIcon className="size-5" />
-              {caught ? 'Caught' : 'Mark as caught'}
-            </button>
-          )}
-          <PocketButton mon={mon} className={buttonClass('secondary', 'md')}>
-            {(held) => (held ? 'In your pocket' : 'Pocket')}
-          </PocketButton>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap md:self-start">
           <Link
             to={`/battle/${mon.slug}`}
             className={buttonClass('secondary', 'md')}
           >
             <SwordsIcon className="size-5" />
             Battle it
+          </Link>
+          <Link
+            to={`/compare?with=${mon.slug}`}
+            className={buttonClass('secondary', 'md')}
+          >
+            <CompareIcon className="size-5" />
+            Compare
           </Link>
           {canPlayOgg && <CryButton url={pokemon?.cries.latest ?? undefined} />}
           <button

@@ -1,21 +1,20 @@
-import { getDisplayName, versionGroupLabel } from '../Utils/text';
+import { GUIDE_GROUPS } from '../Utils/guide';
+import {
+  formatGeneration,
+  getDisplayName,
+  versionGroupLabel,
+} from '../Utils/text';
 import type { GameIndex } from './decode';
-import { KINDS } from './filters';
+import { DEX_PARTS } from './filters';
 
 /** What each address is called and where it belongs. */
 
-export type Section = 'journey' | 'dex' | 'team' | 'ask' | 'pocket';
+export type Section = 'dex' | 'team' | 'ask';
 
 const SECTIONS: Record<string, Section | null> = {
-  '': 'journey',
-  caught: 'journey',
-  places: 'journey',
-  location: 'journey',
-  region: 'journey',
   team: 'team',
   battle: 'team',
   ask: 'ask',
-  pocket: 'pocket',
   games: null,
   game: null,
   generation: null,
@@ -46,10 +45,9 @@ const PARENT: Record<string, string> = {
   berry: '/dex?kind=items',
   type: '/dex?kind=types',
   guide: '/dex?kind=more',
-  location: '/places',
-  region: '/places',
-  places: '/',
-  caught: '/',
+  location: '/dex?kind=places',
+  region: '/dex?kind=places',
+  compare: '/dex',
   battle: '/team',
   game: '/games',
   generation: '/games',
@@ -58,12 +56,9 @@ const PARENT: Record<string, string> = {
 export const parentOf = (to: string) => PARENT[read(to).head] ?? null;
 
 const TITLES: Record<string, string> = {
-  '': 'Journey',
-  caught: 'Caught',
-  places: 'Places',
   team: 'Team',
   ask: 'Ask',
-  pocket: 'Pocket',
+  compare: 'Compare',
   games: 'Choose a game',
 };
 
@@ -75,7 +70,7 @@ export function nameOf(
   if (head === 'dex') {
     const kind = params.get('kind');
     if (!kind || kind === 'pokemon') return { label: 'Dex' };
-    return { label: KINDS.find((k) => k.id === kind)?.label ?? 'More' };
+    return { label: DEX_PARTS.find((k) => k.id === kind)?.label ?? 'Dex' };
   }
   if (head in TITLES) return { label: TITLES[head] };
   if (head === 'battle' && !last) return { label: 'Battle' };
@@ -88,6 +83,14 @@ export function nameOf(
     };
   }
   if (head === 'game') return { label: versionGroupLabel(last) };
+  if (head === 'generation') return { label: formatGeneration(last) };
+  // a list of the reference, by the name its page has
+  if (/^\/guide\/[^/?]+\/?(\?|$)/.test(to)) {
+    const list = GUIDE_GROUPS.flatMap((g) => g.resources).find(
+      (r) => r.id === last
+    );
+    if (list) return { label: list.title };
+  }
   const named =
     head === 'move'
       ? game?.moveBySlug.get(last)

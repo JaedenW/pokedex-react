@@ -76,7 +76,6 @@ export function LookPicker() {
               type="button"
               aria-pressed={look === name}
               aria-label={LOOKS[name].label}
-              title={LOOKS[name].label}
               onClick={() => update({ look: name })}
               className={cn(
                 'flex h-9 items-center gap-1.5 rounded-key px-2.5 t-small font-bold transition',
@@ -96,11 +95,10 @@ export function LookPicker() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={`Theme: ${LOOKS[look].label}`}
-        title="Theme"
-        className="flex h-[min(2.75rem,12vw)] shrink-0 flex-col items-center justify-center rounded-key bg-on-bar/10 px-1.5 transition hover:bg-on-bar/20 lg:w-11"
+        data-tip="Theme"
+        className="flex size-[min(2.75rem,12vw)] shrink-0 items-center justify-center rounded-key bg-on-bar/10 transition hover:bg-on-bar/20"
       >
-        <PaletteIcon className="size-5 lg:size-6" />
-        <span className="t-bar font-semibold lg:hidden">Theme</span>
+        <PaletteIcon className="size-6" />
       </button>
     </>
   );

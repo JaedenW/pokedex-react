@@ -1,4 +1,3 @@
-import { PocketButton } from '../Components/kit';
 import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
 import {
@@ -31,10 +30,9 @@ const W = 256;
 const H = 192;
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { game, caught, label } = useWorld();
+  const { game, label } = useWorld();
   const cursor = useCursor(mons, 7);
   const mon = cursor.item;
-  const have = game.roster.filter((m) => caught.has(m.id)).length;
   return (
     <div className="console-duo" {...cursor.keys}>
       <Glass w={W} h={H} c="dsx dxbg">
@@ -55,10 +53,10 @@ export function Dex({ mons }: { mons: Mon[] }) {
             {game.roster.length}
           </T>
           <T x={8} y={22}>
-            OBTAINED
+            SHOWN
           </T>
           <T r={8} y={22}>
-            {have}
+            {mons.length}
           </T>
         </B>
         <B x={116} y={26} w={136} h={160} c="dwin">
@@ -74,7 +72,6 @@ export function Dex({ mons }: { mons: Mon[] }) {
               h={22}
               c={index === cursor.at ? 'dlr on' : 'dlr'}
             >
-              <Ball c="sm" on={caught.has(item.id)} />
               <span>{number(item)}</span>
               <span className="cut">{item.name}</span>
             </K>
@@ -140,7 +137,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
             OK
           </K>
         )}
-        <K to="/" x={192} y={158} w={60} h={30} c="dbt b">
+        <K to="/games" x={192} y={158} w={60} h={30} c="dbt b">
           BACK
         </K>
       </Glass>
@@ -151,7 +148,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
 const STATS = ['HP', 'ATK', 'DEF', 'SP.A', 'SP.D', 'SPE'];
 
 export function Entry({ mon }: { mon: Mon }) {
-  const { game, caught } = useWorld();
+  const { game } = useWorld();
   const entry = useEntry(mon);
   const moves = useLevelMoves(mon);
   const place = placeOf(game, mon);
@@ -199,7 +196,6 @@ export function Entry({ mon }: { mon: Mon }) {
           <T r={8} y={73}>
             {entry.weight}
           </T>
-          {caught.has(mon.id) && <Ball x={126} y={6} w={12} h={12} />}
         </B>
         <B x={8} y={124} w={242} h={62} c="dwin">
           <P x={10} y={4} w={222} lines={3}>
@@ -276,11 +272,16 @@ export function Entry({ mon }: { mon: Mon }) {
             </span>
           ))}
         </B>
-        <B x={168} y={120} w={80} h={28}>
-          <PocketButton mon={mon} className="dbt o fill">
-            {(held) => (held ? 'IN POCKET' : 'POCKET')}
-          </PocketButton>
-        </B>
+        <K
+          to={`/compare?with=${mon.slug}`}
+          x={168}
+          y={120}
+          w={80}
+          h={28}
+          c="dbt o"
+        >
+          COMPARE
+        </K>
         <K to="/dex" x={168} y={156} w={80} h={28} c="dbt b">
           BACK
         </K>

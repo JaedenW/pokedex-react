@@ -41,7 +41,7 @@ const Foot = ({ children }: { children?: React.ReactNode }) => (
 );
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { caught, label } = useWorld();
+  const { label } = useWorld();
   const cursor = useCursor(mons, 7);
   const mon = cursor.item;
   return (
@@ -62,7 +62,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
             c={index === cursor.at ? 'xrw on' : 'xrw'}
           >
             <span className="cut">{item.name}</span>
-            <span>{caught.has(item.id) ? 'Caught' : number(item)}</span>
+            <span>{number(item)}</span>
           </K>
         ))}
         {!mons.length && (
@@ -77,7 +77,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
               A Open
             </K>
           )}
-          <K to="/" x={90} y={1} w={70} h={16}>
+          <K to="/games" x={90} y={1} w={70} h={16}>
             B Back
           </K>
           <K to="/ask" x={230} y={1} w={76} h={16}>

@@ -28,15 +28,14 @@ export const Stats = ({ mon }: { mon: Mon }) => (
 );
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { game, caught, label } = useWorld();
+  const { label } = useWorld();
   const cursor = useCursor(mons, 12);
-  const have = game.roster.filter((m) => caught.has(m.id)).length;
   return (
     <div className="sv ph" {...cursor.keys}>
       <div className="phb">
         <b>Pokédex</b>
         <span>
-          {label}, {have} of {game.roster.length} caught
+          {label}, {mons.length} Pokémon
         </span>
         <span className="turn">
           <K label="Earlier in the Pokédex" onPress={() => cursor.step(-12)}>
@@ -55,7 +54,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
               row={index}
               to={`/pokemon/${item.slug}`}
               onPoint={() => cursor.point(index)}
-              c={`book ${index === cursor.at ? 'on' : ''} ${caught.has(item.id) ? '' : 'un'}`}
+              c={`book ${index === cursor.at ? 'on' : ''}`}
             >
               <span className="n">{item.number || item.id}</span>
               <Sprite mon={item} z={92} c="f-bk" />

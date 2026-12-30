@@ -39,7 +39,7 @@ function ErrorView({ error, onRetry }: { error: Error; onRetry: () => void }) {
               Try again
             </button>
           )}
-          <Link to="/" className={buttonClass('accent', 'lg')}>
+          <Link to="/dex" className={buttonClass('accent', 'lg')}>
             Back to the Pokédex
           </Link>
         </div>

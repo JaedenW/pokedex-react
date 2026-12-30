@@ -4,7 +4,6 @@ import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
 import {
   B,
-  Ball,
   Chip,
   Glass,
   Hp,
@@ -74,7 +73,7 @@ const Foot = ({ children }: { children: React.ReactNode }) => (
 );
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { caught, label } = useWorld();
+  const { label } = useWorld();
   const cursor = useCursor(mons, 5);
   const mon = cursor.item;
   return (
@@ -94,7 +93,6 @@ export function Dex({ mons }: { mons: Mon[] }) {
             h={32}
             c={index === cursor.at ? 'yrw on' : 'yrw'}
           >
-            <Ball c="sm" on={caught.has(item.id)} />
             <span>{number(item)}</span>
             <Sprite mon={item} view="icon" z={26} />
             <span className="cut near">{item.name}</span>
@@ -131,7 +129,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
           >
             ▼
           </K>
-          <K to="/" x={222} y={3} w={90} h={24} c="ybt">
+          <K to="/games" x={222} y={3} w={90} h={24} c="ybt">
             Back
           </K>
         </Foot>

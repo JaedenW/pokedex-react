@@ -1,4 +1,4 @@
-/** Where the lists that are now one Dex have gone, with their filters. */
+/** Where pages that are now part of the Dex have gone, with their filters. */
 
 const LISTS: Record<string, { to: string; keep: string[] }> = {
   '/moves': { to: '/dex?kind=moves', keep: ['q', 'type', 'class'] },
@@ -7,7 +7,11 @@ const LISTS: Record<string, { to: string; keep: string[] }> = {
   '/items': { to: '/dex?kind=items', keep: ['q', 'category'] },
   '/berries': { to: '/dex?kind=items&q=berry', keep: [] },
   '/types': { to: '/dex?kind=types', keep: [] },
-  '/regions': { to: '/places', keep: ['q'] },
+  '/': { to: '/dex', keep: [] },
+  '/caught': { to: '/dex', keep: [] },
+  '/pocket': { to: '/compare', keep: ['with'] },
+  '/places': { to: '/dex?kind=places', keep: ['q'] },
+  '/regions': { to: '/dex?kind=places', keep: ['q'] },
   '/generations': { to: '/games', keep: [] },
   '/guide': { to: '/dex?kind=more', keep: [] },
   '/guide/nature': { to: '/dex?kind=natures', keep: ['q'] },

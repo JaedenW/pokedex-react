@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { GameIndex, GameMove, Mon } from '../data/decode';
 import {
-  KINDS,
+  DEX_PARTS,
   STATS,
   filterMons,
   filterMoves,
@@ -21,6 +21,7 @@ import {
   useMore,
 } from '../data/load';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
+import { useKeepInRow } from '../Hooks/useKeepInRow';
 import { useLoadMoreOnVisible } from '../Hooks/useLoadMoreOnVisible';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
@@ -30,16 +31,10 @@ import { matches } from '../Utils/search';
 import { getDisplayName, versionGroupLabel } from '../Utils/text';
 import { cn } from '../Utils/cn';
 import { useTheme } from '../theme/ThemeProvider';
-import { CheckIcon, CloseIcon, FilterIcon } from '../Components/Icons';
+import { CloseIcon, FilterIcon } from '../Components/Icons';
 import ItemImage from '../Components/ItemImage';
 import Link from '../Components/Link';
-import {
-  Art,
-  PocketButton,
-  TypeDot,
-  typeStyle,
-  useCaught,
-} from '../Components/kit';
+import { Art, TypeDot, typeStyle } from '../Components/kit';
 import PokemonSprite from '../Components/PokemonSprite';
 import TypeBadge from '../Components/TypeBadge';
 import TypeChart from '../Components/TypeChart';
@@ -48,16 +43,13 @@ import {
   EmptyState,
   Page,
   SearchInput,
-  SelectBox,
   buttonClass,
 } from '../Components/ui';
+import SelectBox, { type Choice } from '../Components/Select';
+import PlacesList from '../Components/PlacesList';
 import Screen from '../console/Screen';
 
-type AnyKind = Kind | 'more';
-const ALL_KINDS: { id: AnyKind; label: string }[] = [
-  ...KINDS,
-  { id: 'more', label: 'More' },
-];
+type AnyKind = (typeof DEX_PARTS)[number]['id'];
 // they say where to look, or what led here, and are not filters
 const NOT_FILTERS = new Set(['kind', 'from', 'sort', 'view']);
 
@@ -76,6 +68,9 @@ const SORTS: Partial<Record<Kind, [id: string, label: string][]>> = {
     ['name', 'By name'],
   ],
 };
+
+/** A choice beside the search: half a row on a phone */
+const TOOL = 'min-w-0 flex-1 sm:w-56 sm:flex-none';
 
 /* ---------- the list, a screenful at a time ---------- */
 
@@ -96,12 +91,10 @@ const MonCard = ({
   mon,
   note,
   first,
-  caught,
 }: {
   mon: Mon;
   note: string;
   first: boolean;
-  caught: boolean;
 }) => (
   <li
     style={typeStyle(mon.types[0])}
@@ -117,15 +110,7 @@ const MonCard = ({
       <span className={cn('block break-words', first ? 't-h1' : 't-h3')}>
         {mon.name}
       </span>
-      <span className="mt-0.5 flex items-center gap-1.5 t-small">
-        {note}
-        {caught && (
-          <>
-            <CheckIcon className="size-4" />
-            <span className="sr-only">caught</span>
-          </>
-        )}
-      </span>
+      <span className="mt-0.5 block t-small">{note}</span>
       <span className="mt-auto flex justify-end">
         <Art
           mon={mon}
@@ -139,22 +124,11 @@ const MonCard = ({
         />
       </span>
     </Link>
-    <span className="absolute bottom-3 left-3">
-      <PocketButton mon={mon} />
-    </span>
   </li>
 );
 
 /** In a game's look: a list down the page, as its own Pokédex is. */
-const MonLine = ({
-  mon,
-  note,
-  caught,
-}: {
-  mon: Mon;
-  note: string;
-  caught: boolean;
-}) => (
+const MonLine = ({ mon, note }: { mon: Mon; note: string }) => (
   <li className="flex items-center gap-1 row row-hover pr-2 transition">
     <Link
       to={`/pokemon/${mon.slug}`}
@@ -168,16 +142,9 @@ const MonLine = ({
           {mon.types.map((type) => (
             <TypeDot key={type} type={type} />
           ))}
-          {caught && (
-            <>
-              <CheckIcon className="size-4 text-good" />
-              <span className="sr-only">caught</span>
-            </>
-          )}
         </span>
       </span>
     </Link>
-    <PocketButton mon={mon} />
   </li>
 );
 
@@ -191,7 +158,6 @@ function MonList({
   listKey: string;
 }) {
   const { look } = useTheme();
-  const caught = useCaught();
   const { shown, foot } = useBatches(mons, look === 'game' ? 48 : 24, listKey);
   const stat = STATS.find((s) => s.id === sort)?.label;
   const note = (mon: Mon) =>
@@ -203,14 +169,9 @@ function MonList({
   return (
     <>
       {look === 'game' ? (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((mon) => (
-            <MonLine
-              key={mon.id}
-              mon={mon}
-              note={note(mon)}
-              caught={caught.has(mon.id)}
-            />
+            <MonLine key={mon.id} mon={mon} note={note(mon)} />
           ))}
         </ul>
       ) : (
@@ -221,7 +182,6 @@ function MonList({
               mon={mon}
               note={note(mon)}
               first={index === 0 && mons.length > 6}
-              caught={caught.has(mon.id)}
             />
           ))}
         </ul>
@@ -244,7 +204,7 @@ function MoveList({ moves, listKey }: { moves: GameMove[]; listKey: string }) {
   const { shown, foot } = useBatches(moves, 40, listKey);
   return (
     <>
-      <ul className="grid gap-2 lg:grid-cols-2">
+      <ul className="grid gap-3 lg:grid-cols-2">
         {shown.map((move) => (
           <li key={move.id}>
             <Link
@@ -301,38 +261,44 @@ function Narrow({
       label={label}
       value={filters[key] ?? ''}
       onChange={(value) => set(key, value || null)}
-    >
-      <option value="">{label}</option>
-      {/* one from a question or a link that isn't among them */}
-      {filters[key] && !options.some(([value]) => value === filters[key]) && (
-        <option value={filters[key]}>
-          {tokensOf({ [key]: filters[key] }, game)[0]?.label ?? filters[key]}
-        </option>
-      )}
-      {options.map(([value, text]) => (
-        <option key={value} value={value}>
-          {text}
-        </option>
-      ))}
-    </SelectBox>
+      options={[
+        ['', label],
+        // one from a question or a link that isn't among them
+        ...(filters[key] && !options.some(([value]) => value === filters[key])
+          ? [
+              [
+                filters[key],
+                tokensOf({ [key]: filters[key] }, game)[0]?.label ??
+                  filters[key],
+              ] satisfies Choice,
+            ]
+          : []),
+        ...options,
+      ]}
+    />
   );
   const types = game.types.map((t): [string, string] => [t, getDisplayName(t)]);
 
   return (
-    <div className="mt-4 grid gap-4 frame p-4 sm:p-5">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Type">
+    <div className="grid gap-4 frame p-4 sm:p-5">
+      <div
+        className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2"
+        role="group"
+        aria-label="Type"
+      >
         {game.types.map((type) => (
           <Chip
             key={type}
             active={picked.includes(type)}
             colour={typeStyleColour(type)}
             onClick={() => toggle(type)}
+            className="justify-center px-2!"
           >
             {getDisplayName(type)}
           </Chip>
         ))}
       </div>
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {kind === 'pokemon' ? (
           <>
             {STATS.map((stat) => (
@@ -367,10 +333,6 @@ function Narrow({
               ['mythical', 'Mythical'],
               ['baby', 'Baby'],
               ['ordinary', 'Not Legendary'],
-            ])}
-            {select('caught', 'Caught or not', [
-              ['no', 'Not caught yet'],
-              ['yes', 'Caught'],
             ])}
             {select(
               'gen',
@@ -482,15 +444,18 @@ function NameList({
   const { shown, foot } = useBatches(rows, 60, listKey);
   return (
     <>
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((row) => (
           <li key={row.to}>
             <Link
               to={row.to}
-              className="flex h-full min-h-16 items-center gap-3 row row-hover px-4 py-2 transition"
+              className="flex h-full min-h-16 items-start gap-3 row row-hover px-4 py-3 transition"
             >
               {row.item && (
-                <ItemImage name={row.item} className="size-9 shrink-0" />
+                <ItemImage
+                  name={row.item}
+                  className="size-9 shrink-0 self-center"
+                />
               )}
               <span className="min-w-0">
                 <span className="block t-body font-bold">{row.name}</span>
@@ -514,13 +479,11 @@ function OtherKind({
   filters,
   game,
   listKey,
-  set,
 }: {
   kind: Exclude<Kind, 'pokemon' | 'moves' | 'types'>;
   filters: Filters;
   game: GameIndex;
   listKey: string;
-  set: (key: string, value: string | null) => void;
 }) {
   const { abilities } = useCore();
   const more = useMore();
@@ -582,47 +545,47 @@ function OtherKind({
       </EmptyState>
     );
   }
-  const statChoice = (key: 'up' | 'down', label: string) => (
+  return rows.length ? (
+    <NameList rows={rows} listKey={listKey} />
+  ) : (
+    <EmptyState title="Nothing by that name" />
+  );
+}
+
+/** What items and natures can be narrowed by, beside their search. */
+function NameChoices({
+  kind,
+  filters,
+  set,
+}: {
+  kind: 'items' | 'natures';
+  filters: Filters;
+  set: (key: string, value: string | null) => void;
+}) {
+  const more = useMore();
+  const choice = (key: string, label: string, options: Choice[]) => (
     <SelectBox
       label={label}
       value={filters[key] ?? ''}
       onChange={(value) => set(key, value || null)}
-      className="w-56"
-    >
-      <option value="">{label}</option>
-      {STATS.slice(1).map((stat) => (
-        <option key={stat.id} value={stat.id}>
-          {stat.label}
-        </option>
-      ))}
-    </SelectBox>
+      options={[['', label], ...options]}
+      className={TOOL}
+    />
   );
-  return (
+  const stats = (verb: string) =>
+    STATS.slice(1).map((s): Choice => [s.id, `${verb} ${s.label}`]);
+  return kind === 'items' ? (
+    choice(
+      'category',
+      'Every category',
+      [...more.categories]
+        .sort()
+        .map((name): Choice => [name, getDisplayName(name)])
+    )
+  ) : (
     <>
-      <div className="mb-4 flex flex-wrap gap-2.5">
-        {kind === 'items' && (
-          <SelectBox
-            label="Category"
-            value={filters.category ?? ''}
-            onChange={(value) => set('category', value || null)}
-            className="w-72 max-w-full"
-          >
-            <option value="">Every category</option>
-            {[...more.categories].sort().map((name) => (
-              <option key={name} value={name}>
-                {getDisplayName(name)}
-              </option>
-            ))}
-          </SelectBox>
-        )}
-        {kind === 'natures' && statChoice('up', 'Raises any stat')}
-        {kind === 'natures' && statChoice('down', 'Lowers any stat')}
-      </div>
-      {rows.length ? (
-        <NameList rows={rows} listKey={listKey} />
-      ) : (
-        <EmptyState title="Nothing by that name" />
-      )}
+      {choice('up', 'Raises any stat', stats('Raises'))}
+      {choice('down', 'Lowers any stat', stats('Lowers'))}
     </>
   );
 }
@@ -632,7 +595,7 @@ const More = () => (
     {GUIDE_GROUPS.map((group) => (
       <section key={group.title}>
         <h2 className="mb-4 t-h2">{group.title}</h2>
-        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {group.resources.map((resource) => (
             <li key={resource.id}>
               <Link
@@ -677,13 +640,13 @@ export default function DexPage() {
   const { params, deferredParams, isPending, query, setQuery, setParam } =
     useUrlFilters();
   const navigate = useNavigate();
-  const caught = useCaught();
   const [narrowing, setNarrowing] = React.useState(false);
 
   const read = (from: URLSearchParams): Filters =>
     Object.fromEntries([...from].filter(([key]) => !NOT_FILTERS.has(key)));
   const kind: AnyKind =
-    ALL_KINDS.find((k) => k.id === params.get('kind'))?.id ?? 'pokemon';
+    DEX_PARTS.find((k) => k.id === params.get('kind'))?.id ?? 'pokemon';
+  const rowRef = useKeepInRow<HTMLDivElement>(kind);
   const filters = read(params);
   const shownFilters = read(deferredParams);
   const sorted = params.get('sort') ?? '';
@@ -701,9 +664,9 @@ export default function DexPage() {
   const mons = React.useMemo(
     () =>
       kind === 'pokemon'
-        ? filterMons(withSort(shownFilters), { game, learnsets, caught })
+        ? filterMons(withSort(shownFilters), { game, learnsets })
         : [],
-    [kind, listKey, game, learnsets, caught.size]
+    [kind, listKey, game, learnsets]
   );
   const moves = React.useMemo(
     () =>
@@ -719,7 +682,7 @@ export default function DexPage() {
     pokedex && `${getDisplayName(pokedex).replace(/^Original /, '')} Pokédex`;
   const title = isList
     ? listTitle(kind, shownFilters, count)
-    : (ALL_KINDS.find((k) => k.id === kind)?.label ?? '');
+    : (DEX_PARTS.find((k) => k.id === kind)?.label ?? '');
   useDocumentTitle(
     isList && !tokens.length
       ? (dexName ?? (kind === 'moves' ? 'Moves' : 'Dex'))
@@ -741,21 +704,29 @@ export default function DexPage() {
       { replace }
     );
   }
+  const hasTools = kind !== 'more' && kind !== 'types';
+  const spare =
+    kind === 'pokemon' &&
+    !filters.all &&
+    game.roster.length < whole.mons.length;
+  const named = tokens.filter((token) => !token.key.startsWith('q-'));
+  const chips = named.length > 0 || spare || (pokedex && kind === 'pokemon');
   const clear = (without: Filters) =>
     go(kind, { ...without, ...(sorted && { sort: sorted }) }, true);
 
   return (
-    <Page wide>
+    <Page>
       <Screen
         name="dex"
         mons={isList && kind === 'pokemon' ? mons : undefined}
       />
       <div
-        className="mb-6 flex gap-1.5 overflow-x-auto pb-1"
+        ref={rowRef}
+        className="-mx-1 mb-6 flex scroll-row gap-2 p-1"
         role="group"
         aria-label="What to look through"
       >
-        {ALL_KINDS.map((k) => (
+        {DEX_PARTS.map((k) => (
           <button
             key={k.id}
             type="button"
@@ -772,55 +743,57 @@ export default function DexPage() {
         ))}
       </div>
 
-      <div className="mb-6">
-        <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
-          <h1 className="min-w-0 t-h1" aria-live="polite">
-            {title}
-          </h1>
-          {isList && (
-            <div className="flex gap-2 max-sm:w-full">
-              <SelectBox
-                label="Order"
-                value={sortOf(kind, {
-                  ...filters,
-                  ...(sorted && { sort: sorted }),
-                })}
-                onChange={(value) => setParam('sort', value)}
-                className="w-52 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
-              >
-                {filters.q && !sorted && kind === 'moves' && (
-                  <option value="match">Closest first</option>
-                )}
-                {SORTS[kind]?.map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </SelectBox>
-              <button
-                type="button"
-                aria-expanded={narrowing}
-                onClick={() => setNarrowing((open) => !open)}
-                className={buttonClass(
-                  narrowing ? 'primary' : 'secondary',
-                  'md'
-                )}
-              >
-                <FilterIcon className="size-5" />
-                Narrow<span className="-ml-1 max-sm:hidden">it down</span>
-              </button>
-            </div>
-          )}
-        </div>
-        {kind !== 'more' && kind !== 'types' && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mb-6 grid gap-4">
+        <h1 className="t-h1" aria-live="polite">
+          {title}
+        </h1>
+        {hasTools && (
+          <div className="flex flex-wrap gap-2">
             <SearchInput
-              label={`Find among the ${ALL_KINDS.find((k) => k.id === kind)?.label}`}
+              label={`Find among the ${DEX_PARTS.find((k) => k.id === kind)?.label}`}
               placeholder={kind === 'pokemon' ? 'Name or number' : 'Name'}
               value={query}
               onChange={setQuery}
               className="w-full sm:w-72"
             />
+            {isList && (
+              <>
+                <SelectBox
+                  label="Order"
+                  value={sortOf(kind, {
+                    ...filters,
+                    ...(sorted && { sort: sorted }),
+                  })}
+                  onChange={(value) => setParam('sort', value)}
+                  options={[
+                    ...(filters.q && !sorted && kind === 'moves'
+                      ? [['match', 'Closest first'] satisfies Choice]
+                      : []),
+                    ...(SORTS[kind] ?? []),
+                  ]}
+                  className={TOOL}
+                />
+                <button
+                  type="button"
+                  aria-expanded={narrowing}
+                  onClick={() => setNarrowing((open) => !open)}
+                  className={buttonClass(
+                    narrowing ? 'primary' : 'secondary',
+                    'md'
+                  )}
+                >
+                  <FilterIcon className="size-5" />
+                  Narrow<span className="-ml-1 max-sm:hidden">it down</span>
+                </button>
+              </>
+            )}
+            {(kind === 'items' || kind === 'natures') && (
+              <NameChoices kind={kind} filters={filters} set={setParam} />
+            )}
+          </div>
+        )}
+        {hasTools && chips && (
+          <div className="flex flex-wrap items-center gap-2">
             {pokedex && kind === 'pokemon' && (
               <button
                 type="button"
@@ -837,33 +810,29 @@ export default function DexPage() {
                 <span className="sr-only">, remove</span>
               </button>
             )}
-            {tokens
-              .filter((token) => !token.key.startsWith('q-'))
-              .map((token) => (
-                <button
-                  key={token.key}
-                  type="button"
-                  onClick={() => clear(token.without)}
-                  className={buttonClass('primary', 'sm', 'h-11 pr-3')}
-                >
-                  {token.label}
-                  <CloseIcon className="size-4" />
-                  <span className="sr-only">, remove</span>
-                </button>
-              ))}
-            {kind === 'pokemon' &&
-              !filters.all &&
-              game.roster.length < whole.mons.length && (
-                <button
-                  type="button"
-                  onClick={() => setParam('all', '1')}
-                  className={buttonClass('secondary', 'sm', 'h-11')}
-                >
-                  {selected
-                    ? `All ${whole.mons.length} in ${versionGroupLabel(selected)}`
-                    : `All ${whole.mons.length}`}
-                </button>
-              )}
+            {named.map((token) => (
+              <button
+                key={token.key}
+                type="button"
+                onClick={() => clear(token.without)}
+                className={buttonClass('primary', 'sm', 'h-11 pr-3')}
+              >
+                {token.label}
+                <CloseIcon className="size-4" />
+                <span className="sr-only">, remove</span>
+              </button>
+            ))}
+            {spare && (
+              <button
+                type="button"
+                onClick={() => setParam('all', '1')}
+                className={buttonClass('secondary', 'sm', 'h-11')}
+              >
+                {selected
+                  ? `All ${whole.mons.length} in ${versionGroupLabel(selected)}`
+                  : `All ${whole.mons.length}`}
+              </button>
+            )}
           </div>
         )}
         {narrowing && isList && (
@@ -904,13 +873,21 @@ export default function DexPage() {
           <MoveList moves={moves} listKey={listKey} />
         ) : kind === 'types' ? (
           <>
-            <div className="mb-6 flex flex-wrap gap-2">
+            <div className="mb-6 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
               {game.types.map((type) => (
-                <TypeBadge key={type} name={type} size="lg" icon />
+                <TypeBadge
+                  key={type}
+                  name={type}
+                  size="lg"
+                  icon
+                  className="px-2!"
+                />
               ))}
             </div>
             <TypeChart game={game} />
           </>
+        ) : kind === 'places' ? (
+          <PlacesList game={whole} q={shownFilters.q ?? ''} />
         ) : kind === 'more' ? (
           <More />
         ) : (
@@ -919,7 +896,6 @@ export default function DexPage() {
             filters={shownFilters}
             game={game}
             listKey={listKey}
-            set={setParam}
           />
         )}
       </div>

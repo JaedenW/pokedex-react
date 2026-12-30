@@ -1,17 +1,9 @@
 import { use, useMemo } from 'react';
-import { useCaught } from '../Components/kit';
 import { useGameIndex } from '../data/load';
 import type { GameDesign } from '../theme/games';
 import { useSelection } from '../Utils/selection';
 import { versionGroupLabel } from '../Utils/text';
-import {
-  AskScreen,
-  Box,
-  Journey,
-  MoveScreen,
-  PlaceScreen,
-  PocketScreen,
-} from './common';
+import { AskScreen, MoveScreen, PlaceScreen, CompareScreen } from './common';
 import { WorldProvider, type World } from './draw';
 import { useFight } from './facts';
 import { loadFamily, type Own } from './families';
@@ -46,16 +38,12 @@ function Drawn({ world, ...props }: ScreenProps & { world: World }) {
           Drawn={own.Battle}
         />
       );
-    case 'journey':
-      return <Journey />;
-    case 'box':
-      return <Box />;
     case 'place':
       return <PlaceScreen key={props.place.id} place={props.place} />;
     case 'move':
       return <MoveScreen key={props.move.id} move={props.move} />;
-    case 'pocket':
-      return <PocketScreen mons={props.mons} />;
+    case 'compare':
+      return <CompareScreen mons={props.mons} />;
     case 'ask':
       return <AskScreen {...props} />;
   }
@@ -71,7 +59,6 @@ export default function Console({
 }: ScreenProps & { design: GameDesign }) {
   const { game: selected } = useSelection();
   const game = useGameIndex(selected);
-  const caught = useCaught();
   const label = selected ? versionGroupLabel(selected) : 'Every game';
   const world = useMemo(
     (): World => ({
@@ -79,11 +66,9 @@ export default function Console({
       selected,
       design,
       label,
-      caught,
       up: LOUD.has(design.family) ? shout : (words) => words,
     }),
-    // a set made afresh each time holds the same Pokémon while its size stays
-    [game, selected, design, label, caught.size]
+    [game, selected, design, label]
   );
   return (
     <section

@@ -3,6 +3,7 @@ import Link from '../Components/Link';
 import { useVersionGroup } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useGameRoster } from '../Hooks/useGame';
+import { CheckIcon } from '../Components/Icons';
 import DetailBanner from '../Components/DetailBanner';
 import LinkChips from '../Components/LinkChips';
 import { Page, Panel, StatTile, buttonClass } from '../Components/ui';
@@ -52,25 +53,31 @@ export default function GamePage() {
           group.versions.map((v) => versionLabel(v.name)).join(', ')
         }
         badges={
-          <button
-            type="button"
-            disabled={selected}
-            onClick={() => void chooseGame(name)}
-            className={buttonClass('primary', 'md')}
-          >
-            {selected ? 'This is your selected game' : 'Use this game'}
-          </button>
+          selected ? (
+            <p className="inline-flex h-12 items-center gap-2 t-body font-bold">
+              <CheckIcon className="size-5 text-good" />
+              This is the game you are reading as
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void chooseGame(name)}
+              className={buttonClass('primary', 'md')}
+            >
+              Use this game
+            </button>
+          )
         }
       />
 
-      <dl className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label="Regional dex" value={roster?.size ?? '—'} />
         <StatTile label="Types" value={typesInGeneration(generation).length} />
         <StatTile label="Pokédexes" value={group.pokedexes.length} />
         <StatTile label="Regions" value={regions.length} />
       </dl>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="pairs">
         <Panel title="Pokédexes">
           <LinkChips
             emptyTitle="This game has no Pokédex of its own"

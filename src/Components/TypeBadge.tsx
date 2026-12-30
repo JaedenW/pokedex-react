@@ -100,7 +100,7 @@ export function TypeIcon({
       <img
         src={typeIconUrl(name)}
         alt={label ?? ''}
-        title={label}
+        data-tip={label}
         className="size-full"
         loading="lazy"
       />

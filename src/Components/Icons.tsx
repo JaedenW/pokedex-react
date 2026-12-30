@@ -172,10 +172,9 @@ export const FilterIcon = (p: IconProps) => (
   </Icon>
 );
 
-export const PinIcon = (p: IconProps) => (
+export const CompareIcon = (p: IconProps) => (
   <Icon {...p}>
-    <path d="M12 21s7-6.2 7-11.2A7 7 0 005 9.8C5 14.8 12 21 12 21z" />
-    <circle cx="12" cy="9.8" r="2.4" />
+    <path d="M12 4v16M8.5 8H3v8h5.5M15.5 8H21v8h-5.5" />
   </Icon>
 );
 
@@ -183,4 +182,26 @@ export const SwordsIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4 4l11 11M20 4L9 15M4 4h4M4 4v4M20 4h-4M20 4v4M13 17l4-4M11 17l-4-4M16 16l4 4M8 16l-4 4" />
   </Icon>
+);
+
+/** The site's mark, drawn so that it is there with the header. */
+export const PokeballMark = (p: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...p}>
+    <circle cx="12" cy="12" r="10.5" fill="#fff" />
+    <path d="M1.5 12a10.5 10.5 0 0121 0z" fill="#e3350d" />
+    <path
+      d="M1.5 12h21M12 1.5a10.5 10.5 0 100 21 10.5 10.5 0 000-21z"
+      fill="none"
+      stroke="#16161d"
+      strokeWidth="1.5"
+    />
+    <circle
+      cx="12"
+      cy="12"
+      r="3.2"
+      fill="#fff"
+      stroke="#16161d"
+      strokeWidth="1.5"
+    />
+  </svg>
 );

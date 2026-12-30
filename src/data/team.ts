@@ -10,7 +10,7 @@ import { formLabel } from '../Utils/text';
 import { useSelection } from '../Utils/selection';
 import type { Pokemon } from '../types/pokeapi';
 import type { GameIndex, Mon } from './decode';
-import { useJournal } from './journal';
+import { useTeams } from './teams';
 
 /** The species a name belongs to: "rotom-wash" is a Rotom. */
 export function speciesOf(game: GameIndex, name: string) {
@@ -74,6 +74,6 @@ export function useTeammates(game: GameIndex, members: TeamMember[]) {
 /** The team kept for the selected game. */
 export function useMyTeam(game: GameIndex) {
   const { game: selected } = useSelection();
-  const { team } = useJournal();
-  return useTeammates(game, parseTeam(team[selected ?? ''] ?? null));
+  const teams = useTeams();
+  return useTeammates(game, parseTeam(teams[selected ?? ''] ?? null));
 }

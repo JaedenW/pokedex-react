@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useCatch } from '../Components/kit';
 import type { Mon } from '../data/decode';
 import { useMyTeam } from '../data/team';
 import { getDisplayName } from '../Utils/text';
@@ -24,7 +23,6 @@ function Page({ mon }: { mon: Mon }) {
 }
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { caught } = useWorld();
   const cursor = useCursor(mons, 9);
   return (
     <div className="la book2" {...cursor.keys}>
@@ -48,7 +46,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
               >
                 <span>{item.number || item.id}</span>
                 <b>{item.name}</b>
-                <i>{caught.has(item.id) ? 'Caught' : ''}</i>
+                <i>{getDisplayName(item.types[0])}</i>
               </K>
             </li>
           ))}
@@ -67,11 +65,9 @@ export function Dex({ mons }: { mons: Mon[] }) {
 }
 
 export function Entry({ mon }: { mon: Mon }) {
-  const { game, caught } = useWorld();
-  const mark = useCatch();
+  const { game } = useWorld();
   const entry = useEntry(mon);
   const team = useMyTeam(game);
-  const has = caught.has(mon.id);
   const from = game.mon.get(mon.from);
   const [worst] = weaknesses(game, mon);
   const facts = [
@@ -96,11 +92,6 @@ export function Entry({ mon }: { mon: Mon }) {
         </ul>
         <h3>Your notes</h3>
         <ul className="chk">
-          <li className={has ? 'd' : ''}>
-            <K pressed={has} onPress={() => mark([mon], !has)} c="line">
-              Caught
-            </K>
-          </li>
           <li className={team.some((t) => t.mon.slug === mon.slug) ? 'd' : ''}>
             <K to="/team" c="line">
               On the team
@@ -111,8 +102,12 @@ export function Entry({ mon }: { mon: Mon }) {
               Plan a battle
             </K>
           </li>
+          <li>
+            <K to={`/compare?with=${mon.slug}`} c="line">
+              Compare it
+            </K>
+          </li>
         </ul>
-        {has && <p className="stamp">Caught</p>}
       </div>
     </div>
   );

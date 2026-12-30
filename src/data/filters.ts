@@ -17,6 +17,12 @@ export const KINDS = [
   { id: 'natures', label: 'Natures' },
 ] as const;
 export type Kind = (typeof KINDS)[number]['id'];
+/** All that can be looked through in the Dex. */
+export const DEX_PARTS = [
+  ...KINDS,
+  { id: 'places', label: 'Places' },
+  { id: 'more', label: 'More' },
+] as const;
 export type Filters = Record<string, string>;
 
 export const STATS = [
@@ -82,11 +88,7 @@ export function sortOf(kind: Kind, filters: Filters) {
 
 export function filterMons(
   filters: Filters,
-  {
-    game,
-    learnsets,
-    caught,
-  }: { game: GameIndex; learnsets?: Learnsets; caught?: Set<number> }
+  { game, learnsets }: { game: GameIndex; learnsets?: Learnsets }
 ) {
   const types = listed(filters.type);
   const learns = listed(filters.learns).flatMap(
@@ -123,9 +125,7 @@ export function filterMons(
         (filters.rank === 'mythical' && mon.mythical) ||
         (filters.rank === 'baby' && mon.baby) ||
         (filters.rank === 'ordinary' && !mon.legendary && !mon.mythical)) &&
-      (!lives || lives.has(mon.id)) &&
-      (!filters.caught ||
-        (caught?.has(mon.id) ?? false) === (filters.caught === 'yes'))
+      (!lives || lives.has(mon.id))
   );
 
   const sort = sortOf('pokemon', filters);
@@ -248,8 +248,6 @@ function labelOf(key: string, value: string, game: GameIndex): string | null {
       return RANK_LABEL[value] ?? null;
     case 'place':
       return `Lives at ${game.placeBySlug.get(value)?.name ?? name}`;
-    case 'caught':
-      return value === 'yes' ? 'Caught' : 'Not caught yet';
     case 'all':
       return `Everything in the game`;
     case 'class':

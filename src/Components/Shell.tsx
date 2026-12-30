@@ -6,8 +6,6 @@ import {
   useSearchParams,
 } from 'react-router';
 import React from 'react';
-import Pokeball from '../Images/pokeball.png';
-import { useJournal } from '../data/journal';
 import { usePeekGame } from '../data/load';
 import { nameOf, parentOf, sectionOf, type Section } from '../data/pages';
 import { backTo, trailOf, withoutTrail } from '../data/trail';
@@ -20,8 +18,8 @@ import {
   BackIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  PinIcon,
   PokeballIcon,
+  PokeballMark,
   SearchIcon,
   TeamIcon,
 } from './Icons';
@@ -104,30 +102,32 @@ export function Header() {
   const { shownGame: game } = useSelection();
   const label = game ? versionGroupLabel(game) : 'every game';
   return (
-    <header className="on-bar fixed inset-x-0 top-0 z-40 flex h-(--header-h) items-center gap-[min(0.5rem,1.5vw)] border-b-(length:--bar-edge) bar pr-[max(min(0.75rem,3vw),env(safe-area-inset-right,0px))] pl-[max(min(0.75rem,3vw),env(safe-area-inset-left,0px))] lg:px-6">
-      <PlainLink
-        to="/"
-        aria-label="Pokédex, start"
-        className={cn(
-          'flex size-11 shrink-0 items-center justify-center',
-          hasBack && 'max-sm:hidden'
-        )}
-      >
-        <img className="size-9" src={Pokeball} alt="" />
-      </PlainLink>
-      <Trail />
-      <Link
-        to="/games"
-        aria-label={`Reading as ${label}: change game`}
-        aria-current={pathname === '/games' ? 'page' : undefined}
-        className="flex h-11 max-w-[38vw] min-w-0 shrink-0 items-center gap-2 key key-accent px-3 t-bar font-bold transition hover:brightness-105 lg:max-w-72 lg:px-4 lg:t-small"
-      >
-        <PokeballIcon className="size-5 shrink-0" />
-        <span className="shrink-0 max-xl:hidden">Reading as</span>
-        <span className="truncate first-letter:uppercase">{label}</span>
-        <ChevronDownIcon className="size-4 shrink-0 max-sm:hidden" />
-      </Link>
-      <LookPicker />
+    <header className="on-bar fixed inset-x-0 top-0 z-40 h-(--header-h) border-b-(length:--bar-edge) bar pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)]">
+      <div className="mx-auto flex h-full max-w-6xl items-center gap-[min(0.5rem,1.5vw)] px-[min(1rem,4vw)] sm:px-6 lg:px-8">
+        <PlainLink
+          to="/dex"
+          aria-label="Pokédex, start"
+          className={cn(
+            '-ml-1 flex size-11 shrink-0 items-center justify-center',
+            hasBack && 'max-sm:hidden'
+          )}
+        >
+          <PokeballMark className="size-9" />
+        </PlainLink>
+        <Trail />
+        <Link
+          to="/games"
+          aria-label={`Reading as ${label}: change game`}
+          aria-current={pathname === '/games' ? 'page' : undefined}
+          className="flex h-11 max-w-[38vw] min-w-0 shrink-0 items-center gap-2 key key-accent px-3 t-bar font-bold transition hover:brightness-105 lg:max-w-72 lg:px-4 lg:t-small"
+        >
+          <PokeballIcon className="size-5 shrink-0" />
+          <span className="shrink-0 max-xl:hidden">Reading as</span>
+          <span className="truncate first-letter:uppercase">{label}</span>
+          <ChevronDownIcon className="size-4 shrink-0 max-sm:hidden" />
+        </Link>
+        <LookPicker />
+      </div>
     </header>
   );
 }
@@ -171,9 +171,8 @@ const PLACES: {
   id: Section;
   to: string;
   label: string;
-  Icon: typeof PinIcon;
+  Icon: typeof TeamIcon;
 }[] = [
-  { id: 'journey', to: '/', label: 'Journey', Icon: PinIcon },
   { id: 'dex', to: '/dex', label: 'Dex', Icon: PokeballIcon },
   { id: 'team', to: '/team', label: 'Team', Icon: TeamIcon },
 ];
@@ -181,9 +180,6 @@ const PLACES: {
 export function Dock() {
   const { pathname } = useLocation();
   const section = sectionOf(pathname);
-  const { pocket } = useJournal();
-  const { shownGame } = useSelection();
-  const game = usePeekGame(shownGame);
   const icon = 'size-6 shrink-0 lg:size-5';
 
   return (
@@ -213,32 +209,6 @@ export function Dock() {
           <span className="truncate max-lg:hidden">
             Find anything, or ask a question
           </span>
-        </Place>
-        <Place to="/pocket" current={section === 'pocket'}>
-          {pocket.length > 0 && (
-            <span className="flex max-lg:hidden" aria-hidden="true">
-              {pocket.map((slug) => (
-                <span
-                  key={slug}
-                  className="-ml-3 size-10 rounded-full bg-surface ring-2 ring-strong first:-ml-2"
-                >
-                  <PokemonSprite
-                    id={game?.monBySlug.get(slug)?.form ?? 0}
-                    className="size-10"
-                  />
-                </span>
-              ))}
-            </span>
-          )}
-          <span
-            className={cn(
-              'flex size-6 items-center justify-center rounded-full border-2 border-current t-bar',
-              pocket.length > 0 && 'lg:hidden'
-            )}
-          >
-            {pocket.length}
-          </span>
-          Pocket
         </Place>
       </nav>
     </div>

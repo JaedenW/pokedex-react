@@ -37,7 +37,7 @@ export default function GenerationPage() {
         }
       />
 
-      <dl className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile
           label="New Pokémon"
           value={generation.pokemon_species.length}
@@ -48,7 +48,7 @@ export default function GenerationPage() {
       </dl>
 
       <div className="space-y-4">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="pairs">
           <Panel title="Games">
             <LinkChips items={gameLinks(generation.version_groups)} />
           </Panel>

@@ -71,7 +71,7 @@ export default function TypePage() {
   const colour = typeColours[name] ?? '#68A090';
 
   return (
-    <Page wide>
+    <Page>
       <DetailBanner
         colour={colour}
         eyebrow={
@@ -118,7 +118,7 @@ export default function TypePage() {
           </p>
         )}
 
-      <div className="mb-6 grid gap-4 lg:grid-cols-2">
+      <div className="pairs mb-6">
         {SIDES.map(({ title, rows }) => (
           <Panel key={title} title={title}>
             <dl className="space-y-4">
@@ -178,7 +178,7 @@ function TypeMembers({ name }: { name: string }) {
         }
       />
       {members.length ? (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {members.slice(0, SHOWN).map((mon) => (
             <li key={mon.id}>
               <MonRow mon={mon} note={`Stats ${mon.total}`} />

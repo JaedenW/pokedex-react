@@ -64,10 +64,7 @@
   .flip {
     transform: scaleX(-1);
   }
-  .shd {
-    filter: brightness(0);
-    opacity: 0.28;
-  }
+
   .rule {
     background: currentColor;
     opacity: 0.25;
@@ -193,22 +190,7 @@
       )
       0 0 / calc(var(--u) * 8) calc(var(--u) * 8);
   }
-  .hut {
-    background: linear-gradient(
-      #5878a8 0 calc(var(--u) * 12),
-      #405888 calc(var(--u) * 12) calc(var(--u) * 14),
-      #e8e0d0 calc(var(--u) * 14)
-    );
-    border: calc(var(--u) * 1) solid #384058;
-  }
-  .wd {
-    background: linear-gradient(135deg, #a8e0f8 45%, #68b0e0 45%);
-    border: calc(var(--u) * 1) solid #405070;
-  }
-  .dr {
-    background: #785838;
-    border: calc(var(--u) * 1) solid #403020;
-  }
+
   .mast {
     background: linear-gradient(90deg, #f8f8f8, #b0b8c8);
   }
@@ -268,74 +250,12 @@
     border-radius: calc(var(--u) * 4);
     background: #fff0e8;
   }
-  .mi {
-    width: calc(var(--u) * 16);
-    height: calc(var(--u) * 16);
-    border-radius: calc(var(--u) * 4);
-    background: #4878c0;
-    box-shadow:
-      inset 0 0 0 calc(var(--u) * 1) #203860,
-      inset 0 calc(var(--u) * -5) 0 calc(var(--u) * 1) #3058a0;
-  }
-  .mi1 {
-    background: #d84838;
-    border-radius: 50%;
-    box-shadow:
-      inset 0 0 0 calc(var(--u) * 1) #601810,
-      inset 0 calc(var(--u) * -7) 0 calc(var(--u) * 1) #f8f8f8;
-  }
-  .mi2 {
-    background: #58a850;
-  }
-  .mi3 {
-    background: #e8b030;
-  }
-  .mi4 {
-    background: #a868b8;
-  }
-  .pkc {
-    background: linear-gradient(135deg, #7088a8, #50607c);
-  }
-  .pkf {
-    background: linear-gradient(#38404c, #20242c);
-    border-radius: calc(var(--u) * 12);
-    box-shadow:
-      0 0 0 calc(var(--u) * 3) #98a8c0,
-      0 0 0 calc(var(--u) * 4) #283040;
-  }
-  .lcd {
-    background: #70b070;
-    box-shadow: inset 0 0 0 calc(var(--u) * 2) #183820;
-    color: #183020;
-    text-shadow: none;
-    overflow: hidden;
-  }
-  .lc {
-    color: #183020;
-  }
-  .lcb {
-    font-size: calc(var(--u) * 54);
-    line-height: calc(var(--u) * 42);
-  }
+
   .lcs {
     filter: grayscale(1) contrast(2);
     mix-blend-mode: multiply;
   }
-  .lrow {
-    display: flex !important;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 calc(var(--u) * 6) !important;
-    border-top: calc(var(--u) * 1) solid #387040 !important;
-  }
-  .pkb {
-    text-align: center !important;
-    background: linear-gradient(#e86050, #a82820) !important;
-    border-radius: calc(var(--u) * 6);
-    box-shadow:
-      0 0 0 calc(var(--u) * 2) #28303c,
-      inset 0 calc(var(--u) * 2) #f8a090;
-  }
+
   .dxbg {
     background:
       repeating-linear-gradient(
@@ -557,11 +477,7 @@
     text-align: center !important;
     text-shadow: none;
   }
-  .cur {
-    box-shadow: 0 0 0 calc(var(--u) * 2) #e83820;
-    border-radius: calc(var(--u) * 3);
-    background: #fff8 !important;
-  }
+
   .sumbg {
     background: repeating-linear-gradient(
       0deg,
@@ -669,19 +585,7 @@
   .gb .hpb.mid > i {
     background: #b87000;
   }
-  .gbl {
-    display: inline-block;
-    width: calc(var(--u) * 7);
-    height: calc(var(--u) * 7);
-    margin-right: calc(var(--u) * 1);
-    border-radius: 50%;
-    border: calc(var(--u) * 1) solid #101010;
-    background: linear-gradient(#101010 50%, #f8f8f8 50%);
-    vertical-align: top;
-  }
-  .gbl.no {
-    visibility: hidden;
-  }
+
   .pk {
     font-style: normal;
     font-size: calc(var(--u) * 5);
@@ -1347,9 +1251,7 @@
     font-size: 22px;
     font-weight: 800;
   }
-  .book.un {
-    background: #6c6a78 !important;
-  }
+
   .book.on {
     box-shadow:
       0 0 0 4px #14141c,
@@ -1659,16 +1561,7 @@
   .chk .d::before {
     background: radial-gradient(#a82c20 60%, #0000 64%);
   }
-  .stamp {
-    display: inline-block;
-    margin: 18px 0 0;
-    padding: 6px 18px;
-    border: 3px solid #a82c20;
-    color: #a82c20;
-    font: 800 26px/1.1 Alegreya;
-    transform: rotate(-7deg);
-    border-radius: 4px;
-  }
+
   .scroll {
     display: grid;
     gap: 6px;
@@ -1798,10 +1691,7 @@
     background-repeat: no-repeat;
     margin: auto;
   }
-  .book.un .f-bk {
-    filter: brightness(0);
-    opacity: 0.45;
-  }
+
   @media (min-width: 1024px) {
     .f-bk {
       height: 92px;
@@ -2018,10 +1908,8 @@
     --road: #c8b078;
   }
   .cm .cm-bar,
-  .cm .cm-tab,
   .cm .cm-key,
   .cm .cm-row,
-  .cm .cm-menu,
   .cm .cm-say,
   .cm .cm-type {
     display: flex;
@@ -2030,8 +1918,7 @@
     padding-inline: calc(var(--u) * 6);
     white-space: nowrap;
   }
-  .cm-bar,
-  .cm-tab {
+  .cm-bar {
     justify-content: space-between;
     background: var(--bar);
     color: var(--bar-ink);
@@ -2040,9 +1927,7 @@
     background: var(--back);
   }
   .cm-win,
-  .cm-say,
-  .cm-art,
-  .cm-box {
+  .cm-say {
     background: var(--win);
     color: var(--ink);
     border: calc(var(--u) * 2) solid var(--edge);
@@ -2095,14 +1980,7 @@
   .cm-key:disabled {
     opacity: 0.5;
   }
-  .cm-menu {
-    color: var(--ink);
-    border-radius: calc(var(--u) * var(--corner));
-  }
-  .cm-menu:is(:hover, :focus-visible) {
-    background: var(--on);
-    color: var(--on-ink);
-  }
+
   .cm-sign {
     top: calc(var(--u) * 4);
     left: calc(var(--u) * 4);
@@ -2184,21 +2062,7 @@
     justify-content: center;
     padding: 0 !important;
   }
-  .cm-box .cm-cell {
-    background: none;
-    border-radius: calc(var(--u) * 3);
-  }
-  .cm-box .cur {
-    background: #ffffffa0;
-    box-shadow: 0 0 0 calc(var(--u) * 2) #e83820;
-  }
-  .cm-turn {
-    align-self: stretch;
-    width: calc(var(--u) * 32);
-    margin-inline: calc(var(--u) * -6);
-    text-align: center;
-    color: inherit;
-  }
+
   .cm-type i {
     width: calc(var(--u) * 2);
     height: 60%;
@@ -2243,7 +2107,7 @@
   .gb .cm-bar {
     border-bottom: calc(var(--u) * 2) solid #101010;
   }
-  .gb :is(.cm-win, .cm-say, .cm-art, .cm-box, .cm-key) {
+  .gb :is(.cm-win, .cm-say, .cm-key) {
     border: calc(var(--u) * 1) solid var(--edge);
     box-shadow:
       inset 0 0 0 calc(var(--u) * 1) #f8f8f8,
@@ -2253,21 +2117,8 @@
     line-height: calc(var(--u) * 11);
     -webkit-line-clamp: 3;
   }
-  .gb .mi {
-    display: none;
-  }
-  .gb .cm-menu::before {
-    content: '▶';
-    visibility: hidden;
-  }
-  .gb .cm-menu:is(:hover, :focus-visible) {
-    background: none;
-    color: inherit;
-  }
-  .gb .cm-menu:is(:hover, :focus-visible)::before {
-    visibility: visible;
-  }
-  .gb :is(.cm-menu, .cm-key, .cm-row, .cm-bar, .cm-tab) {
+
+  .gb :is(.cm-key, .cm-row, .cm-bar) {
     gap: calc(var(--u) * 2);
     padding-inline: calc(var(--u) * 3);
   }
@@ -2295,8 +2146,7 @@
     line-height: calc(var(--u) * 12);
     padding-inline: calc(var(--u) * 3);
   }
-  .gb.cm-board,
-  .gb.cm-pc {
+  .gb.cm-board {
     background: #f8f8f8;
   }
   .gb .cm-letter {
@@ -2345,7 +2195,7 @@
     );
     --back-ink: #202028;
   }
-  .gba :is(.cm-bar, .cm-key, .cm-tab) {
+  .gba :is(.cm-bar, .cm-key) {
     text-shadow: calc(var(--u) * 1) calc(var(--u) * 1) #0006;
   }
   .gba .cm-ink {
@@ -2374,33 +2224,11 @@
       0 0 0 calc(var(--u) * 1) #282830,
       inset 0 0 0 calc(var(--u) * 1) #ffffff90;
   }
-  .dsx .cm-tab {
-    --bar: linear-gradient(#f8e8a0, #d8b850);
-    --bar-ink: #403010;
-    border: calc(var(--u) * 2) solid #806020;
-    border-radius: calc(var(--u) * 5);
-    text-shadow: none;
-  }
+
   .dsx :is(.chp, .dtag) {
     font-size: calc(var(--u) * 11);
     line-height: calc(var(--u) * 12);
     text-transform: uppercase;
-  }
-  .cm-pc {
-    background: repeating-linear-gradient(
-      45deg,
-      #485c90 0 calc(var(--u) * 6),
-      #506498 calc(var(--u) * 6) calc(var(--u) * 12)
-    );
-  }
-  .cm-box {
-    background: repeating-conic-gradient(#90d078 0 25%, #80c468 0 50%) 0 0 /
-      calc(var(--u) * 16) calc(var(--u) * 16);
-    border-color: #f8f8e8;
-  }
-  .gb .cm-box {
-    background: #f8f8f8;
-    border-color: var(--edge);
   }
 
   /* Black and White: slanted white on black */
@@ -2432,10 +2260,6 @@
     color: #fff;
     padding: 0;
   }
-  .bw .cm-pc,
-  .bw.cm-pc {
-    background: var(--back);
-  }
 
   /* GameCube */
   .xd.cm {
@@ -2454,7 +2278,7 @@
     --blade: #0000;
     --road: #a88c58;
   }
-  .xd :is(.cm-win, .cm-say, .cm-art, .cm-box) {
+  .xd :is(.cm-win, .cm-say) {
     border-width: calc(var(--u) * 1);
     border-radius: calc(var(--u) * 3) calc(var(--u) * 12) calc(var(--u) * 3)
       calc(var(--u) * 12);
@@ -2468,13 +2292,9 @@
     background: var(--on);
     border-color: #ffe060;
   }
-  .xd .cm-box,
-  .xd.cm-pc,
+
   .xd.cm-board {
     background: #14123c;
-  }
-  .xd .shd {
-    filter: brightness(0) invert(0.6);
   }
 
   /* Nintendo 3DS: white, round and glossy */
@@ -2494,7 +2314,7 @@
     --back: linear-gradient(160deg, #c8f0f8, #f8fcff 55%, #a8dcf0);
     --back-ink: #20304c;
   }
-  .xy :is(.cm-win, .cm-say, .cm-art, .cm-box) {
+  .xy :is(.cm-win, .cm-say) {
     border-width: calc(var(--u) * 1);
     box-shadow: 0 calc(var(--u) * 2) 0 #60a8c8;
   }
@@ -2503,9 +2323,6 @@
   }
   .xy .cm-key {
     box-shadow: 0 calc(var(--u) * 1) #04203c;
-  }
-  .xy.cm-pc {
-    background: linear-gradient(#58a8d8, #a8e0f0);
   }
 
   /* Nintendo Switch: flat, bright and full of round ends */
@@ -2555,7 +2372,7 @@
   .nx .cm-say {
     padding-inline: calc(var(--u) * 14);
   }
-  .nx.cm-pc,
+
   .nx.cm-board {
     background: var(--back);
   }
@@ -2573,9 +2390,6 @@
     padding: 0;
     background: none;
     color: #2c2620;
-  }
-  .nx .mi {
-    border-radius: 50%;
   }
 
   /* Legends: Arceus: ink on paper */
@@ -2612,10 +2426,6 @@
   .hs .cm-best {
     background: #2c4a68;
     color: #fff;
-  }
-  .hs .cm-box {
-    background: #f1e6cb;
-    border-color: #3c4c5c;
   }
 
   /* From the GameCube on, the ground has depth */
@@ -2820,12 +2630,6 @@
   }
   /* Johto carried a Pokégear, not a Pokétch */
   &.game-heartgold-soulsilver {
-    .pkc {
-      background: linear-gradient(135deg, #e8c860, #a87820);
-    }
-    .lcd {
-      background: #e8e8f0;
-    }
   }
 
   &.game-black-2-white-2 {
@@ -2915,7 +2719,7 @@
         var(--strong) 36%
       );
     }
-    .book:not(.un) {
+    .book {
       background:
         linear-gradient(90deg, #0003 0 7px, #0000 7px), var(--strong) !important;
       color: var(--on-strong) !important;

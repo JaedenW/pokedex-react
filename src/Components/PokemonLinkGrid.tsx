@@ -31,7 +31,7 @@ export default function PokemonLinkGrid({
 
   return (
     <div>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2.5">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-3">
         {items.slice(0, count).map(({ pokemon, badge }) => (
           <li key={pokemon.name}>
             <Link

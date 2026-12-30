@@ -63,8 +63,6 @@ const SAMPLES: [string, unknown][] = [
   ['mythical pokemon', list('pokemon', { rank: 'mythical' })],
   ['baby pokemon', list('pokemon', { rank: 'baby' })],
   ['pokemon with levitate', list('pokemon', { ability: 'levitate' })],
-  ['what have i not caught', list('pokemon', { caught: 'no' })],
-  ['missing water types', list('pokemon', { caught: 'no', type: 'water' })],
   [
     'what lives in Valley Windworks',
     list('pokemon', { place: 'valley-windworks' }),

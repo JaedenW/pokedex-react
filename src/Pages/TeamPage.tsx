@@ -9,7 +9,7 @@ import {
 } from '../api/pokeapi';
 import { coverFor, effectLabel, typeGaps } from '../data/battle';
 import type { GameIndex, Mon } from '../data/decode';
-import { change, currentJournal, useJournal } from '../data/journal';
+import { currentTeam, saveTeam, useTeams } from '../data/teams';
 import { useGameIndex } from '../data/load';
 import { useTeammates } from '../data/team';
 import { useSelection } from '../Utils/selection';
@@ -42,7 +42,7 @@ import {
 import { getDisplayName, versionGroupLabel } from '../Utils/text';
 import { GAME_DESIGNS } from '../theme/games';
 import Screen from '../console/Screen';
-import { Effect } from './PocketPage';
+import { Effect } from './ComparePage';
 import type { NamedAPIResourceList } from '../types/pokeapi';
 
 const TEAM_LIST = 'team-list';
@@ -322,7 +322,7 @@ function TeamView({
 
       {mons.length > 0 && (
         <>
-          <div className="mt-6 flex flex-wrap gap-2.5">
+          <div className="mt-6 flex flex-wrap gap-2">
             <Link to="/battle" className={buttonClass('primary', 'md')}>
               <SwordsIcon className="size-5" />
               Try this team in a battle
@@ -336,7 +336,7 @@ function TeamView({
                   title={`Who could cover ${getDisplayName(worst.type)}`}
                   note={`In ${label}, and strong enough to keep up`}
                 />
-                <ul className="grid gap-2.5">
+                <ul className="grid gap-3">
                   {fixes.map((mon) => (
                     <li key={mon.id} className="flex items-center gap-2">
                       <MonRow
@@ -430,7 +430,7 @@ function TeamView({
             </ul>
           </section>
 
-          <section className="mt-8">
+          <section className="mt-10">
             <h2>
               <button
                 type="button"
@@ -480,22 +480,15 @@ function TeamView({
 }
 
 function MyTeam({ game }: { game: string }) {
-  const { team } = useJournal();
-  const kept = team[game] ?? '';
+  const kept = useTeams()[game] ?? '';
   const members = React.useMemo(() => parseTeam(kept), [kept]);
   return (
     <TeamView
       game={game}
       members={members}
       update={(edit) =>
-        change({
-          do: 'team',
-          game,
-          // read afresh, as quick edits outrun the page
-          team: serializeTeam(
-            edit(parseTeam(currentJournal().team[game] ?? null))
-          ),
-        })
+        // read afresh, as quick edits outrun the page
+        saveTeam(game, serializeTeam(edit(parseTeam(currentTeam(game)))))
       }
     />
   );
@@ -563,7 +556,7 @@ function SharedTeam({ game }: { game: string }) {
         })
       }
       shared={() => {
-        change({ do: 'team', game, team: serializeTeam(team) });
+        saveTeam(game, serializeTeam(team));
         announce('Kept as your team');
         void navigate('/team');
       }}
@@ -585,13 +578,13 @@ export default function TeamPage() {
 
   if (hasTeam) {
     return (
-      <Page wide>
+      <Page>
         <SharedTeam game={linked ?? selected ?? DEFAULT_GAME} />
       </Page>
     );
   }
   return (
-    <Page wide>
+    <Page>
       {selected ? (
         <MyTeam key={selected} game={selected} />
       ) : (

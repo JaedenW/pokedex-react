@@ -1,4 +1,5 @@
-import { useNavigate, useSearchParams } from 'react-router';
+import React from 'react';
+import { useNavigate, useNavigationType, useSearchParams } from 'react-router';
 import type { GameIndex } from '../data/decode';
 import { useGameIndex } from '../data/load';
 import { backTo, trailOf } from '../data/trail';
@@ -12,6 +13,8 @@ import {
 } from '../Utils/text';
 import { TYPES } from '../Utils/typeChart';
 import { GAME_DESIGNS } from '../theme/games';
+import { cn } from '../Utils/cn';
+import { CheckIcon } from '../Components/Icons';
 import { Heading } from '../Components/kit';
 import Link from '../Components/Link';
 import PokemonSprite from '../Components/PokemonSprite';
@@ -61,103 +64,167 @@ function facts(game: GameIndex): [string, string][] {
   ];
 }
 
+function Tile({
+  name,
+  about,
+  game,
+  chosen,
+  onChoose,
+}: {
+  name: string;
+  about?: string;
+  /** Whose colours it shows */
+  game?: string;
+  chosen: boolean;
+  onChoose: () => void;
+}) {
+  const colours =
+    game && GAME_DESIGNS[game as keyof typeof GAME_DESIGNS].tokens;
+  return (
+    <button
+      type="button"
+      aria-pressed={chosen}
+      data-chosen={chosen || undefined}
+      onClick={onChoose}
+      className={cn(
+        'flex h-full min-h-14 w-full items-center gap-2.5 key px-4 py-2 text-left t-small font-bold transition',
+        chosen ? 'key-primary' : 'key-plain hover:brightness-105'
+      )}
+    >
+      {colours && (
+        <span
+          aria-hidden="true"
+          className="size-4 shrink-0 rounded-full ring-1 ring-ink/40"
+          style={{
+            background: `conic-gradient(${colours.backdrop} 0 33%, ${colours.accent} 33% 66%, ${colours.bar} 66%)`,
+          }}
+        />
+      )}
+      <span className="min-w-0 flex-1 break-words">
+        {name}
+        {about && <span className="block font-normal opacity-80">{about}</span>}
+      </span>
+      {chosen && <CheckIcon className="size-5 shrink-0" />}
+    </button>
+  );
+}
+
 export default function GamesPage() {
   const { game: selected, shownGame, chooseGame } = useSelection();
   const game = useGameIndex(selected);
   const navigate = useNavigate();
+  const way = useNavigationType();
   const [params] = useSearchParams();
   useDocumentTitle('Choose a game');
+
+  // the game in use is in view from the start; the page is put at its top as it
+  // opens, so this comes just after
+  React.useEffect(() => {
+    if (way === 'POP') return;
+    const frame = requestAnimationFrame(() =>
+      document
+        .querySelector('[data-chosen]')
+        ?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [way]);
 
   async function choose(name: string | null) {
     await chooseGame(name);
     const led = trailOf(params);
     // back to what was being read, now as it was in that game
-    void navigate(led.length ? backTo(led, led.length - 1) : '/', {
+    void navigate(led.length ? backTo(led, led.length - 1) : '/dex', {
       replace: true,
     });
   }
 
   return (
-    <Page wide>
+    <Page>
       <Heading
         as="h1"
         title="Which game are you playing?"
         note="Every page then reads as it was in that game: types, moves, places and pictures. Changing it keeps you where you are."
       />
-      <div className="mt-7 grid gap-6">
+      <Tile
+        name="Every game together"
+        about="Everything there is, as it is in the newest games"
+        chosen={shownGame === null}
+        onChoose={() => void choose(null)}
+      />
+      {/* on a phone the list is long: this goes straight to a generation */}
+      <nav
+        aria-label="Generations"
+        className="sticky -top-px z-10 -mx-2 mt-4 grid grid-cols-9 gap-1 bg-page px-2 py-2 md:hidden"
+      >
+        {NUMERALS.map((numeral, index) => (
+          <button
+            key={numeral}
+            type="button"
+            aria-label={`Generation ${numeral}`}
+            onClick={() =>
+              document
+                .getElementById(`gen-${index + 1}`)
+                ?.scrollIntoView({ block: 'start' })
+            }
+            className={cn(
+              'h-11 min-w-0 rounded-[min(var(--key-radius),0.75rem)] t-small font-bold',
+              shownGame && generationOf(shownGame) === index + 1
+                ? 'bg-strong text-on-strong'
+                : 'bg-sunken'
+            )}
+          >
+            {numeral}
+          </button>
+        ))}
+      </nav>
+      <div className="mt-4 grid gap-8 md:mt-8 md:gap-6">
         {NUMERALS.map((numeral, index) => (
           <section
             key={numeral}
+            id={`gen-${index + 1}`}
             aria-label={`Generation ${numeral}`}
-            className="grid items-center gap-3 md:grid-cols-[12rem_1fr]"
+            className="grid scroll-mt-18 items-start gap-x-6 gap-y-2 md:grid-cols-[13rem_1fr]"
           >
-            <h2 className="flex items-center gap-1">
+            <h2>
               <Link
                 to={`/generation/generation-${numeral.toLowerCase()}`}
                 aria-label={`About Generation ${numeral}`}
-                className="flex items-center rounded-row pr-2 hover:bg-sunken"
+                className="flex min-h-14 items-center justify-between gap-2 rounded-row pl-1 hover:bg-sunken"
               >
-                <span className="w-12 pl-1 t-h3">{numeral}</span>
-                {[0, 3, 6].map((step) => (
-                  <PokemonSprite
-                    key={step}
-                    id={STARTERS[index] + step}
-                    className="-ml-1 size-12"
-                  />
-                ))}
+                <span className="t-h3">
+                  <span className="md:hidden">Generation </span>
+                  {numeral}
+                </span>
+                <span className="flex">
+                  {[0, 3, 6].map((step) => (
+                    <PokemonSprite
+                      key={step}
+                      id={STARTERS[index] + step}
+                      className="-ml-1 size-12"
+                    />
+                  ))}
+                </span>
               </Link>
             </h2>
-            <ul className="flex flex-wrap gap-2">
+            <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
               {GAMES.filter((name) => generationOf(name) === index + 1).map(
-                (name) => {
-                  const { backdrop, bar, accent } =
-                    GAME_DESIGNS[name as keyof typeof GAME_DESIGNS].tokens;
-                  return (
-                    <li key={name} className="max-w-full">
-                      <button
-                        type="button"
-                        aria-pressed={shownGame === name}
-                        onClick={() => void choose(name)}
-                        className={buttonClass(
-                          shownGame === name ? 'primary' : 'secondary',
-                          'md',
-                          'px-4'
-                        )}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="size-4 shrink-0 rounded-full ring-1 ring-ink/40"
-                          style={{
-                            background: `conic-gradient(${backdrop} 0 33%, ${accent} 33% 66%, ${bar} 66%)`,
-                          }}
-                        />
-                        <span className="truncate">
-                          {VERSION_GROUP_LABELS[name]}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                }
+                (name) => (
+                  <li key={name}>
+                    <Tile
+                      name={VERSION_GROUP_LABELS[name]}
+                      game={name}
+                      chosen={shownGame === name}
+                      onChoose={() => void choose(name)}
+                    />
+                  </li>
+                )
               )}
             </ul>
           </section>
         ))}
-        <div className="md:pl-[12.75rem]">
-          <button
-            type="button"
-            aria-pressed={shownGame === null}
-            onClick={() => void choose(null)}
-            className={buttonClass(
-              shownGame === null ? 'primary' : 'secondary',
-              'md'
-            )}
-          >
-            Every game together
-          </button>
-        </div>
       </div>
       {selected && (
-        <section className="mt-12">
+        <section className="mt-10">
           <Heading
             title={`Reading as ${versionGroupLabel(selected)}`}
             action={

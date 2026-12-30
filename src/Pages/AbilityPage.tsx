@@ -43,7 +43,7 @@ export default function AbilityPage() {
         subtitle={effect?.short_effect}
       />
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+      <div className="pairs mb-4">
         <Panel title="What it does">
           <Prose>{description || 'No description available.'}</Prose>
         </Panel>

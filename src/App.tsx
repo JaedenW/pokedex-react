@@ -6,21 +6,18 @@ import ErrorBoundary from './Components/ErrorBoundary';
 import NavigationFeedback from './Components/NavigationFeedback';
 import PageSkeleton from './Components/PageSkeleton';
 import ProgressIndicator from './Components/ProgressIndicator';
+import DexPage from './Pages/DexPage';
 import { Dock, Header, useAskKeys } from './Components/Shell';
+import Tooltip from './Components/Tooltip';
 import { buttonClass } from './Components/ui';
 import { MOVED, newAddress } from './data/redirects';
 import { useScrollRestoration } from './Hooks/useScrollRestoration';
-import JourneyPage from './Pages/JourneyPage';
 import { ANNOUNCER_ID } from './Utils/announce';
 import { useSelection } from './Utils/selection';
 import './index.css';
 
-const loadDexPage = () => import('./Pages/DexPage');
 const loadPokemonPage = () => import('./Pages/PokemonPage');
-const DexPage = React.lazy(loadDexPage);
 const PokemonPage = React.lazy(loadPokemonPage);
-const CaughtPage = React.lazy(() => import('./Pages/CaughtPage'));
-const PlacesPage = React.lazy(() => import('./Pages/PlacesPage'));
 const LocationPage = React.lazy(() => import('./Pages/LocationPage'));
 const AreaRedirect = React.lazy(() => import('./Pages/AreaRedirect'));
 const RegionPage = React.lazy(() => import('./Pages/RegionPage'));
@@ -31,7 +28,7 @@ const ItemPage = React.lazy(() => import('./Pages/ItemPage'));
 const BerryPage = React.lazy(() => import('./Pages/BerryPage'));
 const TeamPage = React.lazy(() => import('./Pages/TeamPage'));
 const BattlePage = React.lazy(() => import('./Pages/BattlePage'));
-const PocketPage = React.lazy(() => import('./Pages/PocketPage'));
+const ComparePage = React.lazy(() => import('./Pages/ComparePage'));
 const AskPage = React.lazy(() => import('./Pages/AskPage'));
 const GamesPage = React.lazy(() => import('./Pages/GamesPage'));
 const GamePage = React.lazy(() => import('./Pages/GamePage'));
@@ -54,7 +51,6 @@ function App() {
   // where most visits go next; fetched once the first page has settled
   React.useEffect(() => {
     const timer = setTimeout(() => {
-      void loadDexPage().catch(() => {});
       void loadPokemonPage().catch(() => {});
     }, 2500);
     return () => clearTimeout(timer);
@@ -91,7 +87,7 @@ function App() {
         id="main"
         tabIndex={-1}
         data-scroll-root
-        className="fixed inset-x-0 top-(--header-h) bottom-0 scroll-pb-(--dock-h) overflow-y-scroll overscroll-contain pr-[env(safe-area-inset-right,0px)] pb-(--dock-h) pl-[env(safe-area-inset-left,0px)] outline-none"
+        className="fixed inset-x-0 top-(--header-h) bottom-0 scroll-pb-(--dock-h) [scrollbar-gutter:stable_both-edges] overflow-y-scroll overscroll-contain pr-[env(safe-area-inset-right,0px)] pb-(--dock-h) pl-[env(safe-area-inset-left,0px)] outline-none"
       >
         <ErrorBoundary resetKey={`${pathname}${search}|${game}`}>
           <React.Suspense
@@ -107,9 +103,6 @@ function App() {
             ) : (
               <EntryPane enabled={BESIDE.test(pathname)}>
                 <Routes>
-                  <Route path="/" element={<JourneyPage />} />
-                  <Route path="/caught" element={<CaughtPage />} />
-                  <Route path="/places" element={<PlacesPage />} />
                   <Route path="/location/:name" element={<LocationPage />} />
                   <Route path="/area/:name" element={<AreaRedirect />} />
                   <Route path="/region/:name" element={<RegionPage />} />
@@ -124,7 +117,7 @@ function App() {
                   <Route path="/team" element={<TeamPage />} />
                   <Route path="/battle" element={<BattlePage />} />
                   <Route path="/battle/:foe" element={<BattlePage />} />
-                  <Route path="/pocket" element={<PocketPage />} />
+                  <Route path="/compare" element={<ComparePage />} />
                   <Route path="/ask" element={<AskPage />} />
                   <Route path="/games" element={<GamesPage />} />
                   <Route path="/game/:name" element={<GamePage />} />
@@ -148,6 +141,7 @@ function App() {
           </React.Suspense>
         </ErrorBoundary>
       </main>
+      <Tooltip />
       <Dock />
       {problem && (
         <div

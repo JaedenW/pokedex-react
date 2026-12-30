@@ -18,8 +18,8 @@ const game = decodeGame(
   'platinum'
 );
 const learnsets = decodeLearnsets(learn as never);
-const mons = (filters: Filters, caught = new Set<number>()) =>
-  filterMons(filters, { game, learnsets, caught }).map((m) => m.name);
+const mons = (filters: Filters) =>
+  filterMons(filters, { game, learnsets }).map((m) => m.name);
 const moves = (filters: Filters) =>
   filterMoves(filters, { game, learnsets }).map((m) => m.name);
 
@@ -68,8 +68,6 @@ describe('Pokémon', () => {
     expect(mons({ resists: 'dragon' })).toContain('Lucario');
     expect(mons({ immune: 'ground' })).toContain('Staraptor');
     expect(mons({ weak: 'ice', type: 'dragon' })).toContain('Garchomp');
-    expect(mons({ caught: 'no' }, new Set([387]))).not.toContain('Turtwig');
-    expect(mons({ caught: 'yes' }, new Set([387]))).toEqual(['Turtwig']);
   });
 
   it('matches names, numbers, abilities, places and rank', () => {

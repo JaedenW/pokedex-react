@@ -78,14 +78,11 @@ const G = ({
 const Arrow = ({ on }: { on: boolean }) => (
   <span aria-hidden="true">{on ? '▶' : ' '}</span>
 );
-const Caught = ({ on }: { on: boolean }) => (
-  <i className={on ? 'gbl' : 'gbl no'} />
-);
 
 /* ---------- Red, Blue and Yellow ---------- */
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { game, caught, up } = useWorld();
+  const { game, up } = useWorld();
   const cursor = useCursor(mons, 7);
   const mon = cursor.item;
   return (
@@ -113,7 +110,6 @@ export function Dex({ mons }: { mons: Mon[] }) {
               <Arrow on={index === cursor.at} />
             </T>
             <T x={16} y={8}>
-              <Caught on={caught.has(item.id)} />
               {up(item.name)}
             </T>
           </K>
@@ -131,10 +127,10 @@ export function Dex({ mons }: { mons: Mon[] }) {
           {game.roster.length}
         </G>
         <G x={15} y={4}>
-          OWN
+          SHOW
         </G>
         <G r={19} y={5.2}>
-          {game.roster.filter((m) => caught.has(m.id)).length}
+          {mons.length}
         </G>
         <B x={116} y={56} w={44} h={2} c="gl" />
         {mon && (
@@ -145,10 +141,10 @@ export function Dex({ mons }: { mons: Mon[] }) {
         <K to="/dex?kind=moves" x={120} y={82} w={40} h={20} c="gmn">
           MOVE
         </K>
-        <K to="/places" x={120} y={102} w={40} h={20} c="gmn">
+        <K to="/dex?kind=places" x={120} y={102} w={40} h={20} c="gmn">
           AREA
         </K>
-        <K to="/" x={120} y={122} w={40} h={20} c="gmn">
+        <K to="/games" x={120} y={122} w={40} h={20} c="gmn">
           QUIT
         </K>
       </Glass>
@@ -254,9 +250,9 @@ export function Entry({ mon }: { mon: Mon }) {
               : `/pokemon/${mon.slug}?tab=locations`
           }
           x={84}
-          y={103}
+          y={102}
           w={76}
-          h={14}
+          h={13}
           c="gmn"
         >
           AREA
@@ -266,12 +262,12 @@ export function Entry({ mon }: { mon: Mon }) {
           x={84}
           y={115}
           w={76}
-          h={14}
+          h={13}
           c="gmn"
         >
           MOVES
         </K>
-        <K to={`/battle/${mon.slug}`} x={84} y={128} w={76} h={14} c="gmn">
+        <K to={`/battle/${mon.slug}`} x={84} y={128} w={76} h={13} c="gmn">
           BATTLE
         </K>
       </Glass>
@@ -518,7 +514,7 @@ export function Battle({ fight }: { fight: Fight }) {
 /* ---------- Gold, Silver and Crystal ---------- */
 
 export function ColourDex({ mons }: { mons: Mon[] }) {
-  const { game, caught, up } = useWorld();
+  const { game, up } = useWorld();
   const cursor = useCursor(mons, 7);
   const mon = cursor.item;
   return (
@@ -557,10 +553,10 @@ export function ColourDex({ mons }: { mons: Mon[] }) {
             {game.roster.length}
           </T>
           <T x={4} y={30} c="w">
-            OWN
+            SHOW
           </T>
           <T r={4} y={40} c="w">
-            {game.roster.filter((m) => caught.has(m.id)).length}
+            {mons.length}
           </T>
         </B>
       </Glass>

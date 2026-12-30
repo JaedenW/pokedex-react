@@ -1,15 +1,11 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import { useCatch } from '../Components/kit';
 import type { GameMove, Mon, Place } from '../data/decode';
-import { change } from '../data/journal';
 import { useLearnsets } from '../data/load';
-import { nextInLine, spotsOf } from '../data/places';
 import type { Family } from '../theme/games';
 import { getDisplayName } from '../Utils/text';
 import {
   B,
-  Ball,
   Chip,
   Glass,
   K,
@@ -20,13 +16,11 @@ import {
   useCursor,
   useWorld,
 } from './draw';
-import { placeOf } from './facts';
 import type { Answer } from './Screen';
 
 /*
-  The screens every console has in much the same place: its field, a place, its
-  PC box, a move, the pocket and the keyboard. Each is laid out once and fitted
-  to the console: its grid, the height of its lines and, from .cm in
+  The screens every console has in much the same place: a place, a move, a
+  comparison and the keyboard. Each is laid out once and fitted to the console: its grid, the height of its lines and, from .cm in
   console.css, its own windows, bars and buttons.
 */
 interface Kit {
@@ -38,7 +32,6 @@ interface Kit {
   row: number;
   key: number;
   say: number;
-  menu: number;
   /** Class names that set its lettering */
   c: string;
 }
@@ -50,7 +43,6 @@ const KITS: Record<Family, Kit> = {
     row: 17,
     key: 17,
     say: 38,
-    menu: 72,
     c: 'gb',
   },
   gbc: {
@@ -60,7 +52,6 @@ const KITS: Record<Family, Kit> = {
     row: 17,
     key: 17,
     say: 38,
-    menu: 72,
     c: 'gb gbc',
   },
   gba: {
@@ -70,7 +61,6 @@ const KITS: Record<Family, Kit> = {
     row: 19,
     key: 22,
     say: 42,
-    menu: 78,
     c: 'gba',
   },
   gamecube: {
@@ -80,7 +70,6 @@ const KITS: Record<Family, Kit> = {
     row: 26,
     key: 26,
     say: 48,
-    menu: 104,
     c: 'xd',
   },
   ds: {
@@ -90,7 +79,6 @@ const KITS: Record<Family, Kit> = {
     row: 23,
     key: 28,
     say: 44,
-    menu: 92,
     c: 'dsx',
   },
   bw: {
@@ -100,7 +88,6 @@ const KITS: Record<Family, Kit> = {
     row: 24,
     key: 27,
     say: 44,
-    menu: 88,
     c: 'bw',
   },
   '3ds': {
@@ -110,7 +97,6 @@ const KITS: Record<Family, Kit> = {
     row: 29,
     key: 32,
     say: 50,
-    menu: 124,
     c: 'xy',
   },
   switch: {
@@ -120,7 +106,6 @@ const KITS: Record<Family, Kit> = {
     row: 28,
     key: 30,
     say: 48,
-    menu: 104,
     c: 'nx',
   },
   hisui: {
@@ -130,7 +115,6 @@ const KITS: Record<Family, Kit> = {
     row: 28,
     key: 30,
     say: 48,
-    menu: 104,
     c: 'nx hs',
   },
 };
@@ -227,8 +211,8 @@ const Sign = ({ children }: { children: string }) => {
   return <div className="ab cm-sign">{up(children)}</div>;
 };
 
-/** Grass, a path, a house and trees, with whoever lives in the grass. */
-function Field({ mons, house = true }: { mons: Mon[]; house?: boolean }) {
+/** Grass, a path and trees, with whoever lives in the grass. */
+function Field({ mons }: { mons: Mon[] }) {
   const kit = useKit();
   const [w, h] = kit.top;
   const ground = h - kit.say - 4;
@@ -241,19 +225,11 @@ function Field({ mons, house = true }: { mons: Mon[]; house?: boolean }) {
       aria-hidden="true"
       style={{ '--path': row - 24 } as React.CSSProperties}
     >
-      {house && w > 200 && (
-        <B x={w * 0.06} y={row - 44} w={70} h={40} c="hut">
-          <B x={8} y={17} w={14} h={12} c="wd" />
-          <B x={48} y={17} w={14} h={12} c="wd" />
-          <B x={28} y={19} w={14} h={20} c="dr" />
-        </B>
-      )}
       {[0, 1, 2, 3].map((k) => (
         <B key={k} x={4 + k * 34} y={row} w={30} h={tree} c="tree" />
       ))}
       {mons.slice(0, 2).map((mon, k) => {
-        const x = house ? w * (w > 200 ? 0.5 : 0.27) : w * (0.3 + k * 0.42);
-        if (house && k) return null;
+        const x = w * (0.3 + k * 0.42);
         return (
           <span key={mon.id}>
             <B x={x - z * 0.6} y={row - 14} w={z * 1.2} h={24} c="grs" />
@@ -262,168 +238,6 @@ function Field({ mons, house = true }: { mons: Mon[]; house?: boolean }) {
         );
       })}
     </div>
-  );
-}
-
-/* ---------- Journey ---------- */
-
-const MENU = [
-  ['Dex', '/dex'],
-  ['Team', '/team'],
-  ['Ask', '/ask'],
-  ['Pocket', '/pocket'],
-  ['Caught', '/caught'],
-];
-
-export function Journey() {
-  const { game, caught, label, up, design } = useWorld();
-  const kit = useKit();
-  const [w] = kit.top;
-  const [w2, h2] = kit.low;
-  const spots = useMemo(() => spotsOf(game, caught), [game, caught]);
-  const next = spots.find((spot) => spot.left.length);
-  const missing = game.roster.filter((mon) => !caught.has(mon.id));
-  const line = nextInLine(game, caught);
-  const list = spots.length
-    ? spots.map(({ place, left }) => ({
-        to: `/location/${place.slug}`,
-        name: place.name,
-        note: left.length ? String(left.length) : 'OK',
-        mon: undefined as Mon | undefined,
-      }))
-    : [...line, ...missing.filter((mon) => !line.includes(mon))].map((mon) => ({
-        to: `/pokemon/${mon.slug}`,
-        name: mon.name,
-        note: number(mon),
-        mon,
-      }));
-  const watch = design.family === 'ds';
-  const fits = watch
-    ? 4
-    : Math.floor((h2 - kit.bar - kit.key - PAD * 2) / kit.row);
-  const cursor = useCursor(list, fits);
-  const rowsOf = (
-    x: number,
-    y: number,
-    width: number,
-    row: number,
-    c: string
-  ) =>
-    cursor.rows.map(({ item, index }, k) => (
-      <K
-        key={item.to}
-        row={index}
-        to={item.to}
-        onPoint={() => cursor.point(index)}
-        x={x}
-        y={y + k * row}
-        w={width}
-        h={row}
-        c={`${c} ${index === cursor.at ? 'on' : ''}`}
-      >
-        {item.mon && <Sprite mon={item.mon} view="icon" z={kit.row} />}
-        <span className="cut">{up(item.name)}</span>
-        <span>{item.note}</span>
-      </K>
-    ));
-  return (
-    <Pair>
-      <Face>
-        <Field mons={next?.left ?? missing} />
-        <Sign>{next?.place.name ?? label}</Sign>
-        <B
-          x={w - kit.menu - PAD}
-          y={PAD}
-          w={kit.menu}
-          h={MENU.length * kit.row + 8}
-          c="cm-win"
-        >
-          {MENU.map(([name, to], k) => (
-            <K
-              key={to}
-              to={to}
-              x={2}
-              y={2 + k * kit.row}
-              w={kit.menu - 8}
-              h={kit.row}
-              c="cm-menu"
-            >
-              <i className={`mi mi${k}`} />
-              <span>{up(name)}</span>
-            </K>
-          ))}
-        </B>
-        <Say>
-          {next
-            ? `${next.place.name} still has ${next.left.length} you have not caught.`
-            : missing.length
-              ? `${missing.length} Pokémon are still out there.`
-              : 'You have caught them all!'}
-        </Say>
-      </Face>
-      {watch ? (
-        <Glass w={256} h={192} c="dsx">
-          <B x={0} y={0} w={256} h={192} c="pkc">
-            <B x={14} y={10} w={192} h={172} c="pkf">
-              <B x={8} y={8} w={176} h={156} c="lcd">
-                <T x={10} y={8} c="lc">
-                  LEFT TO FIND
-                </T>
-                <T x={10} y={24} c="lcb">
-                  {missing.length}
-                </T>
-                <T r={10} y={46} c="lc">
-                  of {game.roster.length}
-                </T>
-                <div {...cursor.keys}>{rowsOf(6, 74, 164, 19.5, 'lrow')}</div>
-              </B>
-            </B>
-            <K
-              onPress={() => cursor.step(-4)}
-              label="Up the list"
-              x={214}
-              y={36}
-              w={34}
-              h={52}
-              c="pkb"
-            >
-              ▲
-            </K>
-            <K
-              onPress={() => cursor.step(4)}
-              label="Down the list"
-              x={214}
-              y={104}
-              w={34}
-              h={52}
-              c="pkb"
-            >
-              ▼
-            </K>
-          </B>
-        </Glass>
-      ) : (
-        <Face low>
-          <Bar
-            low
-            title={spots.length ? 'Where to go' : 'Next to find'}
-            note={w2 < 200 ? String(missing.length) : `${missing.length} left`}
-          />
-          <div {...cursor.keys}>
-            {rowsOf(PAD, kit.bar + 2, w2 - PAD * 2, kit.row - 1, 'cm-row')}
-          </div>
-          <Keys
-            keys={[
-              { name: '▲', onPress: () => cursor.step(-fits) },
-              { name: '▼', onPress: () => cursor.step(fits) },
-              spots.length
-                ? { name: w2 < 200 ? 'All' : 'Places', to: '/places' }
-                : { name: 'Caught', to: '/caught' },
-            ]}
-          />
-        </Face>
-      )}
-    </Pair>
   );
 }
 
@@ -459,33 +273,26 @@ const turning = ({
     : [];
 
 export function PlaceScreen({ place }: { place: Place }) {
-  const { caught, up } = useWorld();
+  const { up } = useWorld();
   const kit = useKit();
   const [w2, h2] = kit.low;
   const down = Math.floor((h2 - kit.bar - kit.key - PAD * 2 - 2) / kit.row);
   // the Game Boy's lines are too short for two side by side
   const across = w2 < 200 ? 1 : 2;
   const book = usePages(place.mons, down * across);
-  const left = place.mons.filter((mon) => !caught.has(mon.id));
   const wide = (w2 - PAD * (across + 1)) / across;
-  const two = (left.length ? left : place.mons).slice(0, 2);
+  const two = place.mons.slice(0, 2);
   return (
     <Pair>
       <Face>
-        <Field mons={two} house={false} />
+        <Field mons={two} />
         <Sign>{place.name}</Sign>
         <Say>
-          {left.length
-            ? `${two.map((mon) => up(mon.name)).join(' and ')} ${two.length > 1 ? 'are' : 'is'} here, still to catch.`
-            : 'You have caught all that live here.'}
+          {`${two.map((mon) => up(mon.name)).join(' and ')} ${two.length > 1 ? 'live' : 'lives'} here${place.mons.length > 2 && kit.top[0] > 200 ? `, with ${place.mons.length - 2} more` : ''}.`}
         </Say>
       </Face>
       <Face low>
-        <Bar
-          low
-          title="Wild Pokémon"
-          note={left.length ? `${left.length} left` : 'All caught'}
-        />
+        <Bar low title="Wild Pokémon" note={String(place.mons.length)} />
         {book.shown.map((mon, k) => (
           <K
             key={mon.id}
@@ -498,121 +305,13 @@ export function PlaceScreen({ place }: { place: Place }) {
           >
             <Sprite mon={mon} view="icon" z={kit.row} />
             <span className="cut">{up(mon.name)}</span>
-            <Ball c="sm" on={caught.has(mon.id)} />
+            <span>{number(mon)}</span>
           </K>
         ))}
         <Keys
-          keys={[...turning(book), { name: 'All places', to: '/places' }]}
-        />
-      </Face>
-    </Pair>
-  );
-}
-
-/* ---------- The PC box ---------- */
-
-const ACROSS = 6;
-const DOWN = 5;
-export function Box() {
-  const { game, caught, up, label } = useWorld();
-  const kit = useKit();
-  const mark = useCatch();
-  const [w, h] = kit.top;
-  const [w2, h2] = kit.low;
-  const { roster } = game;
-  const gap = Math.max(
-    0,
-    roster.findIndex((mon) => !caught.has(mon.id))
-  );
-  // where it opens is settled once: marking one must not turn the page
-  const [start] = useState(gap);
-  const book = usePages(roster, ACROSS * DOWN, start);
-  const [at, setAt] = useState(start);
-  const inside = at >= book.from && at < book.from + book.shown.length;
-  const mon = (inside ? roster[at] : book.shown[0]) as Mon | undefined;
-  if (!mon) return null;
-  const has = caught.has(mon.id);
-  const place = placeOf(game, mon);
-  const cw = (w - PAD * 2 - 8) / ACROSS;
-  const ch = (h - kit.bar - PAD * 2 - 6) / DOWN;
-  const art = Math.min(h2 - kit.key * 2 - PAD * 4, w2 * 0.42);
-  return (
-    <Pair>
-      <Face c="cm-pc">
-        <B x={PAD} y={2} w={w - PAD * 2} h={kit.bar} c="cm-tab">
-          <K label="Previous box" onPress={() => book.turn(-1)} c="cm-turn">
-            ◀
-          </K>
-          <span className="cut">
-            {up(label)} {book.from + 1}-{book.from + book.shown.length}
-          </span>
-          <K label="Next box" onPress={() => book.turn(1)} c="cm-turn">
-            ▶
-          </K>
-        </B>
-        <B
-          x={PAD}
-          y={kit.bar + PAD}
-          w={w - PAD * 2}
-          h={h - kit.bar - PAD * 2}
-          c="cm-box"
-        >
-          {book.shown.map((one, k) => (
-            <K
-              key={one.id}
-              label={`${one.name}, ${caught.has(one.id) ? 'caught' : 'missing'}`}
-              onPress={() => setAt(book.from + k)}
-              onPoint={() => setAt(book.from + k)}
-              x={(k % ACROSS) * cw}
-              y={Math.floor(k / ACROSS) * ch}
-              w={cw}
-              h={ch}
-              c={`cm-cell ${one === mon ? 'cur' : ''}`}
-            >
-              <Sprite
-                mon={one}
-                view="icon"
-                z={Math.min(cw * 1.1, ch * 1.3)}
-                c={caught.has(one.id) ? undefined : 'shd'}
-              />
-            </K>
-          ))}
-        </B>
-      </Face>
-      <Face low>
-        <B x={PAD} y={PAD} w={art} h={art} c="cm-art" />
-        <Sprite mon={mon} x={PAD + art / 2} y={PAD + art - 3} z={art - 6} />
-        <B
-          x={art + PAD * 2}
-          y={PAD}
-          w={w2 - art - PAD * 3}
-          h={art}
-          c="cm-win cm-lines"
-        >
-          <span className="cut">{up(mon.name)}</span>
-          <span>No. {number(mon)}</span>
-          <span className="cut">
-            {mon.types.map((type) => up(getDisplayName(type))).join('/')}
-          </span>
-          <span>{has ? 'Caught' : 'Missing'}</span>
-        </B>
-        <K
-          onPress={() => mark([mon], !has)}
-          pressed={has}
-          x={PAD}
-          y={h2 - kit.key * 2 - PAD * 2 + 1}
-          w={w2 - PAD * 2}
-          h={kit.key}
-          c="cm-key main"
-        >
-          <span>{up(has ? 'Not caught after all' : 'I caught it')}</span>
-        </K>
-        <Keys
           keys={[
-            place
-              ? { name: 'Where', to: `/location/${place.slug}` }
-              : { name: 'Where', to: `/pokemon/${mon.slug}?tab=locations` },
-            { name: 'Its page', to: `/pokemon/${mon.slug}` },
+            ...turning(book),
+            { name: 'All places', to: '/dex?kind=places' },
           ]}
         />
       </Face>
@@ -749,10 +448,10 @@ export function MoveScreen({ move }: { move: GameMove }) {
   );
 }
 
-/* ---------- The pocket ---------- */
+/* ---------- Side by side ---------- */
 
 const STATS = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
-export function PocketScreen({ mons }: { mons: Mon[] }) {
+export function CompareScreen({ mons }: { mons: Mon[] }) {
   const { up } = useWorld();
   const kit = useKit();
   const [w, h] = kit.top;
@@ -767,7 +466,7 @@ export function PocketScreen({ mons }: { mons: Mon[] }) {
   return (
     <Pair>
       <Face>
-        <Bar title="Pocket" note="Speed" />
+        <Bar title="Compare" note="Speed" />
         {mons.map((mon, k) => (
           <K
             key={mon.id}
@@ -785,7 +484,7 @@ export function PocketScreen({ mons }: { mons: Mon[] }) {
         ))}
         <T x={PAD * 2} y={h - kit.row} w={w - PAD * 4} c="cm-ink cut">
           {n < 2
-            ? 'Put another in to compare.'
+            ? 'Add another to compare.'
             : quick[0].stats[5] === quick[1].stats[5]
               ? 'None is the quickest.'
               : `${up(quick[0].name)} ${w < 200 ? 'is 1st.' : 'moves first.'}`}
@@ -831,7 +530,7 @@ export function PocketScreen({ mons }: { mons: Mon[] }) {
         <Keys
           keys={[
             { name: 'Team', to: '/team' },
-            { name: 'Empty it', onPress: () => change({ do: 'empty' }) },
+            { name: 'Dex', to: '/dex' },
           ]}
         />
       </Face>

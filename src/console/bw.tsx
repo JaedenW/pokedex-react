@@ -4,7 +4,6 @@ import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
 import {
   B,
-  Ball,
   Chip,
   Glass,
   Hp,
@@ -57,7 +56,7 @@ const Foot = ({
 );
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { game, caught, label } = useWorld();
+  const { game, label } = useWorld();
   const cursor = useCursor(mons, 5, 0);
   const mon = cursor.item;
   return (
@@ -78,7 +77,6 @@ export function Dex({ mons }: { mons: Mon[] }) {
             h={26}
             c={index === cursor.at ? 'nrw on' : 'nrw'}
           >
-            <Ball c="sm" on={caught.has(item.id)} />
             <span className="cut">{item.name}</span>
           </K>
         ))}
@@ -92,7 +90,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
             Listed {game.roster.length}
           </T>
           <T x={120} y={3} c="w">
-            Obtained {game.roster.filter((m) => caught.has(m.id)).length}
+            Shown {mons.length}
           </T>
         </Foot>
       </Glass>

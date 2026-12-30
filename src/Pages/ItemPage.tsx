@@ -167,7 +167,7 @@ export default function ItemPage() {
         media={<ItemImage name={name} className="size-20 row p-2 sm:size-28" />}
       />
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+      <div className="pairs mb-4">
         <Panel title="What it does">
           <Prose>{description || 'No description available.'}</Prose>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -182,10 +182,10 @@ export default function ItemPage() {
             {item.fling_power !== null &&
               (item.fling_effect ? (
                 <Link to={`/guide/item-fling-effect/${item.fling_effect.name}`}>
-                  <Pill colour="#C22E28">Fling power {item.fling_power}</Pill>
+                  <Pill>Fling power {item.fling_power}</Pill>
                 </Link>
               ) : (
-                <Pill colour="#C22E28">Fling power {item.fling_power}</Pill>
+                <Pill>Fling power {item.fling_power}</Pill>
               ))}
           </div>
         </Panel>

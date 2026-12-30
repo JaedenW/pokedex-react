@@ -18,10 +18,10 @@ import { searchNames } from '../Utils/search';
 import { getDisplayName, versionGroupLabel } from '../Utils/text';
 import { SearchIcon, SwordsIcon } from '../Components/Icons';
 import ItemImage from '../Components/ItemImage';
-import { Heading, MonRow, TypeDot, useCaught } from '../Components/kit';
+import { Heading, MonRow, TypeDot } from '../Components/kit';
 import Link, { useFollow } from '../Components/Link';
 import { Matchups } from '../Components/TypeChart';
-import { Page, buttonClass } from '../Components/ui';
+import { ClearButton, Page, buttonClass } from '../Components/ui';
 import Screen from '../console/Screen';
 import { useTheme } from '../theme/ThemeProvider';
 import { moveFacts } from './DexPage';
@@ -134,13 +134,11 @@ function ListAnswer({
   game: GameIndex;
 }) {
   const { game: selected } = useSelection();
-  const caught = useCaught();
   const needs = Boolean(filters.learns || filters.learner);
   const { learnsets, missing } = useLearnsets(selected, needs);
   const moves =
     kind === 'moves' ? filterMoves(filters, { game, learnsets }) : [];
-  const mons =
-    kind === 'moves' ? [] : filterMons(filters, { game, learnsets, caught });
+  const mons = kind === 'moves' ? [] : filterMons(filters, { game, learnsets });
   const count = moves.length + mons.length;
   const label = selected ? versionGroupLabel(selected) : 'every game';
   const search = new URLSearchParams({
@@ -178,7 +176,7 @@ function ListAnswer({
           <h1 className="mt-8 mb-3 t-h2" aria-live="polite">
             {listTitle(kind, filters, count)}
           </h1>
-          <ul className="grid gap-2">
+          <ul className="grid gap-3">
             {moves.slice(0, SHOWN).map((move) => (
               <li key={move.id}>
                 <Row
@@ -291,7 +289,6 @@ function AskScreen({
   onWords: (words: string) => void;
 }) {
   const { game: selected } = useSelection();
-  const caught = useCaught();
   const filters = answer.type === 'list' ? answer.filters : {};
   const { learnsets } = useLearnsets(
     selected,
@@ -314,7 +311,7 @@ function AskScreen({
     answer.type === 'list'
       ? answer.kind === 'moves'
         ? filterMoves(filters, { game, learnsets }).map(ofMove)
-        : filterMons(filters, { game, learnsets, caught }).map((m) => ofMon(m))
+        : filterMons(filters, { game, learnsets }).map((m) => ofMon(m))
       : answer.type === 'compare'
         ? answer.mons.flatMap((slug) => {
             const one = game.monBySlug.get(slug);
@@ -408,11 +405,11 @@ export default function AskPage() {
           if (to) void follow(to);
         }}
       >
-        <label className="flex h-16 items-center gap-3 rounded-full border-2 border-ink bg-surface px-5 focus-within:ring-4 focus-within:ring-link/40">
+        <div className="flex h-16 items-center gap-3 rounded-full border-2 border-ink bg-surface pr-3 pl-5 focus-within:ring-4 focus-within:ring-link/40">
           <SearchIcon className="size-6 shrink-0" />
-          <span className="sr-only">Find anything, or ask a question</span>
           <input
             id="ask"
+            aria-label="Find anything, or ask a question"
             type="search"
             autoFocus
             autoComplete="off"
@@ -423,7 +420,8 @@ export default function AskPage() {
             placeholder="Find anything, or ask"
             className="min-w-0 flex-1 bg-transparent t-h3 outline-none"
           />
-        </label>
+          {query && <ClearButton onClear={() => setQuery('')} className="" />}
+        </div>
       </form>
       {look === 'game' && (
         <div className="mt-6">
@@ -470,7 +468,7 @@ export default function AskPage() {
               })}
             </div>
             <Link
-              to={`/pocket?with=${compare.join(',')}`}
+              to={`/compare?with=${compare.join(',')}`}
               className={buttonClass('primary', 'md', 'mt-4')}
             >
               Compare them
@@ -478,8 +476,8 @@ export default function AskPage() {
           </div>
         )}
         {words && nameless && (
-          <section className="mt-8">
-            <h1 className="mb-3 t-h2" aria-live="polite">
+          <section className="mt-10">
+            <h1 className="mb-4 t-h2" aria-live="polite">
               {found.length
                 ? 'By that name'
                 : near.length
@@ -487,7 +485,7 @@ export default function AskPage() {
                   : `Nothing found for “${words}”`}
             </h1>
             {found.length > 0 ? (
-              <ul className="grid gap-2">
+              <ul className="grid gap-3">
                 {found.map((hit) => (
                   <li key={`${hit.kind}/${hit.name}`}>
                     <NameRow hit={hit} game={game} />
@@ -515,7 +513,7 @@ export default function AskPage() {
           </section>
         )}
       </div>
-      <h2 className="mt-9 mb-3 t-h3">
+      <h2 className="mt-10 mb-4 t-h2">
         {words ? 'You can also ask' : 'Such as'}
       </h2>
       <div className="flex flex-wrap gap-2">

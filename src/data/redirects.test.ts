@@ -14,7 +14,11 @@ describe('addresses from before', () => {
     ['/items?category=medicine', '/dex?kind=items&category=medicine'],
     ['/berries?flavour=dry', '/dex?kind=items&q=berry'],
     ['/types', '/dex?kind=types'],
-    ['/regions', '/places'],
+    ['/', '/dex'],
+    ['/caught?show=missing', '/dex'],
+    ['/pocket?with=lucario,garchomp', '/compare?with=lucario,garchomp'],
+    ['/places?q=route', '/dex?kind=places&q=route'],
+    ['/regions', '/dex?kind=places'],
     ['/generations', '/games'],
     ['/guide', '/dex?kind=more'],
     ['/guide/nature', '/dex?kind=natures'],
@@ -28,7 +32,7 @@ describe('addresses from before', () => {
 
   it('leaves those still in use alone', () => {
     for (const to of [
-      '/',
+      '/compare',
       '/dex/hoenn?type=ice',
       '/move/surf',
       '/guide/nature/bold',

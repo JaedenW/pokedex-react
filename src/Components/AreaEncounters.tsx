@@ -1,3 +1,5 @@
+import { Heading } from './kit';
+import SelectBox, { type Choice } from './Select';
 import Link from './Link';
 import { useQueries } from '@tanstack/react-query';
 import { apiQuery, idFromUrl, segment } from '../api/pokeapi';
@@ -7,7 +9,7 @@ import { pokemonHref } from '../Utils/dex';
 import { getDisplayName, versionLabel } from '../Utils/text';
 import { levelRange, summarise, type EncounterLine } from '../Utils/encounters';
 import { groupBy } from '../Utils/groupBy';
-import { EmptyState, Loading, Panel, SelectBox, buttonClass } from './ui';
+import { EmptyState, Loading, Panel, buttonClass } from './ui';
 import type { LocationArea, NamedAPIResource } from '../types/pokeapi';
 
 interface Row {
@@ -48,25 +50,22 @@ export default function AreaEncounters({
   return (
     <div className="space-y-4">
       {version && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <SelectBox
-            label="Game"
-            value={version}
-            onChange={setVersion}
-            className="w-56"
-          >
-            {versions.map((name) => (
-              <option key={name} value={name}>
-                {versionLabel(name)}
-              </option>
-            ))}
-          </SelectBox>
-          {note && !loading && (
-            <p className="min-w-0 flex-[1_1_14rem] t-small text-muted">
-              {note}
-            </p>
-          )}
-        </div>
+        <Heading
+          title="How to find them"
+          note={!loading && note}
+          action={
+            <SelectBox
+              label="Game"
+              value={version}
+              onChange={setVersion}
+              className="w-56"
+              options={versions.map((name): Choice => [
+                name,
+                versionLabel(name),
+              ])}
+            />
+          }
+        />
       )}
       {areas.map(({ name, title }, index) => {
         const { data, isPending, refetch } = results[index];
@@ -149,7 +148,7 @@ function Encounters({
               </span>
             )}
           </h3>
-          <ul className="grid gap-2 md:grid-cols-2">
+          <ul className="grid gap-3 md:grid-cols-2">
             {[...rows]
               .sort((a, b) => b.lines[0].chance - a.lines[0].chance)
               .map((row) => (

@@ -52,7 +52,7 @@ export default function BerryPage() {
         }
       />
 
-      <dl className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile
           label="Firmness"
           value={
@@ -78,7 +78,7 @@ export default function BerryPage() {
         <StatTile label="Soil dryness" value={berry.soil_dryness ?? '—'} />
       </dl>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="pairs">
         <Panel title="Flavours">
           {!berry.flavors.some((f) => f.potency > 0) && (
             <p className="t-body text-muted">

@@ -1,3 +1,4 @@
+import SelectBox, { type Choice } from '../Select';
 import React from 'react';
 import { usePokemon, useVersionGroups } from '../../api/pokeapi';
 import { baseGame } from '../../Utils/games';
@@ -11,7 +12,6 @@ import {
   Panel,
   ResultCount,
   SearchInput,
-  SelectBox,
   TabPanel,
   Tabs,
 } from '../ui';
@@ -146,13 +146,8 @@ export default function MovesTab({
           }
           onChange={onGameChange}
           className="w-64"
-        >
-          {games.map((name) => (
-            <option key={name} value={name}>
-              {versionGroupLabel(name)}
-            </option>
-          ))}
-        </SelectBox>
+          options={games.map((name): Choice => [name, versionGroupLabel(name)])}
+        />
       }
     >
       {game && !wanted && (

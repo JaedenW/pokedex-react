@@ -42,7 +42,7 @@ function NatureDetails({ name }: { name: string }) {
 
   return (
     <div className="space-y-4">
-      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile
           label="Raises"
           value={
@@ -91,7 +91,7 @@ function NatureDetails({ name }: { name: string }) {
         />
       </dl>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="pairs">
         {nature.move_battle_style_preferences.length > 0 && (
           <Panel title="Battle Palace style">
             <table className="w-full t-body">
@@ -227,7 +227,7 @@ function StatDetails({ entry }: { entry: GuideEntry }) {
   return (
     <>
       {effects?.some(([, list]) => list.length) && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="pairs">
           {effects.map(([title, list]) => (
             <Panel key={title} title={title}>
               <LinkChips items={natureLinks(list)} emptyTitle="None" />
@@ -421,7 +421,7 @@ function EntryFacts({ entry }: { entry: GuideEntry }) {
   if (!facts.length) return null;
 
   return (
-    <dl className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+    <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
       {facts.map(([label, value]) => (
         <StatTile
           key={label}

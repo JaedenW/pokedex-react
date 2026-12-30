@@ -10,11 +10,9 @@ import {
   usePokemon,
 } from '../api/pokeapi';
 import type { GameIndex, Mon } from '../data/decode';
-import { change } from '../data/journal';
 import { useGameIndex } from '../data/load';
 import { neighbours } from '../data/neighbours';
 import { useMyTeam } from '../data/team';
-import { withoutTrail } from '../data/trail';
 import { STATS } from '../data/filters';
 import { useGame } from '../Hooks/useGame';
 import { dialogOpen } from '../Hooks/useDialog';
@@ -108,7 +106,7 @@ function GetOne({
       ];
 
   return (
-    <ol className="grid gap-2.5">
+    <ol className="grid gap-3">
       {shown.map(({ step, places, from, ways }) => (
         <li key={step.id} className="flex items-center gap-3 row p-3 pr-4">
           <Link to={`/pokemon/${step.slug}`} aria-label={step.name}>
@@ -236,7 +234,7 @@ function Extras({
   }, []);
 
   return (
-    <div ref={ref} className="grid scroll-mt-4 gap-2.5">
+    <div ref={ref} className="grid scroll-mt-4 gap-3">
       {EXTRAS.map(({ id, label }) => {
         const isOpen = open === id;
         return (
@@ -375,17 +373,6 @@ function Entry({
   const tab = EXTRAS.find((t) => t.id === params.get('tab'))?.id ?? null;
   useDocumentTitle(mon.name);
 
-  React.useEffect(() => {
-    change({
-      do: 'visit',
-      page: {
-        to: withoutTrail(window.location.pathname),
-        label: mon.name,
-        mon: mon.form,
-      },
-    });
-  }, [mon]);
-
   const { prev, next } = neighbours(game, mon.slug);
   const go = (direction: -1 | 1) => {
     const target = direction < 0 ? prev : next;
@@ -441,7 +428,7 @@ function Entry({
   }
 
   return (
-    <Page wide>
+    <Page>
       {elsewhere && <NotHere mon={mon} pokemon={pokemon} />}
       <Screen name="entry" mon={mon} />
       <div
@@ -496,7 +483,7 @@ function Entry({
         </section>
       </div>
 
-      <section className="mt-12">
+      <section className="mt-10">
         <Heading title={`Everything else on ${mon.name}`} />
         <PartBoundary resetKey={mon.slug}>
           <React.Suspense fallback={<Loading />}>

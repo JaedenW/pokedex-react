@@ -1,3 +1,4 @@
+import SelectBox, { type Choice } from '../Select';
 import Link from '../Link';
 import { useEncounters } from '../../api/pokeapi';
 import { useVersionChoice } from '../../Hooks/useVersionChoice';
@@ -7,7 +8,7 @@ import {
   getDisplayName,
   versionLabel,
 } from '../../Utils/text';
-import { EmptyState, Panel, SelectBox } from '../ui';
+import { EmptyState, Panel } from '../ui';
 import type { LocationAreaEncounter, Pokemon } from '../../types/pokeapi';
 
 function AreaCard({
@@ -90,13 +91,8 @@ export default function LocationsTab({ pokemon }: { pokemon: Pokemon }) {
           value={version}
           onChange={setVersion}
           className="w-56"
-        >
-          {games.map((name) => (
-            <option key={name} value={name}>
-              {versionLabel(name)}
-            </option>
-          ))}
-        </SelectBox>
+          options={games.map((name): Choice => [name, versionLabel(name)])}
+        />
       }
     >
       {note && <p className="mb-3 t-body text-muted">{note}</p>}

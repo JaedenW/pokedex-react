@@ -35,7 +35,6 @@ export interface World {
   design: GameDesign;
   /** "Platinum" */
   label: string;
-  caught: Set<number>;
   /** As the console writes names: capitals, up to the fourth generation */
   up: (words: string) => string;
 }

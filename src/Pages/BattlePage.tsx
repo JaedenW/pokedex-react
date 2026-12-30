@@ -92,7 +92,7 @@ function Back({
         title={`What ${foe.name} does back`}
         note="With the strongest move it could know"
       />
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {hits.map(({ mon, hit }) => (
           <li key={mon.id} className="flex items-center gap-3 row px-4 py-2">
             <PokemonSprite id={mon.form} className="size-12 shrink-0" />
@@ -144,11 +144,13 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
       <div className="grid gap-3 lg:grid-cols-2">
         <section
           style={typeStyle(foe.types[0])}
-          className="on-colour flex items-end justify-between overflow-hidden rounded-frame bg-(--type-deep) p-6 pr-0 text-white sm:p-8 sm:pr-2"
+          className="on-colour flex items-end justify-between gap-2 overflow-hidden rounded-frame bg-(--type-deep) p-6 pr-0 text-white sm:p-8 sm:pr-2"
         >
           <div className="min-w-0 self-start">
             <p className="t-body">You are facing</p>
-            <h1 className="mt-1 t-h1 break-words">{foe.name}</h1>
+            <h1 className="mt-1 t-h1 text-balance break-words lg:max-xl:t-h2">
+              {foe.name}
+            </h1>
             <div className="mt-3 flex flex-wrap gap-2">
               {foe.types.map((type) => (
                 <TypeBadge key={type} name={type} />
@@ -166,7 +168,7 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
             <Art
               mon={foe}
               lazy={false}
-              className="-mr-2 -mb-6 size-36 shrink-0 sm:-mb-8 sm:size-64"
+              className="-mr-2 -mb-6 size-36 shrink-0 sm:-mb-8 sm:size-56 lg:size-48 xl:size-56"
             />
           )}
         </section>
@@ -209,7 +211,7 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
             <Art
               mon={best.mon}
               lazy={false}
-              className="-mr-2 -mb-6 size-36 shrink-0 sm:-mb-8 sm:size-64"
+              className="-mr-2 -mb-6 size-36 shrink-0 sm:-mb-8 sm:size-56 lg:size-48 xl:size-56"
             />
           )}
         </section>
@@ -221,7 +223,7 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
             title="Your team, best answer first"
             note="At level 50 with average stats and nothing held"
           />
-          <ul className="grid gap-2.5">
+          <ul className="grid gap-3">
             {fighters.map((fighter) => (
               <FighterRow key={fighter.mon.form} {...fighter} />
             ))}
@@ -240,7 +242,7 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
             title={`What beats it in ${label}`}
             note="Those that win fastest and last longest, at level 50"
           />
-          <ul className="grid gap-2.5 lg:grid-cols-2">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {counters.map((fighter) => (
               <FighterRow key={fighter.mon.id} {...fighter} />
             ))}
@@ -275,7 +277,7 @@ export default function BattlePage() {
   useDocumentTitle(foe ? `What beats ${foe.name}` : 'Battle');
 
   return (
-    <Page wide>
+    <Page>
       {foe ? (
         <Against key={foe.id} game={game} foe={foe} />
       ) : (

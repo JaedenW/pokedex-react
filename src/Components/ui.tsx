@@ -10,18 +10,15 @@ import { textOn } from '../Utils/typeColours';
 export function Page({
   children,
   className,
-  wide = false,
 }: {
   children: ReactNode;
   className?: string;
-  wide?: boolean;
 }) {
   return (
     <div className="game:px-[min(0.5rem,2vw)] game:py-3 game:sm:px-4 game:sm:py-5">
       <div
         className={cn(
-          'screen mx-auto w-full px-[min(1rem,4vw)] py-5 sm:px-6 sm:py-8 lg:px-8',
-          wide ? 'max-w-7xl' : 'max-w-6xl',
+          'screen mx-auto w-full max-w-6xl px-[min(1rem,4vw)] py-5 sm:px-6 sm:py-8 lg:px-8',
           className
         )}
       >
@@ -55,7 +52,8 @@ export function Panel({
               {title}
             </h2>
           )}
-          {actions}
+          {/* Taller than a title, so it must not push the title down */}
+          {actions && <div className="sm:-my-2">{actions}</div>}
         </div>
       )}
       <div
@@ -293,7 +291,7 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn('flex gap-2 overflow-x-auto px-1 pt-1 pb-2', className)}
+      className={cn('-mx-1 flex scroll-row gap-2 p-1', className)}
     >
       {tabs.map((tab) => (
         <button
@@ -345,6 +343,30 @@ export function TabPanel({
 
 const FIELD = 'field h-12 w-full transition placeholder:text-muted';
 
+/** Empties the text field before it, and leaves the reader in it. */
+export const ClearButton = ({
+  onClear,
+  className = 'absolute top-1/2 right-1 -translate-y-1/2',
+}: {
+  onClear: () => void;
+  className?: string;
+}) => (
+  <button
+    type="button"
+    aria-label="Clear"
+    onClick={(event) => {
+      onClear();
+      event.currentTarget.parentElement?.querySelector('input')?.focus();
+    }}
+    className={cn(
+      'flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-ink/10 hover:text-ink',
+      className
+    )}
+  >
+    <CloseIcon className="size-4" />
+  </button>
+);
+
 export function SearchInput({
   value,
   onChange,
@@ -359,45 +381,20 @@ export function SearchInput({
   label: string;
 }) {
   return (
-    <label className={cn('relative block', className)}>
-      <span className="sr-only">{label}</span>
+    <div className={cn('relative', className)}>
       <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted" />
       <input
         type="search"
+        aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         enterKeyHint="search"
-        className={cn(FIELD, 'pr-4 pl-11')}
+        autoComplete="off"
+        className={cn(FIELD, 'pr-12 pl-11')}
       />
-    </label>
-  );
-}
-
-export function SelectBox({
-  value,
-  onChange,
-  children,
-  label,
-  className,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  children: ReactNode;
-  label: string;
-  className?: string;
-}) {
-  return (
-    <label className={cn('block max-w-full', className)}>
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={cn(FIELD, 'cursor-pointer px-3.5')}
-      >
-        {children}
-      </select>
-    </label>
+      {value && <ClearButton onClear={() => onChange('')} />}
+    </div>
   );
 }
 

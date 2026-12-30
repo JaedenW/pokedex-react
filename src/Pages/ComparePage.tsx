@@ -1,7 +1,7 @@
-import { useSearchParams } from 'react-router';
+import { Link as PlainLink, useSearchParams } from 'react-router';
 import type { GameIndex, Learnsets, Mon } from '../data/decode';
 import { STATS } from '../data/filters';
-import { change, currentJournal, useJournal } from '../data/journal';
+import { currentTeam, saveTeam, useTeams } from '../data/teams';
 import { useGameIndex, useLearnsets } from '../data/load';
 import { speciesOf } from '../data/team';
 import { effectLabel } from '../data/battle';
@@ -14,6 +14,7 @@ import { getDisplayName, versionGroupLabel } from '../Utils/text';
 import { Art, Heading, Meter, typeStyle } from '../Components/kit';
 import { CloseIcon } from '../Components/Icons';
 import Link from '../Components/Link';
+import PickOne from '../Components/PickOne';
 import TypeBadge from '../Components/TypeBadge';
 import { Page, buttonClass } from '../Components/ui';
 import Screen from '../console/Screen';
@@ -82,20 +83,16 @@ function MoveFacts({
   );
 }
 
-function Compare({
-  mons,
-  game,
-  kept,
-}: {
-  mons: Mon[];
-  game: GameIndex;
-  /** Whether these are the pocket's, and not from a question or a link */
-  kept: boolean;
-}) {
+const MOST = 4;
+const linkTo = (mons: { slug: string }[]) =>
+  mons.length
+    ? `/compare?with=${mons.map((mon) => mon.slug).join(',')}`
+    : '/compare';
+
+function Compare({ mons, game }: { mons: Mon[]; game: GameIndex }) {
   const { game: selected } = useSelection();
   const { learnsets } = useLearnsets(selected);
-  const { team } = useJournal();
-  const members = parseTeam(team[selected ?? ''] ?? null);
+  const members = parseTeam(useTeams()[selected ?? ''] ?? null);
   const columns = {
     gridTemplateColumns: `repeat(${mons.length}, minmax(0, 1fr))`,
   };
@@ -105,35 +102,33 @@ function Compare({
 
   return (
     <>
-      <Screen name="pocket" mons={mons} />
+      <Screen name="compare" mons={mons} />
       <Heading
         as="h1"
         title={headline(mons)}
         note={
           mons.length < 2
-            ? 'Put another in your pocket to see them side by side.'
+            ? 'Add another to see them side by side.'
             : Math.min(...worst.takes) > 1
               ? `${getDisplayName(worst.type)} moves trouble every one of them.`
               : 'There is no one type that troubles them all.'
         }
       />
-      <ul className="mt-6 grid gap-2 sm:gap-4" style={columns}>
+      <ul className="mt-6 grid gap-3 sm:gap-4" style={columns}>
         {mons.map((mon) => (
           <li
             key={mon.id}
             style={typeStyle(mon.types[0])}
             className="type-tile relative flex flex-col items-center rounded-frame px-2 pt-5 pb-5 text-center"
           >
-            {kept && (
-              <button
-                type="button"
-                aria-label={`Take ${mon.name} out of your pocket`}
-                onClick={() => change({ do: 'pocket', slug: mon.slug })}
-                className="absolute top-1 right-1 z-10 flex size-11 items-center justify-center rounded-full hover:bg-black/10"
-              >
-                <CloseIcon className="size-5" />
-              </button>
-            )}
+            <PlainLink
+              to={linkTo(mons.filter((other) => other !== mon))}
+              replace
+              aria-label={`Take ${mon.name} out`}
+              className="absolute top-1 right-1 z-10 flex size-11 items-center justify-center rounded-full hover:bg-black/10"
+            >
+              <CloseIcon className="size-5" />
+            </PlainLink>
             <Link
               to={`/pokemon/${mon.slug}`}
               className="flex w-full flex-col items-center"
@@ -192,20 +187,24 @@ function Compare({
           );
         })}
       </dl>
-      <section className="mt-9">
+      <section className="mt-10">
         <Heading
           title="What hits them"
           note="Types that do more or less than usual to at least one"
         />
         <div className="overflow-x-auto">
-          <table className="w-full min-w-96 text-center">
+          <table className="w-full table-fixed text-center">
             <thead>
               <tr>
                 <th scope="col" className="p-2 text-left t-small text-muted">
                   Attack
                 </th>
                 {mons.map((mon) => (
-                  <th key={mon.id} scope="col" className="p-2 t-small">
+                  <th
+                    key={mon.id}
+                    scope="col"
+                    className="px-1 py-2 t-small break-words"
+                  >
                     {mon.name}
                   </th>
                 ))}
@@ -231,11 +230,11 @@ function Compare({
         </div>
       </section>
       {learnsets && mons.length > 1 && (
-        <section className="mt-9 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+        <section className="mt-10 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
           <MoveFacts mons={mons} game={game} learnsets={learnsets} />
         </section>
       )}
-      <div className="mt-8 flex flex-wrap gap-2.5">
+      <div className="mt-8 flex flex-wrap gap-2">
         {selected &&
           members.length < MAX_TEAM &&
           mons
@@ -246,17 +245,11 @@ function Compare({
                 type="button"
                 onClick={() => {
                   // read afresh: two may be added before this is drawn again
-                  const now = parseTeam(
-                    currentJournal().team[selected] ?? null
+                  const now = parseTeam(currentTeam(selected));
+                  saveTeam(
+                    selected,
+                    serializeTeam([...now, { name: mon.slug, moves: [] }])
                   );
-                  change({
-                    do: 'team',
-                    game: selected,
-                    team: serializeTeam([
-                      ...now,
-                      { name: mon.slug, moves: [] },
-                    ]),
-                  });
                   announce(`${mon.name} is on your team`);
                 }}
                 className={buttonClass('primary', 'md')}
@@ -264,15 +257,6 @@ function Compare({
                 Put {mon.name} on the team
               </button>
             ))}
-        {kept && (
-          <button
-            type="button"
-            onClick={() => change({ do: 'empty' })}
-            className={buttonClass('secondary', 'md')}
-          >
-            Empty the pocket
-          </button>
-        )}
       </div>
     </>
   );
@@ -297,40 +281,43 @@ export const Effect = ({ value }: { value: number }) => (
   </span>
 );
 
-export default function PocketPage() {
+export default function ComparePage() {
   const { game: selected } = useSelection();
   const game = useGameIndex(selected);
-  const { pocket } = useJournal();
   const [params] = useSearchParams();
-  const asked = params.get('with')?.split(',').filter(Boolean).slice(0, 4);
-  const slugs = asked?.length ? asked : pocket;
+  const slugs = [
+    ...new Set(params.get('with')?.split(',').filter(Boolean)),
+  ].slice(0, MOST);
   const mons = slugs.flatMap((slug) => speciesOf(game, slug) ?? []);
   const absent = slugs.filter((slug) => !speciesOf(game, slug));
-  useDocumentTitle('Pocket');
+  useDocumentTitle('Compare');
 
   return (
-    <Page wide>
+    <Page>
       {absent.length > 0 && (
-        <p className="mb-5 frame px-5 py-3 t-body">
+        <p className="mb-6 frame px-5 py-3 t-body">
           Not in {selected ? versionGroupLabel(selected) : 'any game'}:{' '}
           {absent.map((slug) => getDisplayName(slug)).join(', ')}.
         </p>
       )}
-      {mons.length ? (
-        <Compare mons={mons} game={game} kept={!asked?.length} />
-      ) : (
-        !absent.length && (
-          <>
-            <Heading
-              as="h1"
-              title="Your pocket is empty"
-              note="Tap the plus on any Pokémon to put it here. Hold up to four, and see them side by side."
-            />
-            <Link to="/dex" className={buttonClass('primary', 'md')}>
-              Open the Dex
-            </Link>
-          </>
-        )
+      {mons.length > 0 && <Compare mons={mons} game={game} />}
+      {mons.length < MOST && (
+        <section className={cn(mons.length > 0 && 'mt-10')}>
+          <Heading
+            as={mons.length ? 'h2' : 'h1'}
+            title={mons.length ? 'Add another' : 'Compare Pokémon'}
+            note={
+              mons.length
+                ? undefined
+                : 'Pick up to four and see them side by side.'
+            }
+          />
+          <PickOne
+            mons={game.roster.filter((mon) => !mons.includes(mon))}
+            to={(mon) => linkTo([...mons, mon])}
+            replace
+          />
+        </section>
       )}
     </Page>
   );

@@ -49,7 +49,7 @@ export default function RegionPage() {
         subtitle={plural(region.locations.length, 'location')}
       />
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+      <div className="pairs mb-4">
         <Panel title="Games set here">
           <LinkChips
             emptyTitle="No main-series game is set here"

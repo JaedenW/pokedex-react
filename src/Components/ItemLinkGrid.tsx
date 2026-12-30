@@ -24,7 +24,7 @@ export default function ItemLinkGrid({
 
   return (
     <div>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2.5">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-3">
         {items.slice(0, count).map((item) => (
           <li key={item.name}>
             <Link

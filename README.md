@@ -10,26 +10,23 @@ Pick the game you are playing and the whole site reads as it was in that game,
 on later visits too: Pokédex numbers, types, stats, abilities, moves, encounters
 and the type chart. With no game picked it covers all of them.
 
-**Three places**, in the bar along the bottom of every page
+**The Dex** is the front page: every Pokémon, move, ability, item, type, nature
+and place, narrowed by whatever matters: type, stat, who learns what, where it
+lives, what it is weak to.
 
-- Journey: what you still have to find, where to look next, and your team
-- Dex: every Pokémon, move, ability, item, type and nature, narrowed by whatever
-  matters: type, stat, who learns what, where it lives, what it is weak to
+**Beside it**, in the bar along the bottom of every page
+
 - Team: six for your game, their moves, what hurts them and what they cover. The
   team lives in the link, so it can be shared
-
-**Two tools**
-
 - Ask (`/` or Ctrl/⌘ + K): find anything by name, or ask in words, such as
   "fast water types", "who learns surf" or "electric moves over 80 power"
-- Pocket: set Pokémon aside from any page and compare them side by side
 
 **Pages**
 
 - A Pokémon: how to get one in your game, its matchups, stats, moves, family,
   forms, Pokédex entries and how it has changed over the generations
 - A battle: who on your team should face a Pokémon, and with which move
-- Caught: tick off the Pokédex of your game, box by box
+- A comparison of up to four Pokémon: stats, weaknesses and the moves they share
 - Places, moves, abilities, items, berries, natures, games, regions,
   generations and the rest of the reference, all linked to each other
 - On a wide screen what you open from a Pokémon sits beside it, and the trail in
@@ -45,14 +42,12 @@ and the type chart. With no game picked it covers all of them.
   live: use the arrow keys and Enter, or tap. All 32 games in PokeAPI have a
   design, and everything on a console is also in the page below it
 
-What you have caught, your teams and your pocket are kept in your browser and
-nowhere else.
+Your teams are kept in your browser and nowhere else.
 
 ### What PokeAPI doesn't have
 
 - Where Pokémon live in Brilliant Diamond and Shining Pearl, Legends: Arceus,
-  Scarlet and Violet, Legends: Z-A or Champions. Those games show what is left
-  to find instead of where
+  Scarlet and Violet, Legends: Z-A or Champions.
 - Maps, trainers' teams, or the order of routes and gyms
 - Moves for most downloadable content, which uses its main game's lists
 
@@ -78,7 +73,7 @@ src/
   Components/   UI; pokemon/ and team/ hold the larger features
   console/      the screens of each console, for the game look
   data/         the index, and what is worked out from it: filters, questions,
-                battles, the trail and what you have caught
+                battles, the trail and your teams
   Hooks/        scrolling, loading, the selected game, document title
   Pages/        one file per route
   Utils/        pure logic (type chart, team rules, history by game, stats,

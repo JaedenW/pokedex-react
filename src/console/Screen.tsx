@@ -24,7 +24,6 @@ export interface Answer {
   type?: string;
 }
 export type ScreenProps =
-  | { name: 'journey' | 'box' }
   | { name: 'dex'; mons?: Mon[] }
   | { name: 'entry'; mon: Mon }
   | { name: 'team'; mons: Mon[] }
@@ -35,7 +34,7 @@ export type ScreenProps =
     }
   | { name: 'place'; place: Place }
   | { name: 'move'; move: GameMove }
-  | { name: 'pocket'; mons: Mon[] }
+  | { name: 'compare'; mons: Mon[] }
   | {
       name: 'ask';
       words: string;

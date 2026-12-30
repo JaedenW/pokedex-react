@@ -132,7 +132,7 @@ export default function TeamAnalysis({
       <Panel title="Verdict">
         <ul className="space-y-1.5 t-body">
           {notes.map((note) => (
-            <li key={note} className="flex gap-2.5">
+            <li key={note} className="flex gap-2">
               <span
                 aria-hidden="true"
                 className="mt-2 size-2 shrink-0 rotate-45 bg-accent"
@@ -144,7 +144,7 @@ export default function TeamAnalysis({
       </Panel>
 
       <Panel title="Defensive profile">
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {defence.map(({ type, weak, resist, immune }) => {
             const risky = weak > resist + immune && weak > 0;
             return (
@@ -189,7 +189,7 @@ export default function TeamAnalysis({
                 .join(', ')}).`
             : `${moveNames.length ? 'None of the chosen moves deal damage' : 'No moves chosen yet'}, so this uses each member’s own types (STAB). Add damaging moves for exact coverage.`}
         </p>
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-9">
+        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-9">
           {hits.map(({ type, best: value }) => (
             <li
               key={type}

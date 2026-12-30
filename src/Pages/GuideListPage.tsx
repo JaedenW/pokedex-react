@@ -141,7 +141,7 @@ function CharacteristicTable() {
   const stats = [...new Set(rows.map((row) => row.highest_stat.name))];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="pairs">
       {stats.map((stat) => (
         <Panel key={stat} title={`Highest IV: ${STAT_LABELS[stat] ?? stat}`}>
           <dl className="space-y-2">
@@ -236,7 +236,7 @@ function List({ resource }: { resource: GuideResource }) {
   useDocumentTitle(resource.title);
 
   return (
-    <Page wide={id === 'nature'}>
+    <Page>
       <PageHeader
         eyebrow={<Link to="/dex?kind=more">Guide</Link>}
         title={resource.title}
