@@ -14,34 +14,23 @@ import { useLocation, useNavigate } from 'react-router';
 import { apiQuery, segment } from '../api/pokeapi';
 import type { VersionGroup } from '../types/pokeapi';
 import { DEFAULT_DEX, dexHref } from './dex';
+import { readSelection, type Selection } from './storedSelection';
 import { versionGroupLabel } from './text';
-
-/**
- * The game and Pokédex everything else is read through. It lives for the
- * browser session (sessionStorage) and is not tied to any one page.
- */
-interface Selection {
-  /** A version group such as "diamond-pearl", or null for no particular game */
-  game: string | null;
-  dex: string;
-}
 
 const STORAGE_KEY = 'pokedex.selection';
 const DEX_PATH = /^\/dex\/([^/]+)/;
 
-function load(): Selection {
+// Each tab keeps its own game through a reload; a new one starts with whichever
+// was used last
+function load() {
   try {
-    const stored = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null');
-    if (stored && typeof stored.dex === 'string') {
-      return {
-        game: typeof stored.game === 'string' ? stored.game : null,
-        dex: stored.dex,
-      };
-    }
+    return readSelection(
+      sessionStorage.getItem(STORAGE_KEY),
+      localStorage.getItem(STORAGE_KEY)
+    );
   } catch {
-    // storage can be unavailable or hold junk; start fresh
+    return readSelection(); // storage can be unavailable
   }
-  return { game: null, dex: DEFAULT_DEX };
 }
 
 interface SelectionContextValue extends Selection {
@@ -78,7 +67,9 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setWanted(undefined);
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
+      const stored = JSON.stringify(selection);
+      sessionStorage.setItem(STORAGE_KEY, stored);
+      localStorage.setItem(STORAGE_KEY, stored);
     } catch {
       // the selection simply won't outlive a reload
     }

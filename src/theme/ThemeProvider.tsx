@@ -59,7 +59,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     readPreferences(storage.get(STORAGE_KEY))
   );
   const { look, mode, accent } = preferences;
-  const { game } = useSelection();
+  // as named in the header, so the two change together
+  const { shownGame: game } = useSelection();
   const systemDark = useSystemDark();
   const shade = mode === 'system' ? (systemDark ? 'dark' : 'light') : mode;
   const name = designName(game);
@@ -95,10 +96,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     if (link.getAttribute('href') !== fonts) link.href = fonts;
 
-    storage.set(
-      PAINT_KEY,
-      JSON.stringify({ css: root.style.cssText, data, fonts })
-    );
+    const paint = JSON.stringify({ css: root.style.cssText, data, fonts });
+    storage.set(PAINT_KEY, paint);
+    try {
+      sessionStorage.setItem(PAINT_KEY, paint); // tabs can differ in game
+    } catch {
+      // only the first paint after a reload is affected
+    }
   }, [design, look, name, shade, accent]);
 
   const update = useCallback(

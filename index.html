@@ -9,7 +9,10 @@
       // The look last used, put back before the first paint. ThemeProvider
       // writes this and has the final say once the app has started.
       try {
-        const paint = JSON.parse(localStorage.getItem('pokedex.paint'));
+        const paint = JSON.parse(
+          sessionStorage.getItem('pokedex.paint') ??
+            localStorage.getItem('pokedex.paint')
+        );
         if (paint) {
           document.documentElement.style.cssText = paint.css;
           Object.assign(document.documentElement.dataset, paint.data);

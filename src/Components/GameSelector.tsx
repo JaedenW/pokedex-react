@@ -125,7 +125,7 @@ function SelectorContent() {
         Moves, locations, Pokédex entries, types and the team planner follow the
         game you pick
         {look === 'game' && ', and so does the look of the site'}. It is
-        remembered until you close the tab.
+        remembered for your next visit.
       </p>
 
       <section>

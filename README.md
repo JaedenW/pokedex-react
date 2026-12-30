@@ -7,7 +7,7 @@ for any game. Built with React, TypeScript, Vite and Tailwind CSS.
 ## Features
 
 Pick a game and Pokédex from the selector in the top bar and the whole app
-follows it for the session: Pokédex numbering, types, stats, abilities, move
+follows it, on later visits too: Pokédex numbering, types, stats, abilities, move
 values, held items, encounters, the type chart and the team planner all show
 what was true in that game. The only other thing saved is how you like the site to
 look, and the app only reads from PokeAPI.
