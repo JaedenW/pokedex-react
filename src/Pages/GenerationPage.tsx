@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import Link from '../Components/Link';
 import { idFromUrl, segment, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
@@ -24,7 +25,6 @@ export default function GenerationPage() {
   return (
     <Page>
       <DetailBanner
-        back="/generations"
         eyebrow="Generation"
         title={title}
         subtitle={

@@ -8,7 +8,6 @@ import {
   metaIn,
   learnsMovesIn,
   movesLearnableIn,
-  movesOfTypeIn,
   moveHistory,
   moveValuesIn,
   statsInGeneration,
@@ -324,21 +323,6 @@ describe('moves in older games', () => {
   it('keeps the class of Shadow moves, which have no older type', () => {
     const shadow = { damage_class: r('special') } as unknown as Move;
     expect(damageClassIn(shadow, 'shadow', 3)).toBe('special');
-  });
-
-  it('lists the moves a type had then', () => {
-    const dark = ['bite', 'crunch'];
-    expect(movesOfTypeIn('dark', dark, 1)).toEqual(['crunch']);
-    expect(movesOfTypeIn('dark', dark, 2)).toEqual(dark);
-    expect(movesOfTypeIn('dark', dark, null)).toEqual(dark);
-    expect(movesOfTypeIn('normal', ['tackle'], 1)).toContain('bite');
-    expect(movesOfTypeIn('normal', ['tackle'], 5)).toEqual([
-      'tackle',
-      'sweet-kiss',
-      'charm',
-      'moonlight',
-    ]);
-    expect(movesOfTypeIn('ghost', ['curse'], 4)).toEqual([]);
   });
 });
 

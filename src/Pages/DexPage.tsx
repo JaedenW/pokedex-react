@@ -1,226 +1,927 @@
 import React from 'react';
-import { useParams } from 'react-router';
-import { idFromUrl, usePokedexData } from '../api/pokeapi';
+import { useNavigate, useParams } from 'react-router';
+import type { GameIndex, GameMove, Mon } from '../data/decode';
+import {
+  KINDS,
+  STATS,
+  filterMons,
+  filterMoves,
+  listTitle,
+  sortOf,
+  statOf,
+  tokensOf,
+  type Filters,
+  type Kind,
+} from '../data/filters';
+import {
+  useCore,
+  useOneDex,
+  useGameIndex,
+  useLearnsets,
+  useMore,
+} from '../data/load';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
-import { useGame } from '../Hooks/useGame';
-import { useTypeMembers } from '../Hooks/useTypeMembers';
+import { useLoadMoreOnVisible } from '../Hooks/useLoadMoreOnVisible';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
-import PageHeader from '../Components/PageHeader';
-import FilterPanel from '../Components/FilterPanel';
+import { useVisibleCount } from '../Hooks/useVisibleCount';
+import { GUIDE_GROUPS } from '../Utils/guide';
 import { useSelection } from '../Utils/selection';
-import PokemonGrid from '../Components/PokemonGrid';
-import type { GridEntry } from '../Components/PokemonCard';
-import { GridIcon, ListIcon } from '../Components/Icons';
-import { Chip, Page, SearchInput, SelectBox } from '../Components/ui';
-import { matches, matchesNumber } from '../Utils/search';
-import { TYPES } from '../Utils/typeChart';
-import { typesInGeneration } from '../Utils/teamPlan';
-import { typeColours } from '../Utils/typeColours';
-import { getDisplayName, getPokedexLabel } from '../Utils/text';
+import { matches } from '../Utils/search';
+import { getDisplayName, versionGroupLabel } from '../Utils/text';
 import { cn } from '../Utils/cn';
+import { useTheme } from '../theme/ThemeProvider';
+import { CheckIcon, CloseIcon, FilterIcon } from '../Components/Icons';
+import ItemImage from '../Components/ItemImage';
+import Link from '../Components/Link';
+import {
+  Art,
+  PocketButton,
+  TypeDot,
+  typeStyle,
+  useCaught,
+} from '../Components/kit';
+import PokemonSprite from '../Components/PokemonSprite';
+import TypeBadge from '../Components/TypeBadge';
+import TypeChart from '../Components/TypeChart';
+import {
+  Chip,
+  EmptyState,
+  Page,
+  SearchInput,
+  SelectBox,
+  buttonClass,
+} from '../Components/ui';
+import Screen from '../console/Screen';
 
-type Sort = 'number' | 'name';
+type AnyKind = Kind | 'more';
+const ALL_KINDS: { id: AnyKind; label: string }[] = [
+  ...KINDS,
+  { id: 'more', label: 'More' },
+];
+// they say where to look, or what led here, and are not filters
+const NOT_FILTERS = new Set(['kind', 'from', 'sort', 'view']);
 
-const readTypes = (value: string | null) =>
-  (value ?? '')
-    .split(',')
-    .filter((type) => (TYPES as readonly string[]).includes(type));
+const SORTS: Partial<Record<Kind, [id: string, label: string][]>> = {
+  pokemon: [
+    ['number', 'By number'],
+    ['name', 'By name'],
+    ['total', 'Best stats first'],
+    ...STATS.map((s): [string, string] => [s.id, `Highest ${s.label} first`]),
+  ],
+  moves: [
+    ['power', 'Strongest first'],
+    ['accuracy', 'Most accurate first'],
+    ['pp', 'Most PP first'],
+    ['tm', 'By TM number'],
+    ['name', 'By name'],
+  ],
+};
+
+/* ---------- the list, a screenful at a time ---------- */
+
+function useBatches<T>(items: T[], batch: number, listKey: string) {
+  const [count, more] = useVisibleCount(batch, listKey);
+  const ref = useLoadMoreOnVisible(more, count < items.length, count);
+  return {
+    shown: items.slice(0, count),
+    foot: count < items.length && (
+      <div ref={ref} className="py-6 text-center t-small text-muted">
+        {items.length - count} more as you scroll
+      </div>
+    ),
+  };
+}
+
+const MonCard = ({
+  mon,
+  note,
+  first,
+  caught,
+}: {
+  mon: Mon;
+  note: string;
+  first: boolean;
+  caught: boolean;
+}) => (
+  <li
+    style={typeStyle(mon.types[0])}
+    className={cn(
+      'group type-tile relative flex flex-col overflow-hidden rounded-frame',
+      first && 'col-span-2 md:row-span-2'
+    )}
+  >
+    <Link
+      to={`/pokemon/${mon.slug}`}
+      className="flex h-full min-h-44 flex-col p-4"
+    >
+      <span className={cn('block break-words', first ? 't-h1' : 't-h3')}>
+        {mon.name}
+      </span>
+      <span className="mt-0.5 flex items-center gap-1.5 t-small">
+        {note}
+        {caught && (
+          <>
+            <CheckIcon className="size-4" />
+            <span className="sr-only">caught</span>
+          </>
+        )}
+      </span>
+      <span className="mt-auto flex justify-end">
+        <Art
+          mon={mon}
+          lazy={!first}
+          className={cn(
+            'transition motion-safe:group-hover:scale-105',
+            first
+              ? '-mb-3 size-44 md:size-72'
+              : '-mr-3 -mb-2 size-24 sm:size-32'
+          )}
+        />
+      </span>
+    </Link>
+    <span className="absolute bottom-3 left-3">
+      <PocketButton mon={mon} />
+    </span>
+  </li>
+);
+
+/** In a game's look: a list down the page, as its own Pokédex is. */
+const MonLine = ({
+  mon,
+  note,
+  caught,
+}: {
+  mon: Mon;
+  note: string;
+  caught: boolean;
+}) => (
+  <li className="flex items-center gap-1 row row-hover pr-2 transition">
+    <Link
+      to={`/pokemon/${mon.slug}`}
+      className="flex min-h-16 min-w-0 flex-1 items-center gap-3 pl-2"
+    >
+      <PokemonSprite id={mon.form} className="size-14 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block t-body font-bold break-words">{mon.name}</span>
+        <span className="flex items-center gap-2 t-small text-muted">
+          {note}
+          {mon.types.map((type) => (
+            <TypeDot key={type} type={type} />
+          ))}
+          {caught && (
+            <>
+              <CheckIcon className="size-4 text-good" />
+              <span className="sr-only">caught</span>
+            </>
+          )}
+        </span>
+      </span>
+    </Link>
+    <PocketButton mon={mon} />
+  </li>
+);
+
+function MonList({
+  mons,
+  sort,
+  listKey,
+}: {
+  mons: Mon[];
+  sort: string;
+  listKey: string;
+}) {
+  const { look } = useTheme();
+  const caught = useCaught();
+  const { shown, foot } = useBatches(mons, look === 'game' ? 48 : 24, listKey);
+  const stat = STATS.find((s) => s.id === sort)?.label;
+  const note = (mon: Mon) =>
+    stat
+      ? `${stat} ${statOf(mon, sort)}`
+      : sort === 'total'
+        ? `Stats ${mon.total}`
+        : `No. ${String(mon.number || mon.id).padStart(3, '0')}`;
+  return (
+    <>
+      {look === 'game' ? (
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((mon) => (
+            <MonLine
+              key={mon.id}
+              mon={mon}
+              note={note(mon)}
+              caught={caught.has(mon.id)}
+            />
+          ))}
+        </ul>
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+          {shown.map((mon, index) => (
+            <MonCard
+              key={mon.id}
+              mon={mon}
+              note={note(mon)}
+              first={index === 0 && mons.length > 6}
+              caught={caught.has(mon.id)}
+            />
+          ))}
+        </ul>
+      )}
+      {foot}
+    </>
+  );
+}
+
+export const moveFacts = (move: GameMove) =>
+  [
+    getDisplayName(move.damageClass),
+    move.accuracy ? `${move.accuracy}% accuracy` : 'never misses',
+    move.tm,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+function MoveList({ moves, listKey }: { moves: GameMove[]; listKey: string }) {
+  const { shown, foot } = useBatches(moves, 40, listKey);
+  return (
+    <>
+      <ul className="grid gap-2 lg:grid-cols-2">
+        {shown.map((move) => (
+          <li key={move.id}>
+            <Link
+              to={`/move/${move.slug}`}
+              className="flex min-h-16 items-center gap-4 row row-hover px-5 py-2 transition"
+            >
+              <TypeDot type={move.type} className="size-4" />
+              <span className="min-w-0 flex-1">
+                <span className="block t-h3">{move.name}</span>
+                <span className="t-small text-muted">{moveFacts(move)}</span>
+              </span>
+              <span className="t-h2">
+                {move.power || <span className="text-muted">–</span>}
+                <span className="sr-only"> power</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {foot}
+    </>
+  );
+}
+
+/* ---------- narrowing it down ---------- */
+
+const MINIMUMS = ['', '60', '80', '100', '120'];
+
+function Narrow({
+  kind,
+  filters,
+  game,
+  set,
+}: {
+  kind: Kind;
+  filters: Filters;
+  game: GameIndex;
+  set: (key: string, value: string | null) => void;
+}) {
+  const { eggGroups } = useCore();
+  const picked = (filters.type ?? '').split(',').filter(Boolean);
+  const toggle = (type: string) => {
+    const next = picked.includes(type)
+      ? picked.filter((t) => t !== type)
+      : [...picked, type].slice(kind === 'pokemon' ? -2 : -6);
+    set('type', next.join(',') || null);
+  };
+  const select = (
+    key: string,
+    label: string,
+    options: [value: string, text: string][]
+  ) => (
+    <SelectBox
+      label={label}
+      value={filters[key] ?? ''}
+      onChange={(value) => set(key, value || null)}
+    >
+      <option value="">{label}</option>
+      {/* one from a question or a link that isn't among them */}
+      {filters[key] && !options.some(([value]) => value === filters[key]) && (
+        <option value={filters[key]}>
+          {tokensOf({ [key]: filters[key] }, game)[0]?.label ?? filters[key]}
+        </option>
+      )}
+      {options.map(([value, text]) => (
+        <option key={value} value={value}>
+          {text}
+        </option>
+      ))}
+    </SelectBox>
+  );
+  const types = game.types.map((t): [string, string] => [t, getDisplayName(t)]);
+
+  return (
+    <div className="mt-4 grid gap-4 frame p-4 sm:p-5">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Type">
+        {game.types.map((type) => (
+          <Chip
+            key={type}
+            active={picked.includes(type)}
+            colour={typeStyleColour(type)}
+            onClick={() => toggle(type)}
+          >
+            {getDisplayName(type)}
+          </Chip>
+        ))}
+      </div>
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        {kind === 'pokemon' ? (
+          <>
+            {STATS.map((stat) => (
+              <React.Fragment key={stat.id}>
+                {select(
+                  stat.id,
+                  `Any ${stat.label}`,
+                  MINIMUMS.filter(Boolean).map((n) => [
+                    `${n}..`,
+                    `${stat.label} ${n} or more`,
+                  ])
+                )}
+              </React.Fragment>
+            ))}
+            {select(
+              'resists',
+              'Resists any type',
+              types.map(([t, n]) => [t, `Resists ${n}`])
+            )}
+            {select(
+              'weak',
+              'Weak to any type',
+              types.map(([t, n]) => [t, `Weak to ${n}`])
+            )}
+            {select(
+              'egg',
+              'Any egg group',
+              eggGroups.map((g) => [g, `${getDisplayName(g)} egg group`])
+            )}
+            {select('rank', 'Any rank', [
+              ['legendary', 'Legendary'],
+              ['mythical', 'Mythical'],
+              ['baby', 'Baby'],
+              ['ordinary', 'Not Legendary'],
+            ])}
+            {select('caught', 'Caught or not', [
+              ['no', 'Not caught yet'],
+              ['yes', 'Caught'],
+            ])}
+            {select(
+              'gen',
+              'Any generation',
+              Array.from({ length: game.generation }, (_, i) => [
+                `${i + 1}`,
+                `From Generation ${i + 1}`,
+              ])
+            )}
+          </>
+        ) : (
+          <>
+            {select('class', 'Any kind', [
+              ['physical', 'Physical'],
+              ['special', 'Special'],
+              ['status', 'Status'],
+            ])}
+            {select(
+              'power',
+              'Any power',
+              ['60', '80', '100', '120'].map((n) => [
+                `${n}..`,
+                `Power ${n} or more`,
+              ])
+            )}
+            {select('accuracy', 'Any accuracy', [
+              ['100', '100% accurate'],
+              ['90..', '90% or more'],
+            ])}
+            {select('by', 'However it is taught', [['tm', 'Taught by a TM']])}
+            {select('priority', 'Any speed', [['first', 'Goes first']])}
+            {select(
+              'gen',
+              'Any generation',
+              Array.from({ length: game.generation }, (_, i) => [
+                `${i + 1}`,
+                `From Generation ${i + 1}`,
+              ])
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const typeStyleColour = (type: string) =>
+  (typeStyle(type) as Record<string, string>)['--type'];
+
+/** What stands in the way, and a way round it. */
+function Nothing({
+  filters,
+  game,
+  clear,
+}: {
+  filters: Filters;
+  game: GameIndex;
+  clear: (without: Filters) => void;
+}) {
+  const { chooseGame } = useSelection();
+  const tokens = tokensOf(filters, game);
+  // each game numbers its own, so there is no list of every game's
+  if (filters.by === 'tm' && !game.name)
+    return (
+      <EmptyState title="Every game has its own TMs">
+        <span className="mt-3 flex flex-wrap justify-center gap-2">
+          <Link to="/games" className={buttonClass('primary', 'sm')}>
+            Choose a game
+          </Link>
+        </span>
+      </EmptyState>
+    );
+  return (
+    <EmptyState title="Nothing fits all of that">
+      <span className="mt-3 flex flex-wrap justify-center gap-2">
+        {tokens.map((token) => (
+          <button
+            key={token.key}
+            type="button"
+            onClick={() => clear(token.without)}
+            className={buttonClass('secondary', 'sm')}
+          >
+            Without “{token.label}”
+          </button>
+        ))}
+        {game.name && (
+          <button
+            type="button"
+            onClick={() => void chooseGame(null)}
+            className={buttonClass('primary', 'sm')}
+          >
+            Look in every game
+          </button>
+        )}
+      </span>
+    </EmptyState>
+  );
+}
+
+/* ---------- the other kinds ---------- */
+
+function NameList({
+  rows,
+  listKey,
+}: {
+  rows: { to: string; name: string; note?: string; item?: string }[];
+  listKey: string;
+}) {
+  const { shown, foot } = useBatches(rows, 60, listKey);
+  return (
+    <>
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {shown.map((row) => (
+          <li key={row.to}>
+            <Link
+              to={row.to}
+              className="flex h-full min-h-16 items-center gap-3 row row-hover px-4 py-2 transition"
+            >
+              {row.item && (
+                <ItemImage name={row.item} className="size-9 shrink-0" />
+              )}
+              <span className="min-w-0">
+                <span className="block t-body font-bold">{row.name}</span>
+                {row.note && (
+                  <span className="mt-0.5 block t-small text-muted">
+                    {row.note}
+                  </span>
+                )}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {foot}
+    </>
+  );
+}
+
+function OtherKind({
+  kind,
+  filters,
+  game,
+  listKey,
+  set,
+}: {
+  kind: Exclude<Kind, 'pokemon' | 'moves' | 'types'>;
+  filters: Filters;
+  game: GameIndex;
+  listKey: string;
+  set: (key: string, value: string | null) => void;
+}) {
+  const { abilities } = useCore();
+  const more = useMore();
+  const q = filters.q ?? '';
+  const rows = React.useMemo(() => {
+    if (kind === 'abilities') {
+      return abilities
+        .filter(([, , , gen]) => gen <= game.generation)
+        .map(([id, slug, name]) => ({
+          to: `/ability/${slug}`,
+          name,
+          note: more.abilityText[id],
+        }))
+        .filter((row) => matches(q, row.name));
+    }
+    if (kind === 'items') {
+      return more.items
+        .map(([slug, name, category, cost]) => ({
+          to: `/item/${slug}`,
+          name,
+          item: slug,
+          category: more.categories[category],
+          note: [
+            getDisplayName(more.categories[category]),
+            cost && `₽${cost.toLocaleString('en')}`,
+          ]
+            .filter(Boolean)
+            .join(', '),
+        }))
+        .filter(
+          (row) =>
+            matches(q, row.name) &&
+            (!filters.category || row.category === filters.category)
+        );
+    }
+    return more.natures
+      .map(([slug, up, down]) => ({
+        to: `/guide/nature/${slug}`,
+        name: getDisplayName(slug),
+        up: STATS[up - 1].id as string,
+        down: STATS[down - 1].id as string,
+        note:
+          up === down
+            ? 'Changes nothing'
+            : `${STATS[up - 1].label} up, ${STATS[down - 1].label} down`,
+      }))
+      .filter(
+        (row) =>
+          matches(q, row.name) &&
+          (!filters.up || row.up === filters.up) &&
+          (!filters.down || row.down === filters.down)
+      );
+  }, [kind, abilities, more, game, q, filters]);
+
+  if (kind === 'abilities' && game.generation < 3) {
+    return (
+      <EmptyState title="No abilities yet">
+        They arrived in Generation III.
+      </EmptyState>
+    );
+  }
+  const statChoice = (key: 'up' | 'down', label: string) => (
+    <SelectBox
+      label={label}
+      value={filters[key] ?? ''}
+      onChange={(value) => set(key, value || null)}
+      className="w-56"
+    >
+      <option value="">{label}</option>
+      {STATS.slice(1).map((stat) => (
+        <option key={stat.id} value={stat.id}>
+          {stat.label}
+        </option>
+      ))}
+    </SelectBox>
+  );
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap gap-2.5">
+        {kind === 'items' && (
+          <SelectBox
+            label="Category"
+            value={filters.category ?? ''}
+            onChange={(value) => set('category', value || null)}
+            className="w-72 max-w-full"
+          >
+            <option value="">Every category</option>
+            {[...more.categories].sort().map((name) => (
+              <option key={name} value={name}>
+                {getDisplayName(name)}
+              </option>
+            ))}
+          </SelectBox>
+        )}
+        {kind === 'natures' && statChoice('up', 'Raises any stat')}
+        {kind === 'natures' && statChoice('down', 'Lowers any stat')}
+      </div>
+      {rows.length ? (
+        <NameList rows={rows} listKey={listKey} />
+      ) : (
+        <EmptyState title="Nothing by that name" />
+      )}
+    </>
+  );
+}
+
+const More = () => (
+  <div className="grid gap-10">
+    {GUIDE_GROUPS.map((group) => (
+      <section key={group.title}>
+        <h2 className="mb-4 t-h2">{group.title}</h2>
+        <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {group.resources.map((resource) => (
+            <li key={resource.id}>
+              <Link
+                to={`/guide/${resource.id}`}
+                className="block h-full row row-hover px-5 py-4 transition"
+              >
+                <span className="block t-h3">{resource.title}</span>
+                <span className="mt-1 block t-small text-muted">
+                  {resource.blurb}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+);
+
+/* ---------- the page ---------- */
+
+/** Narrows the roster to one regional Pokédex, with its own numbers. */
+function useRoster(game: GameIndex, name: string | undefined) {
+  const dex = useOneDex(name);
+  return React.useMemo(() => {
+    if (!dex) return game;
+    const roster: Mon[] = [];
+    for (let i = 0; i < dex.entries.length; i += 2) {
+      const mon = game.mon.get(dex.entries[i + 1]);
+      if (mon) roster.push({ ...mon, number: dex.entries[i] });
+    }
+    return { ...game, roster };
+  }, [dex, game]);
+}
 
 export default function DexPage() {
-  const { pokedex = 'national' } = useParams();
-  const {
-    params,
-    deferredParams,
-    query,
-    deferredQuery,
-    setQuery,
-    setParam,
-    clear,
-    isPending,
-  } = useUrlFilters();
-  const { generation } = useGame();
+  const { pokedex } = useParams();
+  const { game: selected } = useSelection();
+  const whole = useGameIndex(selected);
+  // the game's own Pokédex, or the one named in the address
+  const game = useRoster(whole, pokedex);
+  const { params, deferredParams, isPending, query, setQuery, setParam } =
+    useUrlFilters();
+  const navigate = useNavigate();
+  const caught = useCaught();
+  const [narrowing, setNarrowing] = React.useState(false);
 
-  const dex = usePokedexData(pokedex);
-  // only a Pokédex that loaded can become the selection
-  const { adoptDex } = useSelection();
-  React.useEffect(() => adoptDex(pokedex), [adoptDex, pokedex]);
-  const read = (from: URLSearchParams) => ({
-    types: readTypes(from.get('types')),
-    sort: (from.get('sort') === 'name' ? 'name' : 'number') as Sort,
-    view:
-      from.get('view') === 'compact'
-        ? ('compact' as const)
-        : ('cards' as const),
-  });
-  const { types: selectedTypes, sort, view } = read(params);
-  const listed = read(deferredParams);
-
-  const regionName = dex.region?.name;
-  const label = regionName
-    ? getDisplayName(getPokedexLabel(pokedex, regionName).toLowerCase(), ' ')
-    : pokedex === 'national'
-      ? 'National'
-      : getDisplayName(pokedex);
-  const title = `${label} Pokédex`;
-  useDocumentTitle(
-    regionName ? `${getDisplayName(regionName)} ${title}` : title
+  const read = (from: URLSearchParams): Filters =>
+    Object.fromEntries([...from].filter(([key]) => !NOT_FILTERS.has(key)));
+  const kind: AnyKind =
+    ALL_KINDS.find((k) => k.id === params.get('kind'))?.id ?? 'pokemon';
+  const filters = read(params);
+  const shownFilters = read(deferredParams);
+  const sorted = params.get('sort') ?? '';
+  const withSort = (f: Filters): Filters => {
+    const sort = deferredParams.get('sort');
+    return sort ? { ...f, sort } : f;
+  };
+  const { learnsets, missing } = useLearnsets(
+    selected,
+    Boolean(filters.learns || filters.learner)
   );
+  const waiting = Boolean(filters.learns || filters.learner) && !learnsets;
+  const listKey = `${selected}|${pokedex}|${deferredParams}`;
 
-  function toggleType(type: string) {
-    setParam('types', (current) => {
-      const chosen = readTypes(current);
-      return (
-        chosen.includes(type)
-          ? chosen.filter((t) => t !== type)
-          : [...chosen, type].slice(-2)
-      ) // a Pokémon has at most two types
-        .join(',');
-    });
-  }
-
-  const all = React.useMemo<GridEntry[]>(
+  const mons = React.useMemo(
     () =>
-      dex.pokemon_entries.map((entry) => ({
-        species: entry.pokemon_species,
-        number: entry.entry_number,
-      })),
-    [dex]
+      kind === 'pokemon'
+        ? filterMons(withSort(shownFilters), { game, learnsets, caught })
+        : [],
+    [kind, listKey, game, learnsets, caught.size]
   );
-  const ids = React.useMemo(
-    () => new Set(all.map(({ species }) => idFromUrl(species.url))),
-    [all]
+  const moves = React.useMemo(
+    () =>
+      kind === 'moves'
+        ? filterMoves(withSort(shownFilters), { game, learnsets })
+        : [],
+    [kind, listKey, game, learnsets]
   );
-  const typeMembers = useTypeMembers(listed.types, generation, ids);
-  const existingTypes: readonly string[] = generation
-    ? typesInGeneration(generation)
-    : TYPES;
+  const count = kind === 'moves' ? moves.length : mons.length;
+  const isList = kind === 'pokemon' || kind === 'moves';
+  const tokens = kind === 'more' ? [] : tokensOf(filters, game);
+  const dexName =
+    pokedex && `${getDisplayName(pokedex).replace(/^Original /, '')} Pokédex`;
+  const title = isList
+    ? listTitle(kind, shownFilters, count)
+    : (ALL_KINDS.find((k) => k.id === kind)?.label ?? '');
+  useDocumentTitle(
+    isList && !tokens.length
+      ? (dexName ?? (kind === 'moves' ? 'Moves' : 'Dex'))
+      : title
+  );
 
-  const entries = React.useMemo(() => {
-    let list = all;
-    const needle = deferredQuery.trim();
-    if (needle) {
-      list = list.filter(
-        ({ species, number }) =>
-          matchesNumber(needle, number) ?? matches(needle, species.name)
-      );
-    }
-    if (typeMembers.length) {
-      list = list.filter(({ species }) =>
-        typeMembers.every((members) => members.has(idFromUrl(species.url)))
-      );
-    }
-    if (listed.sort === 'name') {
-      list = [...list].sort((a, b) =>
-        a.species.name.localeCompare(b.species.name)
-      );
-    }
-    return list;
-  }, [all, deferredQuery, typeMembers, listed.sort]);
-
-  const filtersActive = Boolean(query || selectedTypes.length);
+  // keeps where the reader came from, and nothing else of the last list
+  function go(next: AnyKind, wanted: Filters = {}, replace = false) {
+    const to = new URLSearchParams();
+    if (next !== 'pokemon') to.set('kind', next);
+    for (const [key, value] of Object.entries(wanted)) to.set(key, value);
+    for (const page of params.getAll('from')) to.append('from', page);
+    void navigate(
+      {
+        pathname:
+          next === 'pokemon' && pokedex && replace ? `/dex/${pokedex}` : '/dex',
+        search: to.toString(),
+      },
+      { replace }
+    );
+  }
+  const clear = (without: Filters) =>
+    go(kind, { ...without, ...(sorted && { sort: sorted }) }, true);
 
   return (
     <Page wide>
-      <PageHeader
-        eyebrow={
-          regionName ? `${getDisplayName(regionName)} region` : 'All regions'
-        }
-        title={title}
-        subtitle={`${all.length} Pokémon`}
+      <Screen
+        name="dex"
+        mons={isList && kind === 'pokemon' ? mons : undefined}
       />
-
-      <FilterPanel
-        search={
-          <SearchInput
-            label="Filter this Pokédex"
-            placeholder="Name or number"
-            value={query}
-            onChange={setQuery}
-          />
-        }
-        active={selectedTypes.length + Number(sort !== 'number')}
-        count={
-          filtersActive
-            ? `${entries.length} of ${all.length} shown`
-            : `${all.length} Pokémon`
-        }
-        action={
-          filtersActive && (
-            <button
-              type="button"
-              onClick={() => clear('types')}
-              className="t-small font-bold text-danger underline underline-offset-2"
-            >
-              Clear filters
-            </button>
-          )
-        }
+      <div
+        className="mb-6 flex gap-1.5 overflow-x-auto pb-1"
+        role="group"
+        aria-label="What to look through"
       >
-        <SelectBox
-          label="Sort by"
-          value={sort}
-          onChange={(value) =>
-            setParam('sort', value === 'number' ? null : value)
-          }
-          className="min-w-0 flex-1 sm:w-40 sm:flex-none"
-        >
-          <option value="number">Number</option>
-          <option value="name">Name A–Z</option>
-        </SelectBox>
-        <div className="flex overflow-hidden rounded-key border-2 border-line bg-surface">
-          {(
-            [
-              ['cards', 'Card view', GridIcon],
-              ['compact', 'Compact view', ListIcon],
-            ] as const
-          ).map(([id, viewLabel, ViewIcon]) => (
-            <button
-              key={id}
-              type="button"
-              aria-label={viewLabel}
-              aria-pressed={view === id}
-              onClick={() => setParam('view', id === 'cards' ? null : id)}
-              className={cn(
-                'flex w-12 items-center justify-center transition',
-                view === id
-                  ? 'bg-strong text-on-strong'
-                  : 'text-ink hover:bg-sunken'
-              )}
-            >
-              <ViewIcon className="size-5" />
-            </button>
-          ))}
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-2">
-          <span className="shrink-0 t-label text-muted">Type</span>
-          {TYPES.filter(
-            (type) =>
-              existingTypes.includes(type) || selectedTypes.includes(type)
-          ).map((type) => (
-            <Chip
-              key={type}
-              active={selectedTypes.includes(type)}
-              colour={typeColours[type]}
-              onClick={() => toggleType(type)}
-            >
-              <span
-                className="mr-2 inline-block size-2.5 rounded-full"
-                style={{ backgroundColor: typeColours[type] }}
-              />
-              {getDisplayName(type)}
-            </Chip>
-          ))}
-        </div>
-      </FilterPanel>
+        {ALL_KINDS.map((k) => (
+          <button
+            key={k.id}
+            type="button"
+            aria-pressed={k.id === kind}
+            onClick={() => k.id !== kind && go(k.id)}
+            className={buttonClass(
+              k.id === kind ? 'primary' : 'secondary',
+              'sm',
+              'h-11'
+            )}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
 
-      <div className={cn('transition-opacity', isPending && 'opacity-60')}>
-        <PokemonGrid
-          entries={entries}
-          view={listed.view}
-          resetKey={`${pokedex}|${deferredQuery}|${Object.values(listed).join('|')}`}
-          emptyTitle="No Pokémon match these filters"
-          emptyHint="Try clearing a filter or searching for something else."
-        />
+      <div className="mb-6">
+        <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
+          <h1 className="min-w-0 t-h1" aria-live="polite">
+            {title}
+          </h1>
+          {isList && (
+            <div className="flex gap-2 max-sm:w-full">
+              <SelectBox
+                label="Order"
+                value={sortOf(kind, {
+                  ...filters,
+                  ...(sorted && { sort: sorted }),
+                })}
+                onChange={(value) => setParam('sort', value)}
+                className="w-52 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
+              >
+                {filters.q && !sorted && kind === 'moves' && (
+                  <option value="match">Closest first</option>
+                )}
+                {SORTS[kind]?.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </SelectBox>
+              <button
+                type="button"
+                aria-expanded={narrowing}
+                onClick={() => setNarrowing((open) => !open)}
+                className={buttonClass(
+                  narrowing ? 'primary' : 'secondary',
+                  'md'
+                )}
+              >
+                <FilterIcon className="size-5" />
+                Narrow<span className="-ml-1 max-sm:hidden">it down</span>
+              </button>
+            </div>
+          )}
+        </div>
+        {kind !== 'more' && kind !== 'types' && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <SearchInput
+              label={`Find among the ${ALL_KINDS.find((k) => k.id === kind)?.label}`}
+              placeholder={kind === 'pokemon' ? 'Name or number' : 'Name'}
+              value={query}
+              onChange={setQuery}
+              className="w-full sm:w-72"
+            />
+            {pokedex && kind === 'pokemon' && (
+              <button
+                type="button"
+                onClick={() =>
+                  void navigate(
+                    { pathname: '/dex', search: params.toString() },
+                    { replace: true }
+                  )
+                }
+                className={buttonClass('primary', 'sm', 'h-11 pr-3')}
+              >
+                {dexName}
+                <CloseIcon className="size-4" />
+                <span className="sr-only">, remove</span>
+              </button>
+            )}
+            {tokens
+              .filter((token) => !token.key.startsWith('q-'))
+              .map((token) => (
+                <button
+                  key={token.key}
+                  type="button"
+                  onClick={() => clear(token.without)}
+                  className={buttonClass('primary', 'sm', 'h-11 pr-3')}
+                >
+                  {token.label}
+                  <CloseIcon className="size-4" />
+                  <span className="sr-only">, remove</span>
+                </button>
+              ))}
+            {kind === 'pokemon' &&
+              !filters.all &&
+              game.roster.length < whole.mons.length && (
+                <button
+                  type="button"
+                  onClick={() => setParam('all', '1')}
+                  className={buttonClass('secondary', 'sm', 'h-11')}
+                >
+                  {selected
+                    ? `All ${whole.mons.length} in ${versionGroupLabel(selected)}`
+                    : `All ${whole.mons.length}`}
+                </button>
+              )}
+          </div>
+        )}
+        {narrowing && isList && (
+          <Narrow kind={kind} filters={filters} game={game} set={setParam} />
+        )}
+      </div>
+
+      <div
+        className={cn('transition-opacity', isPending && 'opacity-60')}
+        aria-busy={isPending}
+      >
+        {isList && waiting ? (
+          missing ? (
+            <EmptyState title="Nobody has recorded what they learn here">
+              {selected
+                ? `PokéAPI has no moves for ${versionGroupLabel(selected)}.`
+                : 'Choose a game first: what a Pokémon learns depends on it.'}
+              <span className="mt-4 block">
+                <Link to="/games" className={buttonClass('primary', 'md')}>
+                  Choose a game
+                </Link>
+              </span>
+            </EmptyState>
+          ) : (
+            <p role="status" className="py-10 text-center t-body text-muted">
+              Looking through what everything learns…
+            </p>
+          )
+        ) : isList && !count ? (
+          <Nothing filters={filters} game={whole} clear={clear} />
+        ) : kind === 'pokemon' ? (
+          <MonList
+            mons={mons}
+            sort={sortOf('pokemon', withSort(shownFilters))}
+            listKey={listKey}
+          />
+        ) : kind === 'moves' ? (
+          <MoveList moves={moves} listKey={listKey} />
+        ) : kind === 'types' ? (
+          <>
+            <div className="mb-6 flex flex-wrap gap-2">
+              {game.types.map((type) => (
+                <TypeBadge key={type} name={type} size="lg" icon />
+              ))}
+            </div>
+            <TypeChart game={game} />
+          </>
+        ) : kind === 'more' ? (
+          <More />
+        ) : (
+          <OtherKind
+            kind={kind}
+            filters={shownFilters}
+            game={game}
+            listKey={listKey}
+            set={setParam}
+          />
+        )}
       </div>
     </Page>
   );

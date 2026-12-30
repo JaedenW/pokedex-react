@@ -111,28 +111,6 @@ export function memberTypesInGeneration(pokemon: Pokemon, generation: number) {
   return [...types].sort((a, b) => a.slot - b.slot).map((t) => t.type.name);
 }
 
-/**
- * The ids of a type's Pokémon in a generation. PokeAPI lists them by current
- * type, so `changed` holds those whose types may have been different then.
- */
-export function typeMembersIn(
-  type: Type,
-  changed: Pokemon[],
-  generation: number
-) {
-  const members = new Set(
-    type.pokemon.map((p) => Number(p.pokemon.url.split('/').at(-2)))
-  );
-  for (const pokemon of changed) {
-    if (memberTypesInGeneration(pokemon, generation).includes(type.name)) {
-      members.add(pokemon.id);
-    } else {
-      members.delete(pokemon.id);
-    }
-  }
-  return members;
-}
-
 /* ---------- analysis ---------- */
 
 export interface DefenceRow {

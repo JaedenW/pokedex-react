@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router';
+import Link from '../Link';
 import { officialArtworkUrl, pokemonSpriteUrl } from '../../api/sprites';
 import { generationNumber } from '../../Utils/games';
 import { focusIsLost } from '../../Hooks/useDialog';

@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import Link from './Link';
 import { useQueries } from '@tanstack/react-query';
 import { apiQuery, idFromUrl, segment } from '../api/pokeapi';
 import { pokemonSpriteUrl } from '../api/sprites';
@@ -71,7 +71,7 @@ export default function AreaEncounters({
       {areas.map(({ name, title }, index) => {
         const { data, isPending, refetch } = results[index];
         return (
-          <Panel key={name} title={title}>
+          <Panel key={name} id={name} title={title} className="scroll-mt-4">
             {data && version ? (
               <Encounters area={data} version={version} />
             ) : isPending || data ? (

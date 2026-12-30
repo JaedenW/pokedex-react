@@ -40,7 +40,6 @@ export default function RegionPage() {
   return (
     <Page>
       <DetailBanner
-        back="/regions"
         eyebrow={
           region.main_generation
             ? `Region · ${formatGeneration(region.main_generation.name)}`

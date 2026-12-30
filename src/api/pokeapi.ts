@@ -12,7 +12,6 @@ import type {
   LocationAreaEncounter,
   Move,
   NamedAPIResourceList,
-  Pokedex,
   Pokemon,
   Region,
   Type,
@@ -68,8 +67,6 @@ export const useAbility = (name: string) =>
 export const useItem = (name: string) => useApi<Item>(`item/${segment(name)}`);
 export const useTypeData = (name: string) =>
   useApi<Type>(`type/${segment(name)}`);
-export const usePokedexData = (name: string) =>
-  useApi<Pokedex>(`pokedex/${segment(name)}`);
 export const useRegionData = (name: string) =>
   useApi<Region>(`region/${segment(name)}`);
 export const useEvolutionChain = (path: string) => useApi<EvolutionChain>(path);
@@ -84,6 +81,3 @@ export const useVersionGroup = (name: string) =>
 export const speciesIndexPath = 'pokemon-species?limit=2000';
 export const pokemonIndexPath = 'pokemon?limit=2000';
 export const moveIndexPath = 'move?limit=2000';
-export const abilityIndexPath = 'ability?limit=1000';
-export const itemIndexPath = 'item?limit=3000';
-export const itemCategoryIndexPath = 'item-category?limit=100';

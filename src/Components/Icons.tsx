@@ -20,20 +20,6 @@ function Icon({ children, ...props }: IconProps & { children: ReactNode }) {
   );
 }
 
-export const GlobeIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" />
-  </Icon>
-);
-
-export const BookIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z" />
-    <path d="M4 20.5A2.5 2.5 0 006.5 23H20v-5" />
-  </Icon>
-);
-
 export const SearchIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="11" cy="11" r="7" />
@@ -103,27 +89,6 @@ export const SoundIcon = (p: IconProps) => (
 export const SparkleIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6z" />
-  </Icon>
-);
-
-export const GridIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <rect x="4" y="4" width="6" height="6" rx="1" />
-    <rect x="14" y="4" width="6" height="6" rx="1" />
-    <rect x="4" y="14" width="6" height="6" rx="1" />
-    <rect x="14" y="14" width="6" height="6" rx="1" />
-  </Icon>
-);
-
-export const ListIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M4 6h16M4 12h16M4 18h16" />
-  </Icon>
-);
-
-export const BoltIcon = (p: IconProps) => (
-  <Icon {...p}>
-    <path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z" />
   </Icon>
 );
 
@@ -204,5 +169,18 @@ export const FilterIcon = (p: IconProps) => (
     <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
     <circle cx="16" cy="7" r="2" />
     <circle cx="8" cy="17" r="2" />
+  </Icon>
+);
+
+export const PinIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 21s7-6.2 7-11.2A7 7 0 005 9.8C5 14.8 12 21 12 21z" />
+    <circle cx="12" cy="9.8" r="2.4" />
+  </Icon>
+);
+
+export const SwordsIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 4l11 11M20 4L9 15M4 4h4M4 4v4M20 4h-4M20 4v4M13 17l4-4M11 17l-4-4M16 16l4 4M8 16l-4 4" />
   </Icon>
 );

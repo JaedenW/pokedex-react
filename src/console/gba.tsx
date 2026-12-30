@@ -1,0 +1,494 @@
+import { useState } from 'react';
+import type { Mon } from '../data/decode';
+import {
+  B,
+  Ball,
+  Glass,
+  Hp,
+  K,
+  P,
+  Sprite,
+  T,
+  number,
+  useCursor,
+  useWorld,
+} from './draw';
+import {
+  levelled,
+  placeOf,
+  useEntry,
+  warning,
+  weaknesses,
+  type Fight,
+} from './facts';
+
+/** Ruby to LeafGreen: 240 by 160, one screen after another. */
+const W = 240;
+const H = 160;
+
+export function Dex({ mons }: { mons: Mon[] }) {
+  const { game, caught, up } = useWorld();
+  const cursor = useCursor(mons, 7);
+  const mon = cursor.item;
+  return (
+    <div className="console-duo" {...cursor.keys}>
+      <Glass w={W} h={H} c="gba edx">
+        <B x={0} y={0} w={W} h={16} c="edt" />
+        <B x={0} y={144} w={W} h={16} c="edt" />
+        <B x={8} y={20} w={56} h={58} c="eds">
+          <T x={5} y={2} c="w">
+            LIST
+          </T>
+          <T r={5} y={13} c="w">
+            {game.roster.length}
+          </T>
+          <T x={5} y={28} c="w">
+            OWN
+          </T>
+          <T r={5} y={39} c="w">
+            {game.roster.filter((m) => caught.has(m.id)).length}
+          </T>
+        </B>
+        {mon && <Sprite mon={mon} x={92} y={118} />}
+        <B x={126} y={16} w={114} h={128}>
+          {cursor.rows.map(({ item, index }, k) => (
+            <K
+              key={item.id}
+              row={index}
+              to={`/pokemon/${item.slug}`}
+              onPoint={() => cursor.point(index)}
+              x={0}
+              y={k * 18.3}
+              w={114}
+              h={18.3}
+              c={index === cursor.at ? 'edr on' : 'edr'}
+            >
+              <Ball c="sm" on={caught.has(item.id)} />
+              <span>{number(item)}</span>
+              <span className="cut">{up(item.name)}</span>
+            </K>
+          ))}
+          {!mons.length && (
+            <P x={8} y={8} w={100}>
+              Nothing by that name.
+            </P>
+          )}
+        </B>
+        <K to="/ask" x={4} y={144} w={110} h={16} c="w">
+          SELECT: SEARCH
+        </K>
+        <K to="/" x={166} y={144} w={72} h={16} c="w right">
+          START: MENU
+        </K>
+      </Glass>
+      <Info mon={mon} />
+    </div>
+  );
+}
+
+function Info({ mon }: { mon: Mon | undefined }) {
+  const { game, up } = useWorld();
+  const entry = useEntry(mon);
+  const place = mon && placeOf(game, mon);
+  return (
+    <Glass w={W} h={H} c="gba edx">
+      <B x={0} y={0} w={W} h={16} c="edt" />
+      <B x={14} y={22} w={74} h={74} c="edp" />
+      <B x={0} y={100} w={W} h={60} c="edb" />
+      {mon && (
+        <>
+          <K
+            to={`/pokemon/${mon.slug}`}
+            x={4}
+            y={0}
+            w={48}
+            h={16}
+            c="w mid-text"
+          >
+            INFO
+          </K>
+          <K
+            to={
+              place
+                ? `/location/${place.slug}`
+                : `/pokemon/${mon.slug}?tab=locations`
+            }
+            x={56}
+            y={0}
+            w={48}
+            h={16}
+            c="w mid-text"
+          >
+            AREA
+          </K>
+          <K
+            to={`/dex?kind=moves&learner=${mon.slug}`}
+            x={110}
+            y={0}
+            w={52}
+            h={16}
+            c="w mid-text"
+          >
+            MOVES
+          </K>
+          <K
+            to={`/battle/${mon.slug}`}
+            x={170}
+            y={0}
+            w={60}
+            h={16}
+            c="w mid-text"
+          >
+            BATTLE
+          </K>
+          <Sprite mon={mon} x={51} y={91} />
+          <T x={98} y={21}>
+            No.{number(mon)} {up(mon.name)}
+          </T>
+          <T x={98} y={37} w={138} c="cut">
+            {entry.kind && `${up(entry.kind)} POKéMON`}
+          </T>
+          <T x={98} y={57}>
+            HT
+          </T>
+          <T x={128} y={57}>
+            {entry.height}
+          </T>
+          <T x={98} y={74}>
+            WT
+          </T>
+          <T x={128} y={74}>
+            {entry.weight}
+          </T>
+          <P
+            x={12}
+            y={2}
+            w={218}
+            lines={4}
+            c="sm"
+            s={{ top: 'calc(var(--u)*102)' }}
+          >
+            {entry.text}
+          </P>
+        </>
+      )}
+    </Glass>
+  );
+}
+
+const STATS = ['HP', 'ATTACK', 'DEFENSE', 'SP. ATK', 'SP. DEF', 'SPEED'];
+
+function Skills({ mon }: { mon: Mon }) {
+  const { game, up } = useWorld();
+  const [worst] = weaknesses(game, mon);
+  const { level } = levelled(game, mon);
+  return (
+    <Glass w={W} h={H} c="gba esm">
+      <B x={0} y={0} w={W} h={16} c="est" />
+      <T x={8} y={0} c="w">
+        POKéMON SKILLS
+      </T>
+      <B x={0} y={16} w={92} h={144} c="esl">
+        <T x={8} y={4} c="w">
+          No.{number(mon)}
+        </T>
+        <T r={8} y={4} c="w">
+          Lv{level}
+        </T>
+        <B x={10} y={22} w={70} h={70} c="edp" />
+        <T x={8} y={96} w={82} c="w cut">
+          {up(mon.name)}
+        </T>
+        <T x={8} y={112} c="w">
+          /{mon.types.map(up).join('/')}
+        </T>
+        <T x={8} y={127} c="w">
+          {mon.total} IN ALL
+        </T>
+      </B>
+      <Sprite mon={mon} x={45} y={105} />
+      <B x={98} y={22} w={138} h={64} c="ewn">
+        {STATS.map((name, i) => (
+          <span key={name}>
+            <T x={6 + (i > 2 ? 73 : 0)} y={4 + (i % 3) * 18}>
+              {name}
+            </T>
+            <T r={i > 2 ? 5 : 67} y={4 + (i % 3) * 18}>
+              {mon.stats[i]}
+            </T>
+          </span>
+        ))}
+      </B>
+      <B x={98} y={92} w={138} h={62} c="ewn">
+        <T x={6} y={3}>
+          {mon.abilities.length ? 'ABILITY' : 'TYPE'}
+        </T>
+        <T x={54} y={3} w={80} c="cut">
+          {up(mon.abilities[0]?.name.replaceAll('-', ' ') ?? mon.types[0])}
+        </T>
+        <P x={6} y={20} w={126} lines={2}>
+          {worst
+            ? `${up(worst.type)} moves do ${worst.by}× to it.`
+            : 'No type has the better of it.'}
+        </P>
+      </B>
+    </Glass>
+  );
+}
+
+export const Entry = ({ mon }: { mon: Mon }) => (
+  <div className="console-duo">
+    <Info mon={mon} />
+    <Skills mon={mon} />
+  </div>
+);
+
+export function Team({ mons }: { mons: Mon[] }) {
+  const { game, up } = useWorld();
+  const [at, setAt] = useState(0);
+  const mon = mons[Math.min(at, mons.length - 1)] as Mon | undefined;
+  const [first, ...rest] = mons;
+  return (
+    <div className="console-duo">
+      <Glass w={W} h={H} c="gba eptb">
+        {first ? (
+          <K
+            row={0}
+            to={`/pokemon/${first.slug}`}
+            onPoint={() => setAt(0)}
+            x={4}
+            y={20}
+            w={84}
+            h={56}
+            c={at ? 'ept' : 'ept on'}
+          >
+            <Sprite mon={first} view="icon" x={17} y={30} z={36} />
+            <T x={30} y={3} w={52} c="sm cut">
+              {up(first.name)}
+            </T>
+            <T x={38} y={17}>
+              Lv{levelled(game, first).level}
+            </T>
+            <T x={7} y={31} c="ehp">
+              HP
+            </T>
+            <Hp x={22} y={36} w={54} h={4} />
+            <T r={5} y={40}>
+              {levelled(game, first).hp}/{levelled(game, first).hp}
+            </T>
+          </K>
+        ) : (
+          <B x={4} y={20} w={84} h={56} c="ept none" />
+        )}
+        {Array.from({ length: 5 }, (_, k) => {
+          const one = rest[k] as Mon | undefined;
+          const spot = { x: 94, y: 6 + k * 25, w: 142, h: 23 };
+          if (!one) return <B key={k} {...spot} c="ept none" />;
+          const { level, hp } = levelled(game, one);
+          return (
+            <K
+              key={one.id}
+              row={k + 1}
+              to={`/pokemon/${one.slug}`}
+              onPoint={() => setAt(k + 1)}
+              {...spot}
+              c={at === k + 1 ? 'ept on' : 'ept'}
+            >
+              <Sprite mon={one} view="icon" x={16} y={22} z={32} />
+              <T x={32} y={-1} w={53} c="cut">
+                {up(one.name)}
+              </T>
+              <T x={38} y={9}>
+                Lv{level}
+              </T>
+              <T x={86} y={0} c="ehp">
+                HP
+              </T>
+              <Hp x={100} y={5} w={37} h={4} />
+              <T r={4} y={9}>
+                {hp}/{hp}
+              </T>
+            </K>
+          );
+        })}
+        <B x={2} y={132} w={180} h={26} c="ewn">
+          <T x={8} y={4} w={166} c="cut">
+            {mons.length ? warning(game, mons) : 'Nobody is with you yet.'}
+          </T>
+        </B>
+        <K
+          to={mons.length ? '/battle' : '/dex'}
+          x={188}
+          y={134}
+          w={48}
+          h={22}
+          c="ecn"
+        >
+          {mons.length ? 'BATTLE' : 'DEX'}
+        </K>
+      </Glass>
+      {mon ? (
+        <Skills mon={mon} />
+      ) : (
+        <Glass w={W} h={H} c="gba esm">
+          <B x={0} y={0} w={W} h={16} c="est" />
+          <T x={8} y={0} c="w">
+            POKéMON SKILLS
+          </T>
+        </Glass>
+      )}
+    </div>
+  );
+}
+
+const Ground = () => (
+  <>
+    <B x={0} y={0} w={W} h={112} c="ebg" />
+    <B x={126} y={46} w={112} h={26} c="epl" />
+    <B x={-20} y={98} w={130} h={20} c="epl" />
+  </>
+);
+
+export function Battle({ fight }: { fight: Fight }) {
+  const { game, up } = useWorld();
+  const { foe, me, hits, hit, at, left, says } = fight;
+  const mine = me && levelled(game, me);
+  return (
+    <div className="console-duo">
+      <Glass w={W} h={H} c="gba">
+        <Ground />
+        <Sprite mon={foe} x={180} y={66} />
+        {me && <Sprite mon={me} view="back" x={58} y={114} />}
+        <B x={8} y={12} w={114} h={30} c="ebx">
+          <T x={7} y={1} w={76} c="cut">
+            {up(foe.name)}
+          </T>
+          <T r={6} y={1}>
+            Lv50
+          </T>
+          <B x={40} y={17} w={66} h={8} c="ehb">
+            <T x={2} y={-4} c="ehp">
+              HP
+            </T>
+            <Hp x={15} y={2} w={48} h={4} share={left} />
+          </B>
+        </B>
+        {me && mine && (
+          <B x={122} y={70} w={114} h={39} c="ebx">
+            <T x={7} y={1} w={76} c="cut">
+              {up(me.name)}
+            </T>
+            <T r={6} y={1}>
+              Lv{mine.level}
+            </T>
+            <B x={40} y={16} w={66} h={8} c="ehb">
+              <T x={2} y={-4} c="ehp">
+                HP
+              </T>
+              <Hp x={15} y={2} w={48} h={4} />
+            </B>
+            <T r={6} y={20}>
+              {mine.hp}/{mine.hp}
+            </T>
+          </B>
+        )}
+        <B x={0} y={112} w={W} h={48} c="etx">
+          <P x={12} y={5} w={left < 1 ? 216 : 104} lines={2} c="w">
+            {says[0]}
+            <br />
+            {says[1]}
+          </P>
+        </B>
+        {left === 1 && (
+          <B x={120} y={112} w={120} h={48} c="ewn sq">
+            <K
+              onPress={() => fight.attack(at)}
+              disabled={!hit}
+              x={6}
+              y={4}
+              w={48}
+              h={18}
+              c="emn"
+            >
+              ▶FIGHT
+            </K>
+            <K to="/pocket" x={64} y={4} w={48} h={18} c="emn">
+              BAG
+            </K>
+            <K to="/team" x={6} y={22} w={56} h={18} c="emn">
+              POKéMON
+            </K>
+            <K to="/battle" x={64} y={22} w={48} h={18} c="emn">
+              RUN
+            </K>
+          </B>
+        )}
+      </Glass>
+      <Glass w={W} h={H} c="gba">
+        <B x={0} y={0} w={W} h={112} c="ebg" />
+        <B x={12} y={8} w={216} h={96} c="ewn">
+          <T x={8} y={3} w={fight.swap ? 134 : 196} c="cut">
+            {up(foe.name)} {foe.types.map(up).join('/')}
+          </T>
+          <B x={8} y={21} w={196} h={1} c="rule" />
+          {hits.map((one, i) => (
+            <span key={one.move.id}>
+              <T x={8} y={24 + i * 16}>
+                {up(one.move.name)}
+              </T>
+              <T r={8} y={24 + i * 16}>
+                {one.fixed ? 'SET' : `${one.low}-${one.high}%`}
+              </T>
+            </span>
+          ))}
+          {!hits.length && (
+            <P x={8} y={26} w={196}>
+              {me
+                ? 'It has no attack to use.'
+                : 'Start a team to see who could win.'}
+            </P>
+          )}
+        </B>
+        <B x={0} y={112} w={160} h={48} c="ewn sq">
+          {hits.map(({ move }, k) => (
+            <K
+              key={move.id}
+              row={k}
+              pressed={k === at}
+              onPress={() => fight.attack(k)}
+              onPoint={() => fight.point(k)}
+              x={4 + (k % 2) * 76}
+              y={3 + (k >> 1) * 19}
+              w={75}
+              h={19}
+              c="emn cut"
+            >
+              {k === at ? '▶' : ' '}
+              {up(move.name)}
+            </K>
+          ))}
+        </B>
+        <B x={160} y={112} w={80} h={48} c="ewn sq">
+          {hit && (
+            <>
+              <T x={5} y={4}>
+                PP
+              </T>
+              <T r={5} y={4}>
+                {hit.move.pp}/{hit.move.pp}
+              </T>
+              <T x={5} y={21} w={68} c="cut">
+                {up(hit.move.type)}
+              </T>
+            </>
+          )}
+        </B>
+        {fight.swap && (
+          <K onPress={fight.swap} x={150} y={88} w={74} h={14} c="ecn sm">
+            SWAP
+          </K>
+        )}
+      </Glass>
+    </div>
+  );
+}

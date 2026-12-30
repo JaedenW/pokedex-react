@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router';
+import Link from './Link';
 import { useMove, useOptionalApi } from '../api/pokeapi';
 import { generationNumber } from '../Utils/games';
 import type { VersionGroup } from '../types/pokeapi';

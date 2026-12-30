@@ -14,6 +14,7 @@ import {
   SunIcon,
   SystemIcon,
 } from './Icons';
+import Link from './Link';
 import { Modal, buttonClass } from './ui';
 
 const LOOKS: Record<Look, { label: string; short: string; about: string }> = {
@@ -169,7 +170,7 @@ function ModernSettings() {
 
 function GameSettings() {
   const { design } = useTheme();
-  const { shownGame, openSelector } = useSelection();
+  const { shownGame } = useSelection();
   const { setOpen } = useAppearanceDialog();
   return (
     <section>
@@ -181,16 +182,13 @@ function GameSettings() {
           ? `Every game has its own design. This one follows the ${design?.console}.`
           : 'Every game has its own design. Until you pick one, the site looks like Platinum.'}
       </p>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(false);
-          openSelector();
-        }}
+      <Link
+        to="/games"
+        onClick={() => setOpen(false)}
         className={buttonClass('primary', 'md')}
       >
         Choose a game
-      </button>
+      </Link>
     </section>
   );
 }

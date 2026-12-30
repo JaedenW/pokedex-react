@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import Link from './Link';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
 import { HttpError } from '../Utils/fetchJson';
 import { Page, buttonClass } from './ui';

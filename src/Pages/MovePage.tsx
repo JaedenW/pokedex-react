@@ -1,8 +1,10 @@
 import React from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import Link from '../Components/Link';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery, pathFromUrl, useMove, useOptionalApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
+import Screen from '../console/Screen';
 import DetailBanner from '../Components/DetailBanner';
 import GameTextPanel from '../Components/GameTextPanel';
 import { DamageClassPill, effectText } from '../Components/MoveRow';
@@ -11,6 +13,13 @@ import PokemonLinkGrid from '../Components/PokemonLinkGrid';
 import TypeBadge from '../Components/TypeBadge';
 import { Loading, Page, Panel, Prose, StatTile } from '../Components/ui';
 import { useGame } from '../Hooks/useGame';
+import { useGameIndex, useLearnsets } from '../data/load';
+import { useMyTeam } from '../data/team';
+import { useSelection } from '../Utils/selection';
+import { PartBoundary } from '../Components/ErrorBoundary';
+import { ChevronRightIcon } from '../Components/Icons';
+import PokemonSprite from '../Components/PokemonSprite';
+import { usePageBefore } from '../Components/Shell';
 import {
   damageClassIn,
   metaIn,
@@ -205,6 +214,128 @@ function MachinesPanel({ move }: { move: Move }) {
   );
 }
 
+function MoveOnScreen({ slug }: { slug: string }) {
+  const { game: selected } = useSelection();
+  const move = useGameIndex(selected).moveBySlug.get(slug);
+  return move ? <Screen name="move" move={move} /> : null;
+}
+
+/** The move in the game being played: who learns it, and where to go on to. */
+function InThisGame({ slug }: { slug: string }) {
+  const { game: selected } = useSelection();
+  const game = useGameIndex(selected);
+  const { learnsets } = useLearnsets(selected);
+  const team = useMyTeam(game);
+  const before = usePageBefore();
+  const move = game.moveBySlug.get(slug);
+  if (!move) return null;
+
+  const from = before && game.monBySlug.get(before.name);
+  const attacks = move.damageClass !== 'status' && move.power > 1;
+  const same = from?.types.includes(move.type);
+  const strong = game.types.filter((t) => game.effect(move.type, [t]) > 1);
+  const immune = game.types.filter((t) => !game.effect(move.type, [t]));
+  const learners = learnsets
+    ? game.roster.filter((mon) => learnsets.get(mon.id)?.all.has(move.id))
+    : [];
+  const byLevel = learners.filter((mon) =>
+    learnsets?.get(mon.id)?.level.has(move.id)
+  );
+  const mine = team.filter(({ mon }) =>
+    learners.some((learner) => learner.slug === mon.slug)
+  );
+  const names = (types: string[]) =>
+    types
+      .map((type) => getDisplayName(type))
+      .join(', ')
+      .replace(/, ([^,]*)$/, ' and $1');
+  const next: [string, string][] = [
+    ...(attacks
+      ? immune.map((type): [string, string] => [
+          `Immune to it: ${getDisplayName(type)} types`,
+          `/dex?type=${type}`,
+        ])
+      : []),
+    ...(attacks
+      ? [
+          [
+            `Stronger ${getDisplayName(move.type)} moves`,
+            `/dex?kind=moves&type=${move.type}&power=${move.power + 1}..`,
+          ] as [string, string],
+        ]
+      : []),
+    ...(learners.length
+      ? [
+          [`Everything that learns it`, `/dex?learns=${move.slug}`] as [
+            string,
+            string,
+          ],
+        ]
+      : []),
+  ];
+
+  return (
+    <section className="mb-4 frame p-5 sm:p-7">
+      {attacks && (
+        <p className="mb-5 max-w-prose t-body">
+          {from &&
+            (same
+              ? `It shares ${from.name}’s ${getDisplayName(move.type)} type, so it lands as if it had ${Math.floor(move.power * 1.5)} power. `
+              : `${from.name} is not ${getDisplayName(move.type)}, so it gets no boost from it. `)}
+          {strong.length
+            ? `Best against ${names(strong)}.`
+            : 'No type takes extra from it.'}
+        </p>
+      )}
+      {learnsets && selected && (
+        <>
+          <h2 className="t-h2">
+            Who learns it in {versionGroupLabel(selected)}
+          </h2>
+          <p className="mt-1.5 mb-3 t-body text-muted">
+            {learners.length
+              ? `${learners.length} Pokémon, ${byLevel.length} of them by level${move.tm ? `. Taught by ${move.tm}` : ''}.`
+              : 'Nobody in its Pokédex does.'}
+            {mine.length > 0 &&
+              ` On your team: ${mine.map(({ mon }) => mon.name).join(', ')}.`}
+          </p>
+          <div className="flex flex-wrap">
+            {(byLevel.length ? byLevel : learners).slice(0, 24).map((mon) => (
+              <Link
+                key={mon.id}
+                to={`/pokemon/${mon.slug}`}
+                aria-label={mon.name}
+                title={mon.name}
+                className="rounded-row transition hover:bg-sunken"
+              >
+                <PokemonSprite id={mon.form} className="size-14" />
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+      {next.length > 0 && (
+        <>
+          <h2 className="mt-6 mb-3 t-h3">Where next</h2>
+          <ul className="grid gap-2 md:grid-cols-2">
+            {next.map(([label, to]) => (
+              <li key={to}>
+                <Link
+                  to={to}
+                  className="flex h-full min-h-14 items-center justify-between gap-2 row row-hover px-4 py-2 t-body font-bold transition"
+                >
+                  {label}
+                  <ChevronRightIcon className="size-5 shrink-0" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function MovePage() {
   const { name: param = '' } = useParams();
   const move = useMove(param);
@@ -232,8 +363,12 @@ export default function MovePage() {
 
   return (
     <Page>
+      <PartBoundary resetKey={move.name}>
+        <React.Suspense fallback={null}>
+          <MoveOnScreen slug={move.name} />
+        </React.Suspense>
+      </PartBoundary>
       <DetailBanner
-        back="/moves"
         colour={typeColours[values.type.name]}
         eyebrow={
           <>
@@ -284,6 +419,12 @@ export default function MovePage() {
           value={values.effect_chance ? `${values.effect_chance}%` : '—'}
         />
       </dl>
+
+      <PartBoundary resetKey={move.name}>
+        <React.Suspense fallback={<Loading />}>
+          <InThisGame slug={move.name} />
+        </React.Suspense>
+      </PartBoundary>
 
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <Panel title="What it does">
@@ -366,10 +507,10 @@ export default function MovePage() {
       </div>
 
       <Panel
-        title={`Learned by ${move.learned_by_pokemon.length} Pokémon`}
+        title={`Learned by ${move.learned_by_pokemon.length} Pokémon across every game`}
         actions={
           <Link
-            to={`/moves?type=${values.type.name}`}
+            to={`/dex?kind=moves&type=${values.type.name}`}
             className="t-small font-bold text-danger underline underline-offset-2"
           >
             More {getDisplayName(values.type.name)} moves

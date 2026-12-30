@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import Link from '../Components/Link';
 import { segment, useApi, useItem } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
@@ -25,9 +26,11 @@ export default function BerryPage() {
   return (
     <Page>
       <DetailBanner
-        back="/berries"
         eyebrow={
-          <Link to="/berries" className="underline underline-offset-2">
+          <Link
+            to="/dex?kind=items&q=berry"
+            className="underline underline-offset-2"
+          >
             Berries
           </Link>
         }

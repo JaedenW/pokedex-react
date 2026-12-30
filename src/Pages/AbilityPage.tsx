@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import Link from '../Components/Link';
 import { useAbility } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
@@ -27,7 +28,6 @@ export default function AbilityPage() {
   return (
     <Page>
       <DetailBanner
-        back="/abilities"
         eyebrow={
           <>
             Ability ·{' '}

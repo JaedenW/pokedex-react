@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_DEX } from './dex';
 import { readSelection } from './storedSelection';
 
-const emerald = { game: 'emerald', dex: 'hoenn' };
-const crystal = { game: 'crystal', dex: 'original-johto' };
+const emerald = { game: 'emerald' };
+const crystal = { game: 'crystal' };
 
 describe('readSelection', () => {
   it('keeps this tab’s game over the one last used elsewhere', () => {
@@ -17,7 +16,12 @@ describe('readSelection', () => {
     expect(readSelection('junk{', JSON.stringify(crystal))).toEqual(crystal);
   });
 
+  it('reads what was stored when a Pokédex went with it', () => {
+    expect(readSelection('{"game":"emerald","dex":"hoenn"}')).toEqual(emerald);
+  });
+
   it('starts with all games', () => {
-    expect(readSelection(null, null)).toEqual({ game: null, dex: DEFAULT_DEX });
+    expect(readSelection(null, null)).toEqual({ game: null });
+    expect(readSelection('7')).toEqual({ game: null });
   });
 });

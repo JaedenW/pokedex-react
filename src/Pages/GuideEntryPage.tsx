@@ -1,4 +1,5 @@
-import { Link, Navigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
+import Link from '../Components/Link';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery, pathFromUrl, segment, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
@@ -310,7 +311,7 @@ function EntrySections({
         <Panel title="Categories">
           <LinkChips
             items={entry.categories.map((category) => ({
-              to: `/items?category=${category.name}`,
+              to: `/dex?kind=items&category=${category.name}`,
               label: getDisplayName(category.name),
             }))}
           />
@@ -461,10 +462,9 @@ function Entry({
   return (
     <Page>
       <DetailBanner
-        back={`/guide/${id}`}
         eyebrow={
           <>
-            <Link to="/guide" className="underline underline-offset-2">
+            <Link to="/dex?kind=more" className="underline underline-offset-2">
               Guide
             </Link>
             {' · '}

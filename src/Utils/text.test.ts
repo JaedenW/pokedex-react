@@ -12,7 +12,6 @@ import {
   formatDexNumber,
   formatGeneration,
   getDisplayName,
-  getPokedexLabel,
   itemName,
   plural,
   versionGroupLabel,
@@ -42,17 +41,6 @@ describe('cleanEffectText', () => {
     expect(cleanEffectText('Used in battle\n:  Catches a wild Pokémon.')).toBe(
       'Used in battle: Catches a wild Pokémon.'
     );
-  });
-});
-
-describe('getPokedexLabel', () => {
-  it('drops the region name from a regional Pokédex', () => {
-    expect(getPokedexLabel('updated-johto', 'johto')).toBe('UPDATED');
-    expect(getPokedexLabel('letsgo-kanto', 'kanto')).toBe('LETSGO');
-  });
-
-  it('labels the first Pokédex of a region as original', () => {
-    expect(getPokedexLabel('kanto', 'kanto')).toBe('ORIGINAL');
   });
 });
 

@@ -1,79 +1,511 @@
 import React from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   idFromUrl,
   moveIndexPath,
   pokemonIndexPath,
   speciesIndexPath,
   useApi,
-  useVersionGroup,
-  useVersionGroups,
 } from '../api/pokeapi';
-import { useGameRoster } from '../Hooks/useGame';
+import { coverFor, effectLabel, typeGaps } from '../data/battle';
+import type { GameIndex, Mon } from '../data/decode';
+import { change, currentJournal, useJournal } from '../data/journal';
+import { useGameIndex } from '../data/load';
+import { useTeammates } from '../data/team';
 import { useSelection } from '../Utils/selection';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { focusIsLost } from '../Hooks/useDialog';
 import { announce } from '../Utils/announce';
 import ErrorBoundary, { PartBoundary } from '../Components/ErrorBoundary';
-import PageHeader from '../Components/PageHeader';
-import { CheckIcon, LinkIcon, PlusIcon } from '../Components/Icons';
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  LinkIcon,
+  PlusIcon,
+  SwordsIcon,
+} from '../Components/Icons';
+import { Art, Heading, MonRow, TypeDot, typeStyle } from '../Components/kit';
+import Link from '../Components/Link';
+import PokemonSprite from '../Components/PokemonSprite';
 import MemberCard from '../Components/team/MemberCard';
 import TeamAnalysis from '../Components/team/TeamAnalysis';
 import { PokemonPicker } from '../Components/team/TeamPickers';
-import {
-  EmptyState,
-  Loading,
-  Page,
-  Panel,
-  SelectBox,
-  buttonClass,
-} from '../Components/ui';
-import { DEFAULT_GAME, generationNumber } from '../Utils/games';
+import { EmptyState, Loading, Page, buttonClass } from '../Components/ui';
+import { DEFAULT_GAME } from '../Utils/games';
 import {
   MAX_TEAM,
   knownTeam,
   parseTeam,
   serializeTeam,
-  typesInGeneration,
   type TeamMember,
 } from '../Utils/teamPlan';
-import {
-  compareVersionGroups,
-  getDisplayName,
-  versionGroupLabel,
-} from '../Utils/text';
+import { getDisplayName, versionGroupLabel } from '../Utils/text';
+import { GAME_DESIGNS } from '../theme/games';
+import Screen from '../console/Screen';
+import { Effect } from './PocketPage';
 import type { NamedAPIResourceList } from '../types/pokeapi';
 
 const TEAM_LIST = 'team-list';
-const COPY_FAILED =
-  'The browser didn’t allow copying. The link is in the address bar.';
+const COPY_FAILED = 'The browser didn’t allow copying the link.';
 
-export default function TeamPage() {
-  useDocumentTitle('Team planner');
-  const [params, setParams] = useSearchParams();
-  const [isPending, startTransition] = React.useTransition();
+const count = (n: number) =>
+  ['none', 'one', 'two', 'three', 'four', 'five', 'six'][n] ?? String(n);
+
+/** What to say of a team in one line, and the type that troubles it most. */
+function verdict(game: GameIndex, mons: Mon[]) {
+  const [worst] = typeGaps(game, mons);
+  const type = getDisplayName(worst.type);
+  if (mons.length < 3) {
+    return { title: 'A team in the making', worst: null, note: undefined };
+  }
+  if (worst.weak.length - worst.safe.length < 2) {
+    return {
+      title: 'No gaps to worry about',
+      worst: null,
+      note: 'Whatever hits some of them hard, others shrug off.',
+    };
+  }
+  return {
+    title: `${worst.weak.length > 3 ? 'In trouble against' : 'Solid, but weak to'} ${type}`,
+    worst,
+    note: `${worst.weak.length} of your ${count(mons.length)} take double or worse from ${type} moves${
+      worst.safe.length
+        ? `, and ${count(worst.safe.length)} shrug${worst.safe.length === 1 ? 's' : ''} them off`
+        : ', and nobody shrugs them off'
+    }.`,
+  };
+}
+
+function Tiles({ mons, onAdd }: { mons: Mon[]; onAdd: () => void }) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+      {mons.map((mon) => (
+        <li key={mon.form}>
+          <Link
+            to={`/pokemon/${mon.slug}`}
+            style={typeStyle(mon.types[0])}
+            className="type-tile flex h-full min-h-52 flex-col rounded-frame p-4 transition hover:brightness-105"
+          >
+            <span className="t-h3 break-words">{mon.name}</span>
+            <span className="mt-1 flex gap-1.5">
+              {mon.types.map((type) => (
+                <TypeDot key={type} type={type} className="size-4" />
+              ))}
+            </span>
+            <Art
+              mon={mon}
+              lazy={false}
+              className="mt-auto -mr-3 size-32 self-end"
+            />
+          </Link>
+        </li>
+      ))}
+      {mons.length < MAX_TEAM && (
+        <li>
+          <button
+            type="button"
+            id="add-pokemon"
+            onClick={onAdd}
+            className="flex h-full min-h-52 w-full flex-col items-center justify-center gap-2 rounded-frame border-2 border-dashed border-line t-body font-bold transition hover:border-link hover:text-link"
+          >
+            <PlusIcon className="size-7" />
+            Add a Pokémon
+          </button>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+const HitTable = ({ game, mons }: { game: GameIndex; mons: Mon[] }) => (
+  <div className="overflow-x-auto">
+    <table className="w-full text-center">
+      <thead>
+        <tr>
+          <th scope="col" className="p-1.5 text-left t-small text-muted">
+            Attack
+          </th>
+          {mons.map((mon) => (
+            <th key={mon.form} scope="col" className="p-1">
+              <PokemonSprite id={mon.form} className="mx-auto size-12" />
+              <span className="sr-only">{mon.name}</span>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {game.types
+          .filter((type) => mons.some((mon) => game.taken(type, mon) > 1))
+          .map((type) => (
+            <tr key={type} className="border-t border-line">
+              <th scope="row" className="p-1.5 text-left t-small">
+                {getDisplayName(type)}
+              </th>
+              {mons.map((mon) => (
+                <td key={mon.form} className="p-1.5 t-small">
+                  <Effect value={game.taken(type, mon)} />
+                </td>
+              ))}
+            </tr>
+          ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+function TeamView({
+  game: selected,
+  members,
+  update,
+  unknown = [],
+  shared,
+}: {
+  game: string;
+  members: TeamMember[];
+  update: (change: (current: TeamMember[]) => TeamMember[]) => void;
+  /** Names in a link that mean nothing */
+  unknown?: string[];
+  /** Keeps a team that came from a link */
+  shared?: () => void;
+}) {
+  const game = useGameIndex(selected);
+  const label = versionGroupLabel(selected);
   const [picking, setPicking] = React.useState(false);
-
+  const [closer, setCloser] = React.useState(false);
+  const [cleared, setCleared] = React.useState<TeamMember[]>([]);
   const [copied, setCopied] = React.useState<'done' | 'failed' | null>(null);
   const copyTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   React.useEffect(() => () => clearTimeout(copyTimer.current), []);
 
-  const selection = useSelection();
-  const groups = useVersionGroups();
-  const gameParam = params.get('game');
-  const urlGame = groups.results.find(
-    (g) => g.name === gameParam || String(idFromUrl(g.url)) === gameParam
-  )?.name;
-  // the link's game wins, then the selected one
-  const game = urlGame ?? selection.game ?? DEFAULT_GAME;
+  const mons = useTeammates(game, members).map(({ mon }) => mon);
+  const roster = React.useMemo(
+    () =>
+      game.dexes.length ? new Set(game.roster.map((mon) => mon.slug)) : null,
+    [game]
+  );
+  const { title, note, worst } = verdict(game, mons);
+  const fixes = worst ? coverFor(game, mons, worst.type).slice(0, 4) : [];
+  useDocumentTitle('Your team');
 
-  // a shared link's game becomes the selected game
-  const { chooseGame } = selection;
+  // moving or removing a member can take the button that did it away
+  const focusAfter = React.useRef<string[]>(undefined);
   React.useEffect(() => {
-    if (urlGame) void chooseGame(urlGame);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const teamParam = params.get('team');
+    const ids = focusAfter.current;
+    if (!ids) return;
+    focusAfter.current = undefined;
+    if (!focusIsLost()) return;
+    ids
+      .map((id) => document.getElementById(id))
+      .find(Boolean)
+      ?.focus();
+  }, [members]);
+
+  async function copyLink() {
+    const link = new URL('/team', window.location.href);
+    // whoever opens it may have another game selected
+    link.searchParams.set('game', selected);
+    link.searchParams.set('team', serializeTeam(members));
+    clearTimeout(copyTimer.current);
+    let done = true;
+    try {
+      await navigator.clipboard.writeText(link.href);
+    } catch {
+      done = false; // clipboard access can be blocked
+    }
+    setCopied(done ? 'done' : 'failed');
+    announce(done ? 'Link copied' : COPY_FAILED);
+    copyTimer.current = setTimeout(() => setCopied(null), done ? 2000 : 8000);
+  }
+
+  function shift(name: string, direction: -1 | 1) {
+    focusAfter.current = [
+      `${direction < 0 ? 'earlier' : 'later'}-${name}`,
+      TEAM_LIST,
+    ];
+    update((current) => {
+      const index = current.findIndex((m) => m.name === name);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= current.length) return current;
+      const next = [...current];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
+  function remove(name: string) {
+    const index = members.findIndex((m) => m.name === name);
+    const next = members[index + 1] ?? members[index - 1];
+    focusAfter.current = [next ? `remove-${next.name}` : '', 'add-pokemon'];
+    update((current) => current.filter((m) => m.name !== name));
+  }
+
+  const add = (name: string) => {
+    setCleared([]); // a new team has been started
+    focusAfter.current = ['add-pokemon', TEAM_LIST];
+    update((current) =>
+      current.some((m) => m.name === name) || current.length >= MAX_TEAM
+        ? current
+        : [...current, { name, moves: [] }]
+    );
+  };
+
+  return (
+    <>
+      {shared && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 frame px-5 py-3">
+          <p className="min-w-0 flex-[1_1_14rem] t-body">
+            This team came from a link, for {label}.
+          </p>
+          <button
+            type="button"
+            onClick={shared}
+            className={buttonClass('primary', 'md')}
+          >
+            Keep it as my team
+          </button>
+        </div>
+      )}
+      {unknown.length > 0 && (
+        <p role="status" className="mb-4 t-body text-muted">
+          Left out, as no Pokémon or move has that name:{' '}
+          {unknown.map((name) => getDisplayName(name)).join(', ')}.
+        </p>
+      )}
+      <Screen name="team" mons={mons} />
+      <Heading
+        as="h1"
+        title={mons.length ? title : 'Who is on your team?'}
+        note={
+          mons.length
+            ? note
+            : `Add up to six for ${label}, and see what they can take and what they can beat.`
+        }
+        action={
+          <div className="flex flex-wrap gap-2">
+            {members.length > 0 && (
+              <button
+                type="button"
+                onClick={copyLink}
+                className={buttonClass('secondary', 'md')}
+              >
+                {copied === 'done' ? (
+                  <CheckIcon className="size-5 text-good" />
+                ) : (
+                  <LinkIcon className="size-5" />
+                )}
+                {copied === 'done' ? 'Copied' : 'Copy link'}
+              </button>
+            )}
+            {(members.length > 0 || cleared.length > 0) && (
+              <button
+                type="button"
+                onClick={() => {
+                  // the same button brings the team back
+                  setCleared(members);
+                  update(() => (members.length ? [] : cleared));
+                }}
+                className={buttonClass('secondary', 'md')}
+              >
+                {members.length ? 'Clear' : 'Undo clear'}
+              </button>
+            )}
+          </div>
+        }
+      />
+      {copied === 'failed' && (
+        <p className="mb-4 t-small text-danger">{COPY_FAILED}</p>
+      )}
+
+      <div className="mt-6">
+        <Tiles mons={mons} onAdd={() => setPicking(true)} />
+      </div>
+
+      {mons.length > 0 && (
+        <>
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <Link to="/battle" className={buttonClass('primary', 'md')}>
+              <SwordsIcon className="size-5" />
+              Try this team in a battle
+            </Link>
+          </div>
+
+          <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_1.25fr]">
+            {worst && (
+              <section>
+                <Heading
+                  title={`Who could cover ${getDisplayName(worst.type)}`}
+                  note={`In ${label}, and strong enough to keep up`}
+                />
+                <ul className="grid gap-2.5">
+                  {fixes.map((mon) => (
+                    <li key={mon.id} className="flex items-center gap-2">
+                      <MonRow
+                        mon={mon}
+                        note={`Takes ${effectLabel(game.taken(worst.type, mon))} from ${getDisplayName(worst.type)}`}
+                        className="min-w-0 flex-1"
+                      />
+                      {members.length < MAX_TEAM && (
+                        <button
+                          type="button"
+                          aria-label={`Add ${mon.name} to your team`}
+                          onClick={() => {
+                            add(mon.slug);
+                            announce(`${mon.name} is on your team`);
+                          }}
+                          className={buttonClass(
+                            'secondary',
+                            'md',
+                            'w-12 px-0'
+                          )}
+                        >
+                          <PlusIcon className="size-5" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {!fixes.length && (
+                  <p className="t-body text-muted">
+                    Nobody in its Pokédex does it without making things worse.
+                  </p>
+                )}
+              </section>
+            )}
+            <section className="min-w-0">
+              <Heading title="How each type hits you" />
+              <HitTable game={game} mons={mons} />
+            </section>
+          </div>
+
+          <section className="mt-10">
+            <Heading
+              title="Moves and order"
+              note="Give each up to four moves, and battles use those."
+            />
+            <ul
+              id={TEAM_LIST}
+              aria-label="Your team"
+              tabIndex={-1}
+              className="grid grid-cols-1 gap-3 outline-none md:grid-cols-2 xl:grid-cols-3"
+            >
+              {members.map((member, index) => (
+                <ErrorBoundary
+                  key={member.name}
+                  resetKey={selected}
+                  fallback={(_, retry) => (
+                    <FailedMember
+                      name={member.name}
+                      onRetry={retry}
+                      onRemove={() => remove(member.name)}
+                    />
+                  )}
+                >
+                  <React.Suspense
+                    fallback={
+                      <li className="h-72 animate-pulse rounded-row bg-line/50" />
+                    }
+                  >
+                    <MemberCard
+                      member={member}
+                      index={index}
+                      count={members.length}
+                      game={selected}
+                      generation={game.generation}
+                      roster={roster}
+                      onMoves={(next) =>
+                        update((current) =>
+                          current.map((m) =>
+                            m.name === member.name
+                              ? { ...m, moves: next(m.moves) }
+                              : m
+                          )
+                        )
+                      }
+                      onRemove={() => remove(member.name)}
+                      onShift={(direction) => shift(member.name, direction)}
+                    />
+                  </React.Suspense>
+                </ErrorBoundary>
+              ))}
+            </ul>
+          </section>
+
+          <section className="mt-8">
+            <h2>
+              <button
+                type="button"
+                aria-expanded={closer}
+                onClick={() => setCloser((open) => !open)}
+                className="flex min-h-14 w-full items-center justify-between gap-3 row row-hover px-5 py-2 text-left t-h3 transition"
+              >
+                A closer look: every type, what your moves hit, and stats
+                <ChevronDownIcon
+                  className={`size-5 shrink-0 transition-transform ${closer ? 'rotate-180' : ''}`}
+                />
+              </button>
+            </h2>
+            {closer && (
+              <div className="mt-4">
+                <PartBoundary
+                  resetKey={`${serializeTeam(members)}|${selected}`}
+                >
+                  <React.Suspense fallback={<Loading />}>
+                    <TeamAnalysis
+                      team={members}
+                      game={selected}
+                      generation={game.generation}
+                    />
+                  </React.Suspense>
+                </PartBoundary>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+
+      <PokemonPicker
+        open={picking}
+        onClose={() => setPicking(false)}
+        game={selected}
+        roster={roster}
+        generation={game.generation}
+        taken={members.map((m) => m.name)}
+        onPick={(name) => {
+          add(name);
+          setPicking(false);
+        }}
+      />
+    </>
+  );
+}
+
+function MyTeam({ game }: { game: string }) {
+  const { team } = useJournal();
+  const kept = team[game] ?? '';
+  const members = React.useMemo(() => parseTeam(kept), [kept]);
+  return (
+    <TeamView
+      game={game}
+      members={members}
+      update={(edit) =>
+        change({
+          do: 'team',
+          game,
+          // read afresh, as quick edits outrun the page
+          team: serializeTeam(
+            edit(parseTeam(currentJournal().team[game] ?? null))
+          ),
+        })
+      }
+    />
+  );
+}
+
+/** A team in the address, as links to one have always been. */
+function SharedTeam({ game }: { game: string }) {
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [, startTransition] = React.useTransition();
   const speciesIndex = useApi<NamedAPIResourceList>(speciesIndexPath);
   const formIndex = useApi<NamedAPIResourceList>(pokemonIndexPath);
   const moveIndex = useApi<NamedAPIResourceList>(moveIndexPath);
@@ -101,279 +533,77 @@ export default function TeamPage() {
     return (value: string | null) =>
       knownTeam(parseTeam(value), pokemon, moves);
   }, [speciesIndex, formIndex, moveIndex]);
+  const teamParam = params.get('team');
   const { team, unknown } = React.useMemo(
     () => readTeam(teamParam),
     [readTeam, teamParam]
   );
-  // what Clear removed, until the team is started again
-  const [cleared, setCleared] = React.useState<TeamMember[]>([]);
-
-  const versionGroup = useVersionGroup(game);
-  const generation = generationNumber(versionGroup.generation.name);
-  const roster = useGameRoster(versionGroup.pokedexes.map((p) => p.name));
-  const games = React.useMemo(
-    () => groups.results.map((g) => g.name).sort(compareVersionGroups),
-    [groups]
-  );
-
-  // moving or removing a member can take the button that did it away
-  const focusAfter = React.useRef<string[]>(undefined);
-  React.useEffect(() => {
-    const ids = focusAfter.current;
-    if (!ids) return;
-    focusAfter.current = undefined;
-    if (!focusIsLost()) return;
-    ids
-      .map((id) => document.getElementById(id))
-      .find(Boolean)
-      ?.focus();
-  }, [team]);
-
-  // Edits read the team from the live address: React Router hands the updater
-  // the params of the last render, which lags behind quick successive edits
-  function update(change: (current: TeamMember[]) => TeamMember[]) {
-    startTransition(() => {
-      setParams(
-        () => {
-          const updated = new URLSearchParams(window.location.search);
-          updated.set('game', game);
-          const value = serializeTeam(
-            change(readTeam(updated.get('team')).team)
-          );
-          if (value) updated.set('team', value);
-          else updated.delete('team');
-          return updated;
-        },
-        { replace: true }
-      );
-    });
-  }
-
-  async function copyLink() {
-    // whoever opens it may have another game selected
-    const link = new URL(window.location.href);
-    link.searchParams.set('game', game);
-    clearTimeout(copyTimer.current);
-    let done = true;
-    try {
-      await navigator.clipboard.writeText(link.href);
-    } catch {
-      done = false; // clipboard access can be blocked
-      if (link.href !== window.location.href) {
-        setParams(link.searchParams, { replace: true });
-      }
-    }
-    setCopied(done ? 'done' : 'failed');
-    announce(done ? 'Link copied' : COPY_FAILED);
-    copyTimer.current = setTimeout(() => setCopied(null), done ? 2000 : 8000);
-  }
-
-  function shift(name: string, direction: -1 | 1) {
-    focusAfter.current = [
-      `${direction < 0 ? 'earlier' : 'later'}-${name}`,
-      TEAM_LIST,
-    ];
-    update((current) => {
-      const index = current.findIndex((m) => m.name === name);
-      const target = index + direction;
-      if (index < 0 || target < 0 || target >= current.length) return current;
-      const next = [...current];
-      [next[index], next[target]] = [next[target], next[index]];
-      return next;
-    });
-  }
-
-  function remove(name: string) {
-    const index = team.findIndex((m) => m.name === name);
-    const next = team[index + 1] ?? team[index - 1];
-    focusAfter.current = [next ? `remove-${next.name}` : '', 'add-pokemon'];
-    update((current) => current.filter((m) => m.name !== name));
-  }
 
   return (
-    <Page wide>
-      <PageHeader
-        back="/guide"
-        title="Team planner"
-        subtitle="Theorycraft a team for one game. The team lives in the link, so you can share or bookmark it."
-      />
-
-      <Panel className="mb-4">
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="min-w-60 flex-1">
-            <p className="mb-1.5 t-label text-muted">Game</p>
-            <SelectBox
-              label="Game"
-              value={(selection.pending && selection.shownGame) || game}
-              onChange={(value) => void chooseGame(value)}
-            >
-              {games.map((name) => (
-                <option key={name} value={name}>
-                  {versionGroupLabel(name)}
-                </option>
-              ))}
-            </SelectBox>
-          </div>
-          <p className="flex-[2_1_16rem] t-small text-muted">
-            Uses the rules of{' '}
-            <strong className="text-ink">Generation {generation}</strong>:{' '}
-            {typesInGeneration(generation).length} types,{' '}
-            {roster
-              ? `${roster.size} Pokémon in its regional Pokédex`
-              : 'any Pokémon'}
-            , and the moves each can learn in this game.
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={copyLink}
-              className={buttonClass('secondary', 'md')}
-            >
-              {copied === 'done' ? (
-                <CheckIcon className="size-5 text-good" />
-              ) : (
-                <LinkIcon className="size-5" />
-              )}
-              {copied === 'done' ? 'Copied' : 'Copy link'}
-            </button>
-            <button
-              type="button"
-              disabled={!team.length && !cleared.length}
-              onClick={() => {
-                // the same button brings the team back
-                const { team: current } = readTeam(
-                  new URLSearchParams(window.location.search).get('team')
-                );
-                setCleared(current);
-                update(() => (current.length ? [] : cleared));
-              }}
-              className={buttonClass('secondary', 'md')}
-            >
-              {!team.length && cleared.length ? 'Undo clear' : 'Clear'}
-            </button>
-          </div>
-        </div>
-        {copied === 'failed' && (
-          <p className="mt-3 t-small text-danger">{COPY_FAILED}</p>
-        )}
-        {gameParam !== null && !urlGame && (
-          <p role="status" className="mt-3 t-small text-muted">
-            The link names a game that doesn’t exist, so this uses{' '}
-            {versionGroupLabel(game)}.
-          </p>
-        )}
-      </Panel>
-
-      <div
-        className={
-          isPending ? 'opacity-60 transition-opacity' : 'transition-opacity'
-        }
-      >
-        <Panel
-          className="mb-4"
-          title={`Your team (${team.length}/${MAX_TEAM})`}
-          actions={
-            team.length < MAX_TEAM && (
-              <button
-                type="button"
-                id="add-pokemon"
-                onClick={() => setPicking(true)}
-                className={buttonClass('primary', 'md')}
-              >
-                <PlusIcon className="size-5" />
-                Add Pokémon
-              </button>
-            )
-          }
-        >
-          {unknown.length > 0 && (
-            <p role="status" className="mb-3 t-body text-muted">
-              Left out, as no Pokémon or move has that name:{' '}
-              {unknown.map((name) => getDisplayName(name)).join(', ')}.
-            </p>
-          )}
-          {team.length ? (
-            <ul
-              id={TEAM_LIST}
-              aria-label="Your team"
-              tabIndex={-1}
-              className="grid grid-cols-1 gap-3 outline-none md:grid-cols-2 xl:grid-cols-3"
-            >
-              {team.map((member, index) => (
-                <ErrorBoundary
-                  key={member.name}
-                  resetKey={game}
-                  fallback={(_, retry) => (
-                    <FailedMember
-                      name={member.name}
-                      onRetry={retry}
-                      onRemove={() => remove(member.name)}
-                    />
-                  )}
-                >
-                  <React.Suspense
-                    fallback={
-                      <li className="h-72 animate-pulse rounded-row bg-line/50" />
-                    }
-                  >
-                    <MemberCard
-                      member={member}
-                      index={index}
-                      count={team.length}
-                      game={game}
-                      generation={generation}
-                      roster={roster}
-                      onMoves={(change) =>
-                        update((current) =>
-                          current.map((m) =>
-                            m.name === member.name
-                              ? { ...m, moves: change(m.moves) }
-                              : m
-                          )
-                        )
-                      }
-                      onRemove={() => remove(member.name)}
-                      onShift={(direction) => shift(member.name, direction)}
-                    />
-                  </React.Suspense>
-                </ErrorBoundary>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState title="Start with your first Pokémon">
-              Add up to six, then give each up to four moves. You'll see how the
-              team holds up defensively and what it can hit.
-            </EmptyState>
-          )}
-        </Panel>
-
-        {team.length > 0 && (
-          <PartBoundary resetKey={`${teamParam}|${game}`}>
-            <React.Suspense fallback={<Loading />}>
-              <TeamAnalysis team={team} game={game} generation={generation} />
-            </React.Suspense>
-          </PartBoundary>
-        )}
-      </div>
-
-      <PokemonPicker
-        open={picking}
-        onClose={() => setPicking(false)}
-        game={game}
-        roster={roster}
-        generation={generation}
-        taken={team.map((m) => m.name)}
-        onPick={(name) => {
-          setCleared([]); // a new team has been started
-          focusAfter.current = ['add-pokemon', TEAM_LIST];
-          update((current) =>
-            current.some((m) => m.name === name) || current.length >= MAX_TEAM
-              ? current
-              : [...current, { name, moves: [] }]
+    <TeamView
+      game={game}
+      members={team}
+      unknown={unknown}
+      // Edits read the team from the live address: React Router hands the
+      // updater the params of the last render, which lags behind quick edits
+      update={(edit) =>
+        startTransition(() => {
+          setParams(
+            () => {
+              const updated = new URLSearchParams(window.location.search);
+              updated.set('game', game);
+              updated.set(
+                'team',
+                serializeTeam(edit(readTeam(updated.get('team')).team))
+              );
+              return updated;
+            },
+            { replace: true }
           );
-          setPicking(false);
-        }}
-      />
+        })
+      }
+      shared={() => {
+        change({ do: 'team', game, team: serializeTeam(team) });
+        announce('Kept as your team');
+        void navigate('/team');
+      }}
+    />
+  );
+}
+
+export default function TeamPage() {
+  const [params] = useSearchParams();
+  const { game: selected, chooseGame } = useSelection();
+  const gameParam = params.get('game');
+  const linked = gameParam && gameParam in GAME_DESIGNS ? gameParam : undefined;
+  const hasTeam = params.has('team');
+
+  // a shared link's game becomes the selected game
+  React.useEffect(() => {
+    if (linked) void chooseGame(linked);
+  }, []);
+
+  if (hasTeam) {
+    return (
+      <Page wide>
+        <SharedTeam game={linked ?? selected ?? DEFAULT_GAME} />
+      </Page>
+    );
+  }
+  return (
+    <Page wide>
+      {selected ? (
+        <MyTeam key={selected} game={selected} />
+      ) : (
+        <EmptyState title="Choose a game first">
+          A team is kept for each game, with the moves it has there.
+          <span className="mt-4 block">
+            <Link to="/games" className={buttonClass('primary', 'md')}>
+              Choose a game
+            </Link>
+          </span>
+        </EmptyState>
+      )}
     </Page>
   );
 }

@@ -1,19 +1,25 @@
 import React from 'react';
-import { Link, useParams } from 'react-router';
-import { idFromUrl, usePokedexData, useApi, useTypeData } from '../api/pokeapi';
+import { useParams } from 'react-router';
+import Link from '../Components/Link';
+import { idFromUrl, useTypeData } from '../api/pokeapi';
 import { typeIconUrl } from '../api/sprites';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
-import PokemonGrid from '../Components/PokemonGrid';
 import { PartBoundary } from '../Components/ErrorBoundary';
-import type { GridEntry } from '../Components/PokemonCard';
 import TypeBadge from '../Components/TypeBadge';
 import { FIRST_FORM_ID } from '../Utils/games';
-import { Loading, Page, Panel, SelectBox, buttonClass } from '../Components/ui';
-import { useDexName, useSelection } from '../Utils/selection';
+import {
+  EmptyState,
+  Loading,
+  Page,
+  Panel,
+  buttonClass,
+} from '../Components/ui';
+import { useSelection } from '../Utils/selection';
 import { typeColours } from '../Utils/typeColours';
 import { useGame } from '../Hooks/useGame';
-import { useTypeMembers } from '../Hooks/useTypeMembers';
+import { useGameIndex } from '../data/load';
+import { Heading, MonRow } from '../Components/kit';
 import { relationsInGeneration, typesInGeneration } from '../Utils/teamPlan';
 import { TYPES } from '../Utils/typeChart';
 import {
@@ -21,7 +27,8 @@ import {
   getDisplayName,
   versionGroupLabel,
 } from '../Utils/text';
-import type { NamedAPIResourceList } from '../types/pokeapi';
+
+const SHOWN = 24;
 
 const SIDES: { title: string; rows: { label: string; key: string }[] }[] = [
   {
@@ -66,7 +73,6 @@ export default function TypePage() {
   return (
     <Page wide>
       <DetailBanner
-        back="/types"
         colour={colour}
         eyebrow={
           <>
@@ -83,7 +89,7 @@ export default function TypePage() {
         subtitle={`${speciesCount} Pokémon${formCount ? `, ${formCount} more forms` : ''} and ${type.moves.length} moves`}
         badges={
           <Link
-            to={`/moves?type=${name}`}
+            to={`/dex?kind=moves&type=${name}`}
             className={buttonClass('primary', 'sm')}
           >
             Browse {getDisplayName(name)} moves
@@ -149,58 +155,39 @@ export default function TypePage() {
   );
 }
 
-/** The type's Pokémon in the chosen Pokédex. */
+/** The type's Pokémon in the selected game. */
 function TypeMembers({ name }: { name: string }) {
-  const { generation } = useGame();
-  const { chooseDex } = useSelection();
-  const pokedexName = useDexName();
-  const dex = usePokedexData(pokedexName);
-  const dexes = useApi<NamedAPIResourceList>('pokedex?limit=100');
-
-  const all = React.useMemo<GridEntry[]>(
-    () =>
-      dex.pokemon_entries.map((entry) => ({
-        species: entry.pokemon_species,
-        number: entry.entry_number,
-      })),
-    [dex]
-  );
-  const ids = React.useMemo(
-    () => new Set(all.map(({ species }) => idFromUrl(species.url))),
-    [all]
-  );
-  const [members] = useTypeMembers([name], generation, ids);
-  const entries = React.useMemo(
-    () => all.filter(({ species }) => members.has(idFromUrl(species.url))),
-    [all, members]
-  );
-
+  const { game: selected } = useSelection();
+  const game = useGameIndex(selected);
+  const members = game.roster.filter((mon) => mon.types.includes(name));
+  const label = `${getDisplayName(name)} Pokémon`;
   return (
-    <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="t-h2">
-          {getDisplayName(name)} Pokémon{' '}
-          <span className="text-muted">({entries.length})</span>
-        </h2>
-        <SelectBox
-          label="Pokédex"
-          value={pokedexName}
-          onChange={chooseDex}
-          className="w-64"
-        >
-          {dexes.results.map((d) => (
-            <option key={d.name} value={d.name}>
-              {getDisplayName(d.name)}
-            </option>
-          ))}
-        </SelectBox>
-      </div>
-      <PokemonGrid
-        entries={entries}
-        resetKey={`${name}|${pokedexName}|${generation}`}
-        emptyTitle={`No ${getDisplayName(name)} Pokémon in this Pokédex`}
-        emptyHint="Pick another Pokédex above."
+    <section className="mt-10">
+      <Heading
+        title={`${members.length} ${label}`}
+        note={selected ? `In ${versionGroupLabel(selected)}` : 'In every game'}
+        action={
+          members.length > SHOWN && (
+            <Link
+              to={`/dex?type=${name}`}
+              className={buttonClass('secondary', 'md')}
+            >
+              See them all
+            </Link>
+          )
+        }
       />
-    </>
+      {members.length ? (
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {members.slice(0, SHOWN).map((mon) => (
+            <li key={mon.id}>
+              <MonRow mon={mon} note={`Stats ${mon.total}`} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState title={`No ${label} in this game`} />
+      )}
+    </section>
   );
 }

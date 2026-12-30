@@ -9,7 +9,6 @@ import {
   serializeTeam,
   teamDefence,
   teamNotes,
-  typeMembersIn,
   typesInGeneration,
 } from './teamPlan';
 import { generationNumber } from './games';
@@ -200,41 +199,6 @@ describe('teamNotes', () => {
     expect(teamNotes([], [{ type: 'fire', best: 2 }], 3)[0]).toMatch(
       /well balanced/
     );
-  });
-});
-
-describe('typeMembersIn', () => {
-  const at = (name: string, id: number) => ({
-    name,
-    url: `https://pokeapi.co/api/v2/pokemon/${id}/`,
-  });
-  const fairy = {
-    name: 'fairy',
-    pokemon: [{ slot: 1, pokemon: at('clefairy', 35) }],
-  } as unknown as Type;
-  const normal = {
-    name: 'normal',
-    pokemon: [{ slot: 1, pokemon: at('rattata', 19) }],
-  } as unknown as Type;
-  const clefairy = {
-    id: 35,
-    types: [{ slot: 1, type: { name: 'fairy', url: '' } }],
-    past_types: [
-      {
-        generation: { name: 'generation-v', url: '' },
-        types: [{ slot: 1, type: { name: 'normal', url: '' } }],
-      },
-    ],
-  } as unknown as Pokemon;
-
-  it('moves a Pokémon to the type it had then', () => {
-    expect([...typeMembersIn(normal, [clefairy], 1)]).toEqual([19, 35]);
-    expect([...typeMembersIn(fairy, [clefairy], 1)]).toEqual([]);
-  });
-
-  it('keeps the current type once it applies', () => {
-    expect([...typeMembersIn(fairy, [clefairy], 6)]).toEqual([35]);
-    expect([...typeMembersIn(normal, [clefairy], 6)]).toEqual([19]);
   });
 });
 

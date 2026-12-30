@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import core from './index/core.json';
+import platinum from './index/games/platinum.json';
+import redBlue from './index/games/red-blue.json';
+import learn from './index/learn/platinum.json';
+import {
+  decodeGame,
+  decodeLearnsets,
+  type Core,
+  type GameIndex,
+  type RawGame,
+} from './decode';
+import {
+  answerTo,
+  battleStats,
+  countersTo,
+  coverFor,
+  damage,
+  strike,
+  typeGaps,
+} from './battle';
+
+const read = (raw: unknown, name: string) =>
+  decodeGame(core as unknown as Core, raw as RawGame, name);
+const pt = read(platinum, 'platinum');
+const rb = read(redBlue, 'red-blue');
+const learnsets = decodeLearnsets(learn as never);
+const mon = (game: GameIndex, slug: string) => game.monBySlug.get(slug)!;
+const move = (game: GameIndex, slug: string) => game.moveBySlug.get(slug)!;
+
+describe('the damage sum', () => {
+  it('matches the well-known example: Glaceon’s Ice Fang on Garchomp', () => {
+    const sum = {
+      level: 75,
+      power: 65,
+      attack: 123,
+      defense: 163,
+      sameType: true,
+      effect: 4,
+    };
+    expect(damage({ ...sum, generation: 6 })).toEqual([168, 196]);
+  });
+
+  it('follows each generation’s order of rounding', () => {
+    const sum = {
+      level: 50,
+      power: 90,
+      attack: 100,
+      defense: 100,
+      sameType: true,
+      effect: 2,
+    };
+    // 41 before the rest: +half for the type, doubled, then 217 to 255 of 255
+    expect(damage({ ...sum, generation: 1 })).toEqual([103, 122]);
+    expect(damage({ ...sum, generation: 3 })).toEqual([103, 122]);
+    // the roll comes first from the fourth: 34 to 41
+    expect(damage({ ...sum, generation: 4 })).toEqual([102, 122]);
+  });
+
+  it('does nothing to what is immune, and at least 1 otherwise', () => {
+    const sum = {
+      generation: 4,
+      level: 5,
+      power: 10,
+      attack: 5,
+      defense: 200,
+      sameType: false,
+    };
+    expect(damage({ ...sum, effect: 0 })).toEqual([0, 0]);
+    expect(damage({ ...sum, effect: 0.25 })[0]).toBe(1);
+  });
+});
+
+describe('stats at level 50', () => {
+  it('uses the formula of the generation', () => {
+    expect(battleStats([108, 130, 95, 80, 85, 102], 4)[0]).toBe(175);
+    expect(battleStats([108, 130, 95, 80, 85, 102], 4)[1]).toBe(142);
+    expect(battleStats([1, 90, 45, 30, 30, 40], 4)[0]).toBe(1); // Shedinja
+  });
+});
+
+describe('a hit', () => {
+  it('uses the types and classes of the game', () => {
+    const hit = strike(
+      pt,
+      mon(pt, 'garchomp'),
+      move(pt, 'earthquake'),
+      mon(pt, 'heatran')
+    )!;
+    expect(hit.effect).toBe(4);
+    expect(hit.high).toBeGreaterThan(100);
+    expect(
+      strike(pt, mon(pt, 'garchomp'), move(pt, 'swords-dance'), mon(pt, 'uxie'))
+    ).toBeNull();
+    expect(
+      strike(
+        rb,
+        mon(rb, 'gengar'),
+        move(rb, 'night-shade'),
+        mon(rb, 'charizard')
+      )?.fixed
+    ).toBe(true);
+  });
+
+  it('leaves out moves that cost the user its turn or its life', () => {
+    const best = answerTo(pt, mon(pt, 'garchomp'), mon(pt, 'milotic'), {
+      learnset: learnsets.get(445),
+    });
+    expect(best.map((h) => h.move.slug)).not.toContain('giga-impact');
+    expect(best[0].high).toBeGreaterThanOrEqual(best[1].high);
+  });
+
+  it('keeps to the moves it is given', () => {
+    const best = answerTo(pt, mon(pt, 'garchomp'), mon(pt, 'milotic'), {
+      moves: ['dragon-claw', 'swords-dance'],
+    });
+    expect(best.map((h) => h.move.slug)).toEqual(['dragon-claw']);
+  });
+});
+
+describe('a team', () => {
+  const team = [
+    'garchomp',
+    'infernape',
+    'togekiss',
+    'rotom',
+    'lucario',
+    'roserade',
+  ].map((slug) => mon(pt, slug));
+  it('is told what it is weakest to', () => {
+    const gaps = typeGaps(pt, team);
+    expect(gaps[0].type).toBe('psychic');
+    expect(gaps[0].weak.map((m) => m.slug)).toEqual(['infernape', 'roserade']);
+    // Levitate keeps Ground off Rotom, though Electric types fear it
+    const ground = gaps.find((gap) => gap.type === 'ground')!;
+    expect(ground.safe.map((m) => m.slug)).toContain('rotom');
+  });
+
+  it('is offered Pokémon that resist it and could keep up', () => {
+    const fixes = coverFor(pt, team, 'ground');
+    expect(fixes.length).toBeGreaterThan(3);
+    for (const fix of fixes) {
+      expect(pt.taken('ground', fix)).toBeLessThan(1);
+      expect(fix.legendary).toBe(false);
+      expect(team).not.toContain(fix);
+    }
+  });
+});
+
+describe('what beats something', () => {
+  it('names what finishes it soonest and lasts longest', () => {
+    const milotic = mon(pt, 'milotic');
+    const best = countersTo(pt, learnsets, milotic);
+    expect(best).toHaveLength(6);
+    expect(best[0].hit.effect).toBeGreaterThan(1);
+    expect(best.some(({ mon: who }) => who.legendary)).toBe(false);
+    // one that lands every time is worth more than a stronger one that doesn't
+    const [first] = answerTo(pt, mon(pt, 'glaceon'), mon(pt, 'garchomp'), {
+      learnset: learnsets.get(471),
+    });
+    expect(first.move.name).toBe('Ice Beam');
+  });
+});

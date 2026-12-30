@@ -1,5 +1,6 @@
 import React from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import Link from '../Components/Link';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery, pathFromUrl, useApi, useItem } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
@@ -145,10 +146,9 @@ export default function ItemPage() {
   return (
     <Page>
       <DetailBanner
-        back="/items"
         eyebrow={
           <Link
-            to={`/items?category=${item.category.name}`}
+            to={`/dex?kind=items&category=${item.category.name}`}
             className="underline underline-offset-2"
           >
             {getDisplayName(item.category.name)}

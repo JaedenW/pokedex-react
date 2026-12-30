@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router';
+import Link from './Link';
 import { useLoadMoreOnVisible } from '../Hooks/useLoadMoreOnVisible';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
 import MoveRow, { MoveRowSkeleton } from './MoveRow';

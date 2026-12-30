@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import Link from '../Components/Link';
 import { useQueries, useSuspenseQueries } from '@tanstack/react-query';
 import { apiQuery, pathFromUrl, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
@@ -237,8 +238,7 @@ function List({ resource }: { resource: GuideResource }) {
   return (
     <Page wide={id === 'nature'}>
       <PageHeader
-        back="/guide"
-        eyebrow={<Link to="/guide">Guide</Link>}
+        eyebrow={<Link to="/dex?kind=more">Guide</Link>}
         title={resource.title}
         subtitle={resource.blurb}
       />

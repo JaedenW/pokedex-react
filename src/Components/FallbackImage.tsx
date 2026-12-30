@@ -16,6 +16,7 @@ export default function FallbackImage({
   previews = NONE,
   alt = '',
   className,
+  style,
   lazy = true,
 }: {
   sources: (string | null | undefined)[];
@@ -23,6 +24,7 @@ export default function FallbackImage({
   previews?: string[];
   alt?: string;
   className?: string;
+  style?: React.CSSProperties;
   lazy?: boolean;
 }) {
   const [failed, setFailed] = React.useState(NONE);
@@ -49,6 +51,7 @@ export default function FallbackImage({
       <span
         role={alt ? 'img' : undefined}
         aria-label={alt || undefined}
+        style={style}
         className={cn(
           'inline-flex items-center justify-center text-line',
           className
@@ -71,6 +74,7 @@ export default function FallbackImage({
       onLoad={() => setShown(src)}
       onError={() => fail(src)}
       className={className}
+      style={style}
     />
   );
 }

@@ -23,7 +23,6 @@ export default function PageSkeleton({ pathname }: { pathname: string }) {
       <Page>
         {DETAIL.test(pathname) ? (
           <>
-            <Block className="mb-4 size-11" />
             <Block className="h-96 rounded-frame" />
             <Block className="mt-8 h-11 w-full max-w-md" />
             <div className="mt-6 grid gap-4 md:grid-cols-2">

@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import Link from './Link';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
 import { idFromUrl } from '../api/pokeapi';
 import { pokemonHref } from '../Utils/dex';

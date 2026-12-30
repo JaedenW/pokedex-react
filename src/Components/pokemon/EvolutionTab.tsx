@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import Link from '../Link';
 import { idFromUrl, pathFromUrl, useEvolutionChain } from '../../api/pokeapi';
 import { officialArtworkUrl, pokemonSpriteUrl } from '../../api/sprites';
 import { useTheme } from '../../theme/ThemeProvider';

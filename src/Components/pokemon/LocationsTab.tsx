@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import Link from '../Link';
 import { useEncounters } from '../../api/pokeapi';
 import { useVersionChoice } from '../../Hooks/useVersionChoice';
 import { levelRange, summarise } from '../../Utils/encounters';

@@ -43,13 +43,6 @@ export function getDisplayName(name: string, delim = '-'): string {
   );
 }
 
-export function getPokedexLabel(pokedexName: string, regionName?: string) {
-  const words = pokedexName
-    .split('-')
-    .filter((word) => word !== regionName && word);
-  return words.length ? words.join(' ').toUpperCase() : 'ORIGINAL';
-}
-
 /** The English name of a resource, falling back to its slug. */
 export const englishName = (
   names: { name: string; language: { name: string } }[] | undefined,

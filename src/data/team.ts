@@ -1,0 +1,79 @@
+import { useSuspenseQueries } from '@tanstack/react-query';
+import { apiQuery, segment } from '../api/pokeapi';
+import { statsInGeneration } from '../Utils/history';
+import {
+  memberTypesInGeneration,
+  parseTeam,
+  type TeamMember,
+} from '../Utils/teamPlan';
+import { formLabel } from '../Utils/text';
+import { useSelection } from '../Utils/selection';
+import type { Pokemon } from '../types/pokeapi';
+import type { GameIndex, Mon } from './decode';
+import { useJournal } from './journal';
+
+/** The species a name belongs to: "rotom-wash" is a Rotom. */
+export function speciesOf(game: GameIndex, name: string) {
+  for (let slug = name; slug; slug = slug.replace(/-?[^-]*$/, '')) {
+    const mon = game.monBySlug.get(slug);
+    if (mon) return mon;
+  }
+  return undefined;
+}
+
+export interface Teammate {
+  member: TeamMember;
+  mon: Mon;
+}
+
+/** A team as the game has it; forms bring their own types and stats. */
+export function useTeammates(game: GameIndex, members: TeamMember[]) {
+  const known = members.flatMap((member) => {
+    const mon = speciesOf(game, member.name);
+    return mon ? [{ member, mon }] : [];
+  });
+  const forms = known.filter(({ member, mon }) => member.name !== mon.slug);
+  const loaded = useSuspenseQueries({
+    queries: forms.map(({ member }) =>
+      apiQuery<Pokemon>(`pokemon/${segment(member.name)}`)
+    ),
+  });
+  return known.map(({ member, mon }): Teammate => {
+    const at = forms.findIndex((form) => form.member === member);
+    if (at < 0) return { member, mon };
+    const { data } = loaded[at];
+    const stats = statsInGeneration(data, game.generation).map(
+      (s) => s.base_stat
+    );
+    return {
+      member,
+      mon: {
+        ...mon,
+        form: data.id,
+        name: `${mon.name} (${formLabel(data.name, mon.slug)})`,
+        types: memberTypesInGeneration(data, game.generation),
+        stats,
+        total: stats.reduce((a, b) => a + b, 0),
+        abilities: data.abilities.flatMap((a) =>
+          a.ability
+            ? [
+                {
+                  id: 0,
+                  slug: a.ability.name,
+                  name: a.ability.name,
+                  hidden: a.is_hidden,
+                },
+              ]
+            : []
+        ),
+      },
+    };
+  });
+}
+
+/** The team kept for the selected game. */
+export function useMyTeam(game: GameIndex) {
+  const { game: selected } = useSelection();
+  const { team } = useJournal();
+  return useTeammates(game, parseTeam(team[selected ?? ''] ?? null));
+}

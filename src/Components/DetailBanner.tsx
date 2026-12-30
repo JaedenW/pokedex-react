@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { BackButton, EYEBROW_LINKS } from './PageHeader';
+import { EYEBROW_LINKS } from './PageHeader';
 import { useTheme } from '../theme/ThemeProvider';
 import { deepen } from '../theme/colour';
 import { cn } from '../Utils/cn';
@@ -10,7 +10,6 @@ import { cn } from '../Utils/cn';
  * with the title in its strip.
  */
 export default function DetailBanner({
-  back,
   eyebrow,
   title,
   subtitle,
@@ -18,7 +17,6 @@ export default function DetailBanner({
   media,
   colour,
 }: {
-  back: string;
   eyebrow?: ReactNode;
   title: ReactNode;
   subtitle?: ReactNode;
@@ -38,7 +36,6 @@ export default function DetailBanner({
         style={{ '--stage': colour } as CSSProperties}
       >
         <div className="on-bar title-strip flex items-center gap-4 px-4 py-3 sm:px-5">
-          <BackButton fallback={back} />
           <div className="min-w-0 flex-1">
             {small}
             <h1 className="t-h1 break-words">{title}</h1>
@@ -75,9 +72,6 @@ export default function DetailBanner({
       )}
       style={colour ? { backgroundColor: deepen(colour) } : undefined}
     >
-      <div className="mb-6 sm:mb-10">
-        <BackButton fallback={back} />
-      </div>
       <div className="flex flex-wrap items-end gap-5">
         <div className="min-w-0 flex-[1_1_12rem]">
           {small}

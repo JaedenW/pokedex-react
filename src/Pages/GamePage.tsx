@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import Link from '../Components/Link';
 import { useVersionGroup } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useGameRoster } from '../Hooks/useGame';
@@ -36,7 +37,6 @@ export default function GamePage() {
   return (
     <Page>
       <DetailBanner
-        back="/games"
         eyebrow={
           <Link
             to={`/generation/${group.generation.name}`}
@@ -101,7 +101,7 @@ export default function GamePage() {
         <Panel title="In this game">
           <div className="flex flex-wrap gap-2">
             <Link
-              to={`/machines?game=${name}`}
+              to="/dex?kind=moves&by=tm"
               className={buttonClass('secondary', 'sm')}
             >
               TMs &amp; HMs

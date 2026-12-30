@@ -182,35 +182,6 @@ export function damageClassIn(
   return SPECIAL_TYPES.has(type) ? 'special' : 'physical';
 }
 
-// moves whose type changed, with the old type and the generation of the change
-const RETYPED: Record<string, { type: string; until: number }> = {
-  'karate-chop': { type: 'normal', until: 2 },
-  gust: { type: 'normal', until: 2 },
-  'sand-attack': { type: 'normal', until: 2 },
-  bite: { type: 'normal', until: 2 },
-  curse: { type: 'unknown', until: 5 },
-  'sweet-kiss': { type: 'normal', until: 6 },
-  charm: { type: 'normal', until: 6 },
-  moonlight: { type: 'normal', until: 6 },
-};
-
-/** The names of a type's moves in a generation, given its current ones. */
-export function movesOfTypeIn(
-  type: string,
-  current: string[],
-  generation: number | null
-) {
-  if (!generation) return current;
-  const then = Object.entries(RETYPED).filter(
-    ([, { until }]) => generation < until
-  );
-  const old = new Set(then.map(([name]) => name));
-  return [
-    ...current.filter((name) => !old.has(name)),
-    ...then.filter(([, past]) => past.type === type).map(([name]) => name),
-  ];
-}
-
 // later games that did without abilities
 const WITHOUT_ABILITIES = new Set([
   'lets-go-pikachu-lets-go-eevee',

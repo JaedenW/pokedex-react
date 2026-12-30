@@ -7,35 +7,6 @@ export interface GuideResource {
   numbered?: boolean;
 }
 
-export interface GuideLink {
-  to: string;
-  title: string;
-  blurb: string;
-}
-
-export const GUIDE_TOOLS: GuideLink[] = [
-  {
-    to: '/team',
-    title: 'Team planner',
-    blurb: 'Theorycraft a team of six for any game',
-  },
-  {
-    to: '/types',
-    title: 'Type chart',
-    blurb: 'Who beats what, plus a defence calculator',
-  },
-  {
-    to: '/guide/nature',
-    title: 'Natures',
-    blurb: 'Which stats each nature raises and lowers',
-  },
-  {
-    to: '/berries',
-    title: 'Berries',
-    blurb: 'Flavours, growth and Natural Gift',
-  },
-];
-
 export const GUIDE_GROUPS: { title: string; resources: GuideResource[] }[] = [
   {
     title: 'Pokémon',

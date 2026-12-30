@@ -10,19 +10,17 @@ import {
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocation, useNavigate } from 'react-router';
 import { apiQuery, segment } from '../api/pokeapi';
+import { fetchGame } from '../data/load';
 import type { VersionGroup } from '../types/pokeapi';
-import { DEFAULT_DEX, dexHref } from './dex';
 import { readSelection, type Selection } from './storedSelection';
 import { versionGroupLabel } from './text';
 
 const STORAGE_KEY = 'pokedex.selection';
-const DEX_PATH = /^\/dex\/([^/]+)/;
 
 // Each tab keeps its own game through a reload; a new one starts with whichever
 // was used last
-function load() {
+export function loadSelection() {
   try {
     return readSelection(
       sessionStorage.getItem(STORAGE_KEY),
@@ -41,27 +39,17 @@ interface SelectionContextValue extends Selection {
   /** Why the last choice didn't work, for the notice in the app shell */
   problem: string | null;
   dismissProblem: () => void;
-  /** Pick a game, moving to its main Pokédex (or National when it has none) */
-  chooseGame: (game: string | null, dex?: string) => Promise<void>;
-  chooseDex: (dex: string) => void;
-  /** Make a Pokédex that has loaded from a link the selected one */
-  adoptDex: (dex: string) => void;
-  selectorOpen: boolean;
-  openSelector: () => void;
-  closeSelector: () => void;
+  chooseGame: (game: string | null) => Promise<void>;
 }
 
 const SelectionContext = createContext<SelectionContextValue | null>(null);
 
 export function SelectionProvider({ children }: { children: ReactNode }) {
-  const [selection, setSelection] = useState<Selection>(load);
-  const [selectorOpen, setSelectorOpen] = useState(false);
+  const [selection, setSelection] = useState<Selection>(loadSelection);
   // undefined while nothing is being switched to; null means "all games"
   const [wanted, setWanted] = useState<string | null>();
   const [problem, setProblem] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -76,87 +64,39 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   }, [selection]);
 
   const latestChoice = useRef(0);
-  const current = useRef(selection);
-  useEffect(() => {
-    current.current = selection;
-  }, [selection]);
-
-  // Back, or a link, leaves the dialog behind; following a choice made in it
-  // doesn't
-  const followedTo = useRef<string>(undefined);
-  useEffect(() => {
-    if (followedTo.current !== pathname) setSelectorOpen(false);
-    followedTo.current = undefined;
-  }, [pathname]);
-
-  const adoptDex = useCallback(
-    (dex: string) =>
-      setSelection((previous) =>
-        previous.dex === dex ? previous : { ...previous, dex }
-      ),
-    []
-  );
-
-  /*
-    A transition, so the page stays up, scrolled and focused where it was,
-    until what it shows for the new choice has loaded. Pages that put the
-    choice in their address follow it.
-  */
-  const apply = useCallback(
-    (next: Selection) => {
-      startTransition(() => {
-        current.current = next;
-        setSelection(next);
-        // the live address: React Router's location lags behind quick edits
-        const { pathname: path, search } = window.location;
-        const openDex = DEX_PATH.exec(path)?.[1];
-        if (openDex) {
-          if (openDex === next.dex) return;
-          followedTo.current = dexHref(next.dex);
-          navigate({ pathname: dexHref(next.dex), search });
-        } else if (/^\/team\/?$/.test(path)) {
-          const params = new URLSearchParams(search);
-          if (next.game) params.set('game', next.game);
-          else params.delete('game');
-          navigate(
-            { pathname: path, search: params.toString() },
-            { replace: true }
-          );
-        }
-      });
-    },
-    [navigate]
-  );
-
   const chooseGame = useCallback(
-    async (game: string | null, dex?: string) => {
+    async (game: string | null) => {
       const choice = ++latestChoice.current;
       setProblem(null);
       setWanted(game);
-      let nextDex = dex ?? DEFAULT_DEX;
-      if (game && !dex) {
-        try {
-          const group = await queryClient.fetchQuery(
-            apiQuery<VersionGroup>(`version-group/${segment(game)}`)
-          );
-          nextDex = group.pokedexes[0]?.name ?? DEFAULT_DEX;
-        } catch {
-          // a game that can't be loaded must not become the selection
-          if (choice !== latestChoice.current) return;
-          setWanted(undefined);
-          setProblem(
-            `${versionGroupLabel(game)} couldn’t be loaded, so the game hasn’t changed.`
-          );
-          return;
-        }
+      try {
+        await Promise.all([
+          fetchGame(queryClient, game),
+          game &&
+            queryClient.fetchQuery(
+              apiQuery<VersionGroup>(`version-group/${segment(game)}`)
+            ),
+        ]);
+      } catch {
+        // a game that can't be loaded must not become the selection
+        if (choice !== latestChoice.current) return;
+        setWanted(undefined);
+        setProblem(
+          `${game ? versionGroupLabel(game) : 'All games'} couldn’t be loaded, so the game hasn’t changed.`
+        );
+        return;
       }
       if (choice !== latestChoice.current) return; // a newer choice won
-      // choosing the same game again, as opening a team link does, keeps the
-      // Pokédex being browsed
-      if (!dex && game === current.current.game) nextDex = current.current.dex;
-      apply({ game, dex: nextDex });
+      // a transition, so the page stays up, scrolled and focused where it was,
+      // until what it shows for the new game has loaded
+      startTransition(() =>
+        setSelection((previous) =>
+          previous.game === game ? previous : { game }
+        )
+      );
+      setWanted((name) => (name === game ? undefined : name));
     },
-    [apply, queryClient]
+    [queryClient]
   );
 
   const value = useMemo<SelectionContextValue>(
@@ -167,33 +107,11 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
       problem,
       dismissProblem: () => setProblem(null),
       chooseGame,
-      chooseDex: (dex) => {
-        latestChoice.current++; // a game still loading must not undo this
-        setWanted(undefined);
-        apply({ ...current.current, dex });
-      },
-      adoptDex,
-      selectorOpen,
-      openSelector: () => setSelectorOpen(true),
-      closeSelector: () => setSelectorOpen(false),
     }),
-    [
-      selection,
-      wanted,
-      isPending,
-      problem,
-      selectorOpen,
-      chooseGame,
-      apply,
-      adoptDex,
-    ]
+    [selection, wanted, isPending, problem, chooseGame]
   );
 
-  return (
-    <SelectionContext.Provider value={value}>
-      {children}
-    </SelectionContext.Provider>
-  );
+  return <SelectionContext value={value}>{children}</SelectionContext>;
 }
 
 export function useSelection() {
@@ -202,14 +120,4 @@ export function useSelection() {
     throw new Error('useSelection must be used inside <SelectionProvider>');
   }
   return context;
-}
-
-/**
- * The Pokédex being browsed: the one in the address on a /dex page, otherwise
- * the selected one.
- */
-export function useDexName() {
-  const { pathname } = useLocation();
-  const { dex } = useSelection();
-  return DEX_PATH.exec(pathname)?.[1] ?? dex;
 }

@@ -32,12 +32,14 @@ export function Page({
 }
 
 export function Panel({
+  id,
   title,
   children,
   className,
   bodyClassName,
   actions,
 }: {
+  id?: string;
   title?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -45,7 +47,7 @@ export function Panel({
   actions?: ReactNode;
 }) {
   return (
-    <section className={cn('frame', className)}>
+    <section id={id} className={cn('frame', className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
           {title && (

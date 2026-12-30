@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import Link from './Link';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
 import { getDisplayName } from '../Utils/text';
 import ItemImage from './ItemImage';

@@ -51,6 +51,9 @@
   --bar-gloss: none;
   --bar-edge: 1px;
 
+  --dock-border: 0px;
+  --dock-radius: 2.25rem;
+
   --meter-border: 0px;
   --meter-radius: 999px;
   --meter-fill: var(--sunken);
@@ -92,6 +95,8 @@
   --field-fill: var(--surface);
   --bar-line: var(--accent);
   --bar-edge: 4px;
+  --dock-border: var(--frame-border);
+  --dock-radius: var(--key-radius);
   --meter-border: 2px;
   --meter-fill: color-mix(in srgb, var(--ink) 80%, var(--surface));
   --badge-radius: 0.375rem;
@@ -589,6 +594,21 @@
 @keyframes bob {
   50% {
     transform: translateY(-5px);
+  }
+}
+
+/* a console's two screens, above the page they belong to */
+.console-duo {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+@media (min-width: 1024px) {
+  .console-duo {
+    grid-template-columns: 1fr 1fr;
+  }
+  .console-duo[data-family='3ds'] {
+    grid-template-columns: 1.25fr 1fr;
   }
 }
 

@@ -1,168 +1,396 @@
 import React from 'react';
-import {
-  Link,
-  Navigate,
-  useLocation,
-  useNavigate,
-  useParams,
-} from 'react-router';
+import { Navigate, useLocation, useParams } from 'react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { idFromUrl, usePokemon } from '../api/pokeapi';
-import { pokemonSpriteUrl } from '../api/sprites';
-import { usePrevNext, type Neighbour } from '../Hooks/usePrevNext';
+import {
+  pathFromUrl,
+  segment,
+  useApi,
+  useApiQuery,
+  useEvolutionChain,
+  usePokemon,
+} from '../api/pokeapi';
+import type { GameIndex, Mon } from '../data/decode';
+import { change } from '../data/journal';
+import { useGameIndex } from '../data/load';
+import { neighbours } from '../data/neighbours';
+import { useMyTeam } from '../data/team';
+import { withoutTrail } from '../data/trail';
+import { STATS } from '../data/filters';
+import { useGame } from '../Hooks/useGame';
 import { dialogOpen } from '../Hooks/useDialog';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
-import ErrorBoundary, { PartBoundary } from '../Components/ErrorBoundary';
-import { BackButton } from '../Components/PageHeader';
-import { ChevronLeftIcon, ChevronRightIcon } from '../Components/Icons';
-import { Loading, Page, TabPanel, Tabs, buttonClass } from '../Components/ui';
-import PokemonHero from '../Components/pokemon/PokemonHero';
-import OverviewTab from '../Components/pokemon/OverviewTab';
-import GalleryTab from '../Components/pokemon/GalleryTab';
-import EvolutionTab from '../Components/pokemon/EvolutionTab';
-import MovesTab from '../Components/pokemon/MovesTab';
-import LocationsTab from '../Components/pokemon/LocationsTab';
-import { pokemonHref } from '../Utils/dex';
-import { FIRST_FORM_ID, isTeamForm } from '../Utils/forms';
+import { evolutionWays } from '../Utils/evolution';
 import { resolveQuery } from '../Utils/prefetchPokemon';
-import { generationNumber } from '../Utils/games';
-import { isInGame } from '../Utils/history';
 import { useSelection } from '../Utils/selection';
-import { useGame, useGameRoster } from '../Hooks/useGame';
 import { getDefaultVariety } from '../Utils/species';
-import { cn } from '../Utils/cn';
 import {
-  englishName,
-  formatDexNumber,
+  compareVersionGroups,
   getDisplayName,
   versionGroupLabel,
 } from '../Utils/text';
-import type { Pokemon, PokemonSpecies } from '../types/pokeapi';
+import EvolutionTab from '../Components/pokemon/EvolutionTab';
+import GalleryTab from '../Components/pokemon/GalleryTab';
+import LocationsTab from '../Components/pokemon/LocationsTab';
+import MovesTab from '../Components/pokemon/MovesTab';
+import OverviewTab from '../Components/pokemon/OverviewTab';
+import PokemonHero from '../Components/pokemon/PokemonHero';
+import { LevelMoves } from '../Components/EntryPane';
+import { PartBoundary } from '../Components/ErrorBoundary';
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from '../Components/Icons';
+import { Heading, Meter } from '../Components/kit';
+import Link, { useFollow } from '../Components/Link';
+import PokemonSprite from '../Components/PokemonSprite';
+import { Matchups } from '../Components/TypeChart';
+import { Loading, Page, Panel, buttonClass } from '../Components/ui';
+import Screen from '../console/Screen';
+import { cn } from '../Utils/cn';
+import type { ChainLink, Pokemon, PokemonSpecies } from '../types/pokeapi';
 
-const TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'gallery', label: 'Gallery' },
-  { id: 'evolution', label: 'Evolution' },
-  { id: 'moves', label: 'Moves' },
-  { id: 'locations', label: 'Locations' },
-] as const;
-type TabId = (typeof TABS)[number]['id'];
+/* ---------- how to get one ---------- */
 
-function NeighbourLink({
-  neighbour,
-  direction,
+/** The path through a family that ends at one species. */
+function lineTo(link: ChainLink, name: string): ChainLink[] | null {
+  if (link.species.name === name) return [link];
+  for (const next of link.evolves_to) {
+    const rest = lineTo(next, name);
+    if (rest) return [link, ...rest];
+  }
+  return null;
+}
+
+function GetOne({
+  game,
+  mon,
+  species,
 }: {
-  neighbour: Neighbour;
-  direction: 'prev' | 'next';
+  game: GameIndex;
+  mon: Mon;
+  species: PokemonSpecies;
 }) {
+  const { game: selected, regions } = useGame();
+  const chain = useEvolutionChain(
+    species.evolution_chain
+      ? pathFromUrl(species.evolution_chain.url)
+      : 'evolution-chain/1'
+  );
+  const line = (species.evolution_chain && lineTo(chain.chain, mon.slug)) || [];
+  const steps = line.flatMap((link, index) => {
+    const step = game.monBySlug.get(link.species.name);
+    if (!step) return []; // it came later than this game
+    const places = game.places.filter((place) => place.mons.includes(step));
+    const before = line[index - 1]?.species.name;
+    const from = before && game.monBySlug.get(before);
+    const ways = from
+      ? evolutionWays(
+          link.evolution_details,
+          link.species.name,
+          before,
+          selected,
+          regions
+        ).ways.map((way) => way.text)
+      : [];
+    return [{ step, places, from, ways }];
+  });
+  const shown = steps.length
+    ? steps
+    : [
+        {
+          step: mon,
+          places: game.places.filter((place) => place.mons.includes(mon)),
+          from: undefined,
+          ways: [],
+        },
+      ];
+
   return (
-    <Link
-      to={pokemonHref(neighbour.species.name)}
-      className="flex h-12 max-w-44 min-w-0 items-center gap-1 key key-plain py-0.5 pr-3 pl-2 transition hover:brightness-105 sm:max-w-56"
-    >
-      {direction === 'prev' && <ChevronLeftIcon className="size-5 shrink-0" />}
-      <img
-        src={pokemonSpriteUrl(idFromUrl(neighbour.species.url))}
-        alt=""
-        className="hidden size-10 shrink-0 pixels sm:block"
-      />
-      <span className="min-w-0 text-left">
-        <span className="sr-only">
-          {direction === 'prev' ? 'Previous:' : 'Next:'}{' '}
-        </span>
-        <span className="block t-label leading-none text-muted">
-          {formatDexNumber(neighbour.number)}
-        </span>{' '}
-        <span
-          className="block truncate t-small leading-tight font-bold max-[24rem]:text-base"
-          title={getDisplayName(neighbour.species.name)}
-        >
-          {getDisplayName(neighbour.species.name)}
-        </span>
-      </span>
-      {direction === 'next' && <ChevronRightIcon className="size-5 shrink-0" />}
-    </Link>
+    <ol className="grid gap-2.5">
+      {shown.map(({ step, places, from, ways }) => (
+        <li key={step.id} className="flex items-center gap-3 row p-3 pr-4">
+          <Link to={`/pokemon/${step.slug}`} aria-label={step.name}>
+            <PokemonSprite id={step.form} className="size-20" />
+          </Link>
+          <div className="min-w-0">
+            <Link
+              to={`/pokemon/${step.slug}`}
+              className="t-h3 underline-offset-2 hover:underline"
+            >
+              {step.name}
+            </Link>
+            {from && (
+              <p className="mt-0.5 t-small text-muted">
+                {from.name}
+                {ways.length ? `: ${ways.join(', or ')}` : ' evolves'}
+              </p>
+            )}
+            {places.length > 0 && (
+              <p className="mt-0.5 t-small text-muted">
+                Lives at{' '}
+                {places.slice(0, 3).map((place, index) => (
+                  <React.Fragment key={place.id}>
+                    {index > 0 && ', '}
+                    <Link
+                      to={`/location/${place.slug}`}
+                      className="font-bold text-link underline underline-offset-2"
+                    >
+                      {place.name}
+                    </Link>
+                  </React.Fragment>
+                ))}
+                {places.length > 3 && ` and ${places.length - 3} more`}
+              </p>
+            )}
+            {!from && !places.length && (
+              <p className="mt-0.5 t-small text-muted">
+                {!game.places.length
+                  ? 'Nobody has recorded where this one lives.'
+                  : step.baby
+                    ? 'Hatches from an Egg.'
+                    : 'Not found in the wild in this game.'}
+              </p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 
-/** Says so when the selected game doesn't have this Pokémon or form. */
-function NotInGame({
+/* ---------- in battle ---------- */
+
+function TeamNote({ game, mon }: { game: GameIndex; mon: Mon }) {
+  const team = useMyTeam(game);
+  if (!team.length) return null;
+  const strong = team.filter(({ mon: mine }) =>
+    mine.types.some((type) => game.taken(type, mon) > 1)
+  );
+  return (
+    <p className="mt-4 t-body text-muted">
+      {strong.length
+        ? `On your team, ${strong
+            .map((t) => t.mon.name)
+            .join(
+              ' and '
+            )} ${strong.length > 1 ? 'have' : 'has'} the type for it.`
+        : 'Nobody on your team has a type it is weak to.'}
+    </p>
+  );
+}
+
+const StatList = ({ mon }: { mon: Mon }) => (
+  <dl className="grid gap-3">
+    {STATS.map(({ id, label }, index) => (
+      <div
+        key={id}
+        className="grid grid-cols-[5.5rem_2.75rem_1fr] items-center gap-3"
+      >
+        <dt className="t-small text-muted">{label}</dt>
+        <dd className="text-right t-body font-bold">{mon.stats[index]}</dd>
+        <dd>
+          <Meter share={mon.stats[index] / 180} className="h-2.5" />
+        </dd>
+      </div>
+    ))}
+    <div className="grid grid-cols-[5.5rem_2.75rem_1fr] gap-3">
+      <dt className="t-small text-muted">Total</dt>
+      <dd className="text-right t-body font-bold">{mon.total}</dd>
+    </div>
+  </dl>
+);
+
+/* ---------- everything else ---------- */
+
+const EXTRAS = [
+  { id: 'overview', label: 'Details, abilities and Pokédex entries' },
+  { id: 'gallery', label: 'Forms and pictures' },
+  { id: 'evolution', label: 'The whole family' },
+  { id: 'moves', label: 'Every move, by how it is learned' },
+  { id: 'locations', label: 'Every place, in every game' },
+] as const;
+type Extra = (typeof EXTRAS)[number]['id'];
+
+function Extras({
   species,
-  pokemon,
+  formName,
+  open,
+  onOpen,
+  onForm,
 }: {
   species: PokemonSpecies;
-  pokemon: Pokemon;
+  formName: string;
+  open: Extra | null;
+  onOpen: (extra: Extra | null) => void;
+  onForm: (name: string) => void;
 }) {
-  const { chooseGame } = useSelection();
-  const { game, group, generation } = useGame();
-  const roster = useGameRoster(group?.pokedexes.map((p) => p.name) ?? []);
-  if (
-    !game ||
-    !generation ||
-    isInGame(pokemon, generationNumber(species.generation.name), {
-      game,
-      generation,
-      roster,
-    })
-  ) {
-    return null;
-  }
+  const pokemon = usePokemon(formName);
+  const { game, chooseGame } = useSelection();
+  // a link to one of them is there to be read, so bring it into view
+  const ref = React.useRef<HTMLDivElement>(null);
+  const linked = React.useRef(open);
+  React.useEffect(() => {
+    if (linked.current) ref.current?.scrollIntoView({ block: 'start' });
+  }, []);
+
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 frame px-5 py-3">
+    <div ref={ref} className="grid scroll-mt-4 gap-2.5">
+      {EXTRAS.map(({ id, label }) => {
+        const isOpen = open === id;
+        return (
+          <section key={id}>
+            <h3>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={`extra-${id}`}
+                onClick={() => onOpen(isOpen ? null : id)}
+                className="flex min-h-14 w-full items-center justify-between gap-3 row row-hover px-5 py-2 text-left t-h3 transition"
+              >
+                {label}
+                <ChevronDownIcon
+                  className={cn(
+                    'size-5 shrink-0 transition-transform',
+                    isOpen && 'rotate-180'
+                  )}
+                />
+              </button>
+            </h3>
+            <div id={`extra-${id}`} hidden={!isOpen} className="pt-3 pb-5">
+              {isOpen && (
+                <PartBoundary resetKey={`${id}|${formName}|${game}`}>
+                  <React.Suspense fallback={<Loading />}>
+                    {id === 'overview' && (
+                      <OverviewTab species={species} pokemon={pokemon} />
+                    )}
+                    {id === 'gallery' && (
+                      <GalleryTab
+                        species={species}
+                        pokemon={pokemon}
+                        formName={formName}
+                        onSelectForm={onForm}
+                      />
+                    )}
+                    {id === 'evolution' && <EvolutionTab species={species} />}
+                    {id === 'moves' && (
+                      <MovesTab
+                        species={species}
+                        pokemon={pokemon}
+                        game={game}
+                        onGameChange={(name) => void chooseGame(name)}
+                      />
+                    )}
+                    {id === 'locations' && <LocationsTab pokemon={pokemon} />}
+                  </React.Suspense>
+                </PartBoundary>
+              )}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- the page ---------- */
+
+/** Says so when the game doesn't have it, and offers one that does. */
+function NotHere({ mon, pokemon }: { mon: Mon; pokemon: Pokemon | undefined }) {
+  const { game, chooseGame } = useSelection();
+  const games = [
+    ...new Set(
+      pokemon?.moves.flatMap((move) =>
+        move.version_group_details.map((d) => d.version_group.name)
+      )
+    ),
+  ].sort(compareVersionGroups);
+  const near = games.at(-1);
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 frame px-5 py-3">
       <p className="min-w-0 flex-[1_1_14rem] t-body">
-        <strong>Not in {versionGroupLabel(game)}.</strong> Showing what the
-        games say about it in general.
+        <strong>
+          {mon.name} is not in {versionGroupLabel(game ?? '')}.
+        </strong>{' '}
+        This is how it is elsewhere.
       </p>
       <button
         type="button"
-        onClick={() => void chooseGame(null)}
-        className={buttonClass('secondary', 'sm')}
+        onClick={() => void chooseGame(near ?? null)}
+        className={buttonClass('primary', 'sm')}
       >
-        Show all games
+        {near ? `Read it in ${versionGroupLabel(near)}` : 'Read every game'}
       </button>
     </div>
   );
 }
 
-function PokemonView({ species }: { species: PokemonSpecies }) {
-  const { params, deferredParams, setParam } = useUrlFilters();
-  const navigate = useNavigate();
-  const { game, chooseGame } = useSelection();
-  const { generation } = useGame();
-  const defaultForm = getDefaultVariety(species).pokemon.name;
-  const readForm = (from: URLSearchParams) =>
-    species.varieties.find((v) => v.pokemon.name === from.get('form'))?.pokemon
-      .name ?? defaultForm;
-  // the one picked, and the one shown until it has loaded
-  const pickedForm = readForm(params);
-  const formName = readForm(deferredParams);
-  const tab = (TABS.find((t) => t.id === params.get('tab'))?.id ??
-    'overview') as TabId;
-  const pokemon = usePokemon(formName);
-  const { prev, next, number, pokedex, step } = usePrevNext(species.name);
-  const title = englishName(species.names, species.name);
+const Neighbour = ({ mon, by }: { mon: Mon | undefined; by: -1 | 1 }) =>
+  mon && (
+    <Link
+      to={`/pokemon/${mon.slug}`}
+      beside
+      className={buttonClass(
+        'secondary',
+        'md',
+        `max-w-[calc(50%-0.25rem)]! min-w-0 px-3! ${by > 0 ? 'ml-auto' : ''}`
+      )}
+    >
+      {by < 0 && <ChevronLeftIcon className="size-5 shrink-0" />}
+      <span className="sr-only">{by < 0 ? 'Previous:' : 'Next:'}</span>
+      <PokemonSprite id={mon.form} className="size-9 shrink-0" />
+      <span className="truncate">{mon.name}</span>
+      {by > 0 && <ChevronRightIcon className="size-5 shrink-0" />}
+    </Link>
+  );
 
-  useDocumentTitle(title);
+function Entry({
+  game,
+  mon,
+  elsewhere,
+}: {
+  game: GameIndex;
+  mon: Mon;
+  elsewhere: boolean;
+}) {
+  const { params, setParam } = useUrlFilters();
+  const follow = useFollow();
+  const species = useApiQuery<PokemonSpecies>(
+    `pokemon-species/${segment(mon.slug)}`
+  ).data;
+  const varieties = species?.varieties.map((v) => v.pokemon.name) ?? [];
+  const defaultForm = species && getDefaultVariety(species).pokemon.name;
+  const wanted = params.get('form');
+  // the form the game has, as Legends: Arceus has Hisui's
+  const own =
+    species?.varieties.find(
+      (v) => Number(v.pokemon.url.split('/').at(-2)) === mon.form
+    )?.pokemon.name ?? defaultForm;
+  const formName = wanted && varieties.includes(wanted) ? wanted : own;
+  const pokemon = useApiQuery<Pokemon>(
+    `pokemon/${segment(formName ?? mon.slug)}`,
+    Boolean(formName)
+  ).data;
+  const tab = EXTRAS.find((t) => t.id === params.get('tab'))?.id ?? null;
+  useDocumentTitle(mon.name);
 
-  // the tabs stick to the top; a new one starts from its beginning
-  const tabsRef = React.useRef<HTMLDivElement>(null);
-  function chooseTab(id: TabId) {
-    setParam('tab', id === 'overview' ? null : id);
-    const anchor = tabsRef.current;
-    const scroller = anchor?.closest('[data-scroll-root]');
-    if (!anchor || !scroller) return;
-    const above =
-      anchor.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    if (above < 0) scroller.scrollTop += above;
-  }
+  React.useEffect(() => {
+    change({
+      do: 'visit',
+      page: {
+        to: withoutTrail(window.location.pathname),
+        label: mon.name,
+        mon: mon.form,
+      },
+    });
+  }, [mon]);
 
-  // from the live address, so quick presses each move on by one
-  function go(direction: -1 | 1) {
-    const from = window.location.pathname.split('/')[2] ?? species.name;
-    const target = step(decodeURIComponent(from), direction);
-    if (target) navigate(pokemonHref(target));
-  }
+  const { prev, next } = neighbours(game, mon.slug);
+  const go = (direction: -1 | 1) => {
+    const target = direction < 0 ? prev : next;
+    if (target) void follow(`/pokemon/${target.slug}`, true);
+  };
   const goByKey = React.useEffectEvent(go);
 
   // ← / → move through the Pokédex
@@ -212,113 +440,182 @@ function PokemonView({ species }: { species: PokemonSpecies }) {
     go(dx > 0 ? -1 : 1);
   }
 
-  const dexLabel =
-    pokedex === 'national'
-      ? 'National Pokédex'
-      : `${getDisplayName(pokedex)} Pokédex`;
-  const member =
-    pokemon.id >= FIRST_FORM_ID && isTeamForm(pokemon.name)
-      ? pokemon.name
-      : species.name;
-  const teamHref = `/team?${game ? `game=${game}&` : ''}team=${member}`;
-
   return (
-    <Page>
-      <div className="mb-4 flex items-center gap-2">
-        <BackButton fallback={`/dex/${pokedex}`} />
-        <div className="ml-auto flex min-w-0 flex-wrap justify-end gap-2">
-          {prev && <NeighbourLink neighbour={prev} direction="prev" />}
-          {next && <NeighbourLink neighbour={next} direction="next" />}
-        </div>
-      </div>
-
+    <Page wide>
+      {elsewhere && <NotHere mon={mon} pokemon={pokemon} />}
+      <Screen name="entry" mon={mon} />
       <div
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         onTouchCancel={() => (swipeStart.current = null)}
-        aria-busy={pickedForm !== formName}
-        className={cn(
-          'transition-opacity',
-          pickedForm !== formName && 'opacity-60'
-        )}
       >
         <PokemonHero
+          game={game}
+          mon={mon}
           species={species}
           pokemon={pokemon}
-          // the National number is always shown, so don't repeat it
-          dexNumber={pokedex === 'national' ? undefined : number}
-          dexLabel={dexLabel}
-          teamHref={teamHref}
-          generation={generation}
         />
       </div>
 
-      {/* only an aside: it must not hold up or take down the page */}
-      <ErrorBoundary resetKey={`${game}`} fallback={() => null}>
-        <React.Suspense fallback={null}>
-          <NotInGame species={species} pokemon={pokemon} />
-        </React.Suspense>
-      </ErrorBoundary>
-
-      <div ref={tabsRef} className="mt-6" />
-      <div className="sticky top-0 z-30 -mx-[min(1rem,4vw)] bg-page/95 px-[min(1rem,4vw)] pt-1 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <Tabs
-          id="pokemon"
-          label={`About ${title}`}
-          tabs={TABS.map((t) => ({ id: t.id, label: t.label }))}
-          value={tab}
-          onChange={chooseTab}
-        />
+      <div className="mt-4 flex gap-2">
+        <Neighbour mon={prev} by={-1} />
+        <Neighbour mon={next} by={1} />
       </div>
 
-      <TabPanel id="pokemon" value={tab} className="pt-5">
-        <PartBoundary resetKey={`${tab}|${formName}|${game}`}>
-          <React.Suspense key={tab} fallback={<Loading />}>
-            {tab === 'overview' && (
-              <OverviewTab species={species} pokemon={pokemon} />
-            )}
-            {tab === 'gallery' && (
-              <GalleryTab
-                species={species}
-                pokemon={pokemon}
-                formName={pickedForm}
-                onSelectForm={(name) =>
-                  setParam('form', name === defaultForm ? null : name)
-                }
-              />
-            )}
-            {tab === 'evolution' && <EvolutionTab species={species} />}
-            {tab === 'moves' && (
-              <MovesTab
-                species={species}
-                pokemon={pokemon}
-                game={game}
-                onGameChange={(name) => void chooseGame(name)}
-              />
-            )}
-            {tab === 'locations' && <LocationsTab pokemon={pokemon} />}
+      <div className="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-2">
+        <section>
+          <Heading title="How to get one" />
+          <PartBoundary resetKey={mon.slug}>
+            <React.Suspense fallback={<Loading />}>
+              <Family game={game} mon={mon} />
+            </React.Suspense>
+          </PartBoundary>
+        </section>
+        <section>
+          <Heading title="In battle" note="What each type of move does to it" />
+          <Matchups game={game} types={mon.types} />
+          <PartBoundary resetKey={mon.slug}>
+            <React.Suspense fallback={null}>
+              <TeamNote game={game} mon={mon} />
+            </React.Suspense>
+          </PartBoundary>
+          <Link
+            to={`/battle/${mon.slug}`}
+            className={buttonClass('secondary', 'md', 'mt-4')}
+          >
+            Find what beats it
+          </Link>
+        </section>
+        <section>
+          <Heading title="Stats" />
+          <StatList mon={mon} />
+        </section>
+        <section>
+          <Heading title="Moves as it levels up" />
+          <Levels mon={mon} />
+        </section>
+      </div>
+
+      <section className="mt-12">
+        <Heading title={`Everything else on ${mon.name}`} />
+        <PartBoundary resetKey={mon.slug}>
+          <React.Suspense fallback={<Loading />}>
+            <ExtrasOf
+              mon={mon}
+              formName={formName}
+              open={tab}
+              onOpen={(id) => setParam('tab', id)}
+              onForm={(name) => {
+                setParam('form', name === own ? null : name);
+              }}
+            />
           </React.Suspense>
         </PartBoundary>
-      </TabPanel>
+      </section>
     </Page>
+  );
+}
+
+const Family = ({ game, mon }: { game: GameIndex; mon: Mon }) => (
+  <GetOne
+    game={game}
+    mon={mon}
+    species={useApi<PokemonSpecies>(`pokemon-species/${segment(mon.slug)}`)}
+  />
+);
+
+function Levels({ mon }: { mon: Mon }) {
+  const { game } = useSelection();
+  return (
+    <>
+      <LevelMoves mon={mon} className="sm:grid-cols-2" />
+      <p className="mt-3 t-small text-muted">
+        {game
+          ? 'Open one to read it beside this page.'
+          : 'Choose a game to see what it learns at each level.'}
+      </p>
+      {!game && (
+        <Link to="/games" className={buttonClass('secondary', 'md', 'mt-3')}>
+          Choose a game
+        </Link>
+      )}
+    </>
+  );
+}
+
+function ExtrasOf({
+  mon,
+  formName,
+  ...props
+}: { mon: Mon; formName: string | undefined } & Omit<
+  React.ComponentProps<typeof Extras>,
+  'species' | 'formName'
+>) {
+  const species = useApi<PokemonSpecies>(
+    `pokemon-species/${segment(mon.slug)}`
+  );
+  return (
+    <Extras
+      species={species}
+      formName={formName ?? getDefaultVariety(species).pokemon.name}
+      {...props}
+    />
+  );
+}
+
+/** An id or a form's name leads to the species, keeping the rest of the link. */
+function Elsewhere({ name }: { name: string }) {
+  const { search } = useLocation();
+  const { data } = useSuspenseQuery(resolveQuery(name));
+  const params = new URLSearchParams(search);
+  let slug: string;
+  if ('redirect' in data) {
+    slug = data.redirect;
+    if (data.form) params.set('form', data.form);
+    else params.delete('form');
+  } else {
+    slug = data.species.name;
+  }
+  // newer than the index, so there is only what PokéAPI itself says
+  if (slug === name) {
+    return (
+      <Page>
+        <Panel title={getDisplayName(name)}>
+          <p className="t-body">
+            This one is too new for the site’s own lists. They are brought up to
+            date with each release.
+          </p>
+        </Panel>
+      </Page>
+    );
+  }
+  return (
+    <Navigate
+      to={`/pokemon/${slug}${params.size ? `?${params}` : ''}`}
+      replace
+    />
+  );
+}
+
+/** Not in the selected game, but perhaps in another. */
+function OtherGame({ name }: { name: string }) {
+  const every = useGameIndex(null);
+  const mon = every.monBySlug.get(name);
+  return mon ? (
+    <Entry key={mon.id} game={every} mon={mon} elsewhere />
+  ) : (
+    <Elsewhere name={name} />
   );
 }
 
 export default function PokemonPage() {
   const { name = '' } = useParams();
-  const { search } = useLocation();
-  const { data } = useSuspenseQuery(resolveQuery(name));
-
-  // an id or form name moves to the species page, keeping the rest of the link
-  if ('redirect' in data) {
-    const params = new URLSearchParams(search);
-    if (data.form) params.set('form', data.form);
-    else params.delete('form');
-    const query = params.size ? `?${params}` : '';
-    return <Navigate to={`/pokemon/${data.redirect}${query}`} replace />;
-  }
-  if (data.species.name !== name) {
-    return <Navigate to={pokemonHref(data.species.name) + search} replace />;
-  }
-  return <PokemonView key={data.species.name} species={data.species} />;
+  const { game: selected } = useSelection();
+  const game = useGameIndex(selected);
+  const mon = game.monBySlug.get(name);
+  return mon ? (
+    <Entry key={mon.id} game={game} mon={mon} elsewhere={false} />
+  ) : (
+    <OtherGame name={name} />
+  );
 }

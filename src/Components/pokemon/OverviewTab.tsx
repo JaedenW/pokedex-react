@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router';
+import Link from '../Link';
 import { useAbility } from '../../api/pokeapi';
 import { Loading, Panel, SelectBox } from '../ui';
 import ItemImage from '../ItemImage';

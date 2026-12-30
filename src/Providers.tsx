@@ -1,8 +1,8 @@
 import React from 'react';
 import { BrowserRouter as Router } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { SearchProvider } from './Utils/SearchContext';
-import { SelectionProvider } from './Utils/selection';
+import { loadSelection, SelectionProvider } from './Utils/selection';
+import { preloadIndex } from './data/load';
 import { AppearanceProvider } from './Components/Appearance';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { HttpError } from './Utils/fetchJson';
@@ -22,15 +22,15 @@ const queryClient = new QueryClient({
   },
 });
 
+preloadIndex(queryClient, loadSelection().game);
+
 function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <Router>
         <SelectionProvider>
           <ThemeProvider>
-            <AppearanceProvider>
-              <SearchProvider>{children}</SearchProvider>
-            </AppearanceProvider>
+            <AppearanceProvider>{children}</AppearanceProvider>
           </ThemeProvider>
         </SelectionProvider>
       </Router>

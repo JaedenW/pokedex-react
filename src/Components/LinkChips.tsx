@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import Link from './Link';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
 import { compareVersionGroups, versionGroupLabel } from '../Utils/text';
 import { EmptyState, ShowMore } from './ui';

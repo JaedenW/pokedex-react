@@ -6,81 +6,57 @@ for any game. Built with React, TypeScript, Vite and Tailwind CSS.
 
 ## Features
 
-Pick a game and Pokédex from the selector in the top bar and the whole app
-follows it, on later visits too: Pokédex numbering, types, stats, abilities, move
-values, held items, encounters, the type chart and the team planner all show
-what was true in that game. The only other thing saved is how you like the site to
-look, and the app only reads from PokeAPI.
+Pick the game you are playing and the whole site reads as it was in that game,
+on later visits too: Pokédex numbers, types, stats, abilities, moves, encounters
+and the type chart. With no game picked it covers all of them.
+
+**Three places**, in the bar along the bottom of every page
+
+- Journey: what you still have to find, where to look next, and your team
+- Dex: every Pokémon, move, ability, item, type and nature, narrowed by whatever
+  matters: type, stat, who learns what, where it lives, what it is weak to
+- Team: six for your game, their moves, what hurts them and what they cover. The
+  team lives in the link, so it can be shared
+
+**Two tools**
+
+- Ask (`/` or Ctrl/⌘ + K): find anything by name, or ask in words, such as
+  "fast water types", "who learns surf" or "electric moves over 80 power"
+- Pocket: set Pokémon aside from any page and compare them side by side
+
+**Pages**
+
+- A Pokémon: how to get one in your game, its matchups, stats, moves, family,
+  forms, Pokédex entries and how it has changed over the generations
+- A battle: who on your team should face a Pokémon, and with which move
+- Caught: tick off the Pokédex of your game, box by box
+- Places, moves, abilities, items, berries, natures, games, regions,
+  generations and the rest of the reference, all linked to each other
+- On a wide screen what you open from a Pokémon sits beside it, and the trail in
+  the header leads back the way you came
+- Filters live in the address, and addresses from before still work
 
 **Two looks**, switched in the header
 
 - Modern: a clean wiki in light, dark or whatever the system uses, with a choice
   of eight accent colours
-- Game themed: drawn like the menus of the selected game, with its own sprites.
-  All 32 games in PokeAPI have a design; with none selected it is Platinum's
+- Game: each main page also appears as your game would have drawn it, on the
+  screens of its own console, from the Game Boy to the Switch. The screens are
+  live: use the arrow keys and Enter, or tap. All 32 games in PokeAPI have a
+  design, and everything on a console is also in the page below it
 
-**Pokédex**
+What you have caught, your teams and your pocket are kept in your browser and
+nowhere else.
 
-- The National Dex plus every regional Pokédex
-- Filter by name, number or type; sort by number or name; card or compact view
-- Loads as you scroll; names and small pictures come first, then types, colours
-  and full artwork
+### What PokeAPI doesn't have
 
-**Pokémon pages** (`/pokemon/:name`, which also accept ids and form names)
+- Where Pokémon live in Brilliant Diamond and Shining Pearl, Legends: Arceus,
+  Scarlet and Violet, Legends: Z-A or Champions. Those games show what is left
+  to find instead of where
+- Maps, trainers' teams, or the order of routes and gyms
+- Moves for most downloadable content, which uses its main game's lists
 
-- Official artwork with a shiny toggle, plus the cry
-- Pokédex entries, base stats with level 100 ranges, EV yield, abilities, held
-  items and type matchups, using the selected game's rules
-- Every Pokédex number, names in each language, Pal Park data and breeding facts
-- How its type, stats, abilities and matchups changed through the generations
-- Forms and appearances, and sprites from every game
-- Evolution tree, moves by game and method, and wild encounters by game
-- Previous and next Pokémon (← → keys, or swipe on a phone)
-
-**Moves**
-
-- Moves and abilities, each with a browser and a detail page, limited to what
-  existed in the selected game (with a toggle to show everything)
-- A move's values as they were in the selected game, its history of changes,
-  stat changes, contest data and its TM number in each game
-- The full TM, TR and HM list for any game
-
-**Items**
-
-- Every item with prices by game, the moves a TM teaches by game, and effects
-- Every berry with flavours, growth and Natural Gift
-
-**World**
-
-- Games, with their versions, regions, Pokédexes and move methods
-- Regions, their locations, and what can be caught in each area by game
-- Generations, with what each one introduced
-
-**Guide**
-
-- The team planner: build a team of six for any game and see shared weaknesses
-  and offensive coverage under that game's rules. Regional and alternate forms
-  can join too. The team lives in the link
-- The type chart and defence calculator, for any generation
-- Natures, stats, characteristics, egg groups, growth rates, genders, habitats,
-  colours, shapes and evolution triggers
-- Damage classes, move categories, ailments, targets, learn methods and battle
-  styles
-- Bag pockets, item attributes, Fling effects, berry firmness and flavours, and
-  currencies
-- Encounter methods and conditions, Pal Park, contest types and effects,
-  Pokéathlon stats and languages
-
-**Navigation**
-
-- Search everything with Ctrl/⌘ + K or `/`: Pokémon, moves, abilities, items,
-  berries, types, locations, natures, games and Guide pages
-- Top bar on desktop, bottom tabs on phones and tablets, with tabs inside each
-  section
-- Almost every fact links to its own page, so you can follow a thread from a
-  Pokémon to its egg group, a move's category or an encounter's location
-- Back returns to where you were, including how far you had scrolled
-- Filters, tabs and forms live in the URL, so a view can be linked to
+Damage in battles is worked out at level 50 with average stats.
 
 ## Development
 
@@ -90,21 +66,40 @@ npm start          # dev server at http://localhost:3000
 npm test           # unit tests
 npm run typecheck  # TypeScript
 npm run build      # type-check, then build to build/
+npm run index      # rebuild the search index from PokeAPI
 ```
 
 ## Project layout
 
 ```
+scripts/        builds the index
 src/
   api/          PokeAPI hooks and image URLs
   Components/   UI; pokemon/ and team/ hold the larger features
+  console/      the screens of each console, for the game look
+  data/         the index, and what is worked out from it: filters, questions,
+                battles, the trail and what you have caught
   Hooks/        scrolling, loading, the selected game, document title
   Pages/        one file per route
   Utils/        pure logic (type chart, team rules, history by game, stats,
-                evolution text, search) and the Guide's list of resources
+                evolution text) and the list of reference resources
   theme/        the two looks: tokens, accents, game designs and fonts
   types/        PokeAPI response types
 ```
+
+### The index
+
+`npm run index` reads PokeAPI once and writes `src/data/index/`: a short file of
+what every game shares and one for each game. Lists, filters and questions read
+those, so they answer at once; a page's details come from PokeAPI as it opens.
+Run it again when PokeAPI gains Pokémon or a game.
+
+### The consoles
+
+A screen in `src/console/` is laid out on its console's own pixel grid (160 × 144
+for the Game Boy) and scaled to fit. Each console has a file for its Pokédex,
+entry, team and battle; `common.tsx` draws the rest for all of them. They are
+drawn in CSS with sprites from PokeAPI, and only the chosen console is fetched.
 
 ### Theming
 

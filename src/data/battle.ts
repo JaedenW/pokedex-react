@@ -1,0 +1,263 @@
+import { dealsFixedDamage } from '../Utils/teamPlan';
+import type { GameIndex, GameMove, Learnset, Learnsets, Mon } from './decode';
+
+/*
+  Estimates for level 50 Pokémon with middling stats and nothing held: enough
+  to say which answer is best, not what a particular battle will do.
+*/
+
+export const LEVEL = 50;
+
+interface Sum {
+  generation: number;
+  level: number;
+  power: number;
+  attack: number;
+  defense: number;
+  sameType: boolean;
+  /** 0, ¼, ½, 1, 2 or 4 */
+  effect: number;
+}
+
+/** The least and most HP a hit takes, rounded as the games round it. */
+export function damage(sum: Sum): [low: number, high: number] {
+  const { generation, level, power, attack, defense, sameType, effect } = sum;
+  if (!effect) return [0, 0];
+  const base =
+    Math.floor(
+      Math.floor((Math.floor((2 * level) / 5 + 2) * power * attack) / defense) /
+        50
+    ) + 2;
+  const own = (n: number) => {
+    if (!sameType) return n;
+    // from the fifth generation a half is rounded down, as it is everywhere
+    return Math.floor(n * 1.5);
+  };
+  if (generation < 4) {
+    const full = Math.floor(own(base) * effect);
+    const least =
+      generation < 3
+        ? Math.floor((full * 217) / 255)
+        : Math.floor((full * 85) / 100);
+    return [Math.max(1, least), Math.max(1, full)];
+  }
+  const roll = (percent: number) =>
+    Math.max(1, Math.floor(own(Math.floor((base * percent) / 100)) * effect));
+  return [roll(85), roll(100)];
+}
+
+/** Stats at level 50 with average luck and no training. */
+export function battleStats(stats: number[], generation: number) {
+  return stats.map((base, index) => {
+    // before the third generation hidden values ran to 15, not 31
+    const core =
+      generation < 3
+        ? Math.floor(((base + 7) * 2 * LEVEL) / 100)
+        : Math.floor(((2 * base + 15) * LEVEL) / 100);
+    if (index) return core + 5;
+    return base === 1 ? 1 : core + LEVEL + 10;
+  });
+}
+
+export interface Hit {
+  move: GameMove;
+  effect: number;
+  /** Shares of the target's health, in percent */
+  low: number;
+  high: number;
+  /** Takes a set amount whatever the target, so the shares are unknown */
+  fixed: boolean;
+}
+
+/** What one move does; null when it isn't an attack. */
+export function strike(
+  game: GameIndex,
+  from: Mon,
+  move: GameMove,
+  to: Mon
+): Hit | null {
+  if (move.damageClass === 'status') return null;
+  const effect = game.taken(move.type, to);
+  if (dealsFixedDamage(move.slug) || !move.power) {
+    if (!effect) return null;
+    return { move, effect: 1, low: 0, high: 0, fixed: true };
+  }
+  const physical = move.damageClass === 'physical';
+  const mine = battleStats(from.stats, game.generation);
+  const theirs = battleStats(to.stats, game.generation);
+  const [low, high] = damage({
+    generation: game.generation,
+    level: LEVEL,
+    power: move.power,
+    attack: mine[physical ? 1 : 3],
+    defense: theirs[physical ? 2 : 4],
+    sameType: from.types.includes(move.type),
+    effect,
+  });
+  const share = (hp: number) => Math.round((100 * hp) / theirs[0]);
+  return { move, effect, low: share(low), high: share(high), fixed: false };
+}
+
+// they win a sum and lose a battle: the user faints, waits, or needs a set-up
+const COSTLY = new Set([
+  'explosion',
+  'self-destruct',
+  'misty-explosion',
+  'steel-beam',
+  'mind-blown',
+  'final-gambit',
+  'hyper-beam',
+  'giga-impact',
+  'blast-burn',
+  'frenzy-plant',
+  'hydro-cannon',
+  'rock-wrecker',
+  'roar-of-time',
+  'eternabeam',
+  'prismatic-laser',
+  'meteor-assault',
+  'solar-beam',
+  'solar-blade',
+  'sky-attack',
+  'skull-bash',
+  'razor-wind',
+  'dream-eater',
+  'future-sight',
+  'doom-desire',
+  'focus-punch',
+  'last-resort',
+  'synchronoise',
+  'belch',
+  'snore',
+  'meteor-beam',
+  'electro-shot',
+  'freeze-shock',
+  'ice-burn',
+  'sky-drop',
+  'fake-out',
+  'first-impression',
+  'spit-up',
+]);
+
+/** What a hit does on average, counting the times it misses. */
+const worth = ({ high, move }: Hit) =>
+  high * (move.accuracy ? move.accuracy / 100 : 1);
+
+/** A Pokémon's attacks on another, the one worth most first. */
+export function answerTo(
+  game: GameIndex,
+  from: Mon,
+  to: Mon,
+  { moves, learnset }: { moves?: string[]; learnset?: Learnset }
+): Hit[] {
+  const chosen = moves?.length
+    ? moves.flatMap((slug) => game.moveBySlug.get(slug) ?? [])
+    : [...(learnset?.all ?? [])]
+        .flatMap((id) => game.move.get(id) ?? [])
+        .filter(
+          (move) =>
+            !COSTLY.has(move.slug) && (!move.accuracy || move.accuracy >= 70)
+        );
+  return chosen
+    .flatMap((move) => strike(game, from, move, to) ?? [])
+    .sort(
+      (a, b) =>
+        worth(b) - worth(a) ||
+        (b.move.accuracy || 101) - (a.move.accuracy || 101) ||
+        a.move.name.localeCompare(b.move.name)
+    );
+}
+
+export interface Gap {
+  type: string;
+  weak: Mon[];
+  /** Take less from it, or nothing */
+  safe: Mon[];
+}
+
+/** The types that trouble a team, worst first. */
+export function typeGaps(game: GameIndex, team: Mon[]): Gap[] {
+  return game.types
+    .map((type) => ({
+      type,
+      weak: team.filter((m) => game.taken(type, m) > 1),
+      safe: team.filter((m) => game.taken(type, m) < 1),
+      most: Math.max(0, ...team.map((m) => game.taken(type, m))),
+    }))
+    .sort(
+      (a, b) =>
+        b.weak.length - b.safe.length - (a.weak.length - a.safe.length) ||
+        b.most - a.most
+    )
+    .map(({ type, weak, safe }) => ({ type, weak, safe }));
+}
+
+/** Pokémon that would take less from a type, strong enough for a full team. */
+export function coverFor(game: GameIndex, team: Mon[], type: string) {
+  return game.roster
+    .filter(
+      (mon) =>
+        !team.includes(mon) &&
+        !mon.legendary &&
+        !mon.mythical &&
+        mon.total >= 420 &&
+        game.taken(type, mon) < 1
+    )
+    .map((mon) => {
+      // one that brings more of the team's own trouble is no help
+      const worst = typeGaps(game, [...team, mon])[0];
+      return { mon, cost: worst.weak.length - worst.safe.length };
+    })
+    .sort((a, b) => a.cost - b.cost || b.mon.total - a.mon.total)
+    .map(({ mon }) => mon);
+}
+
+export interface Counter {
+  mon: Mon;
+  hit: Hit;
+}
+
+/** Hits it takes to finish something, from the share of health each takes. */
+const hitsFor = (share: number) => (share ? Math.ceil(100 / share) : 99);
+
+/**
+ * What beats a Pokémon with moves it can learn in the game: those that finish
+ * it soonest while lasting longest against its best attack.
+ */
+export function countersTo(
+  game: GameIndex,
+  learnsets: Learnsets,
+  foe: Mon,
+  limit = 6
+): Counter[] {
+  const theirs = learnsets.get(foe.id);
+  return game.roster
+    .filter((mon) => mon !== foe && !mon.legendary && !mon.mythical)
+    .flatMap((mon) => {
+      const learnset = learnsets.get(mon.id);
+      const hit = learnset && answerTo(game, mon, foe, { learnset })[0];
+      if (!hit?.high) return [];
+      const [back] = answerTo(game, foe, mon, { learnset: theirs });
+      const lead = hitsFor(back?.high ?? 0) - hitsFor(hit.high);
+      return [{ mon, hit, lead: Math.min(lead, 4) }];
+    })
+    .sort(
+      (a, b) =>
+        b.lead - a.lead ||
+        worth(b.hit) - worth(a.hit) ||
+        b.mon.total - a.mon.total
+    )
+    .slice(0, limit)
+    .map(({ mon, hit }) => ({ mon, hit }));
+}
+
+/** "2× damage", "no effect" */
+export const effectLabel = (effect: number) =>
+  ({
+    0: 'no effect',
+    0.25: '¼ damage',
+    0.5: '½ damage',
+    1: 'normal damage',
+    2: '2× damage',
+    4: '4× damage',
+  })[effect] ?? `${effect}× damage`;

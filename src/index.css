@@ -204,14 +204,34 @@
   image-rendering: pixelated;
 }
 
-/* layout measurements shared by the header, tab bar and scroll area */
+/* the five places and tools, floating over the foot of the page */
+@utility dock {
+  border: var(--dock-border) solid var(--frame);
+  border-radius: var(--dock-radius);
+  background-color: var(--strong);
+  background-image: var(--key-gloss);
+  box-shadow:
+    0 14px 34px -12px rgb(8 8 16 / 0.55),
+    0 0 0 4px var(--page);
+  color: var(--on-strong);
+}
+/* what hasn't been caught is only a shape */
+@utility uncaught {
+  filter: brightness(0);
+  opacity: 0.28;
+}
+:root[style*='color-scheme: dark'] .uncaught {
+  filter: brightness(0) invert(1);
+}
+
+/* layout measurements shared by the header, dock and scroll area */
 :root {
   --header-h: 4rem;
-  --tabbar-h: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  --dock-h: calc(5.75rem + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width: 64rem) {
   :root {
-    --header-h: 4.75rem;
+    --header-h: 4.5rem;
   }
 }
 
@@ -219,7 +239,7 @@
 @media (max-height: 30rem) and (max-width: 63.99rem) {
   :root {
     --header-h: 3.5rem;
-    --tabbar-h: calc(3rem + env(safe-area-inset-bottom, 0px));
+    --dock-h: calc(4rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -265,11 +285,19 @@
   }
 
   /* the bars and coloured banners need their own colour to show it */
+  .dock :focus-visible {
+    outline-color: var(--on-strong) !important;
+  }
   .on-bar:not(:root[data-look='modern'] .title-strip) :focus-visible {
     outline-color: var(--on-bar);
   }
   .on-colour :focus-visible {
     outline-color: #fff;
+  }
+
+  /* a type's badge on its own colour would have no edge */
+  .on-colour .type-badge {
+    box-shadow: 0 0 0 2px #ffffffb0;
   }
 
   /* real text fields use a readable sans-serif while you type */
