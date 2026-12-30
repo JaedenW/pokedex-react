@@ -83,19 +83,19 @@ function NeighbourLink({
   return (
     <Link
       to={pokemonHref(neighbour.species.name)}
-      className="flex h-12 max-w-44 min-w-0 items-center gap-1 rounded-full ds-gloss-silver py-0.5 pr-3 pl-2 ds-key transition hover:brightness-105 sm:max-w-56"
+      className="flex h-12 max-w-44 min-w-0 items-center gap-1 key key-plain py-0.5 pr-3 pl-2 transition hover:brightness-105 sm:max-w-56"
     >
       {direction === 'prev' && <ChevronLeftIcon className="size-5 shrink-0" />}
       <img
         src={pokemonSpriteUrl(idFromUrl(neighbour.species.url))}
         alt=""
-        className="hidden size-10 shrink-0 [image-rendering:pixelated] sm:block"
+        className="hidden size-10 shrink-0 pixels sm:block"
       />
       <span className="min-w-0 text-left">
         <span className="sr-only">
           {direction === 'prev' ? 'Previous:' : 'Next:'}{' '}
         </span>
-        <span className="block t-label leading-none text-pk-muted">
+        <span className="block t-label leading-none text-muted">
           {formatDexNumber(neighbour.number)}
         </span>{' '}
         <span
@@ -133,7 +133,7 @@ function NotInGame({
     return null;
   }
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 ds-frame px-5 py-3">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 frame px-5 py-3">
       <p className="min-w-0 flex-[1_1_14rem] t-body">
         <strong>Not in {versionGroupLabel(game)}.</strong> Showing what the
         games say about it in general.
@@ -285,7 +285,7 @@ function PokemonView({ species }: { species: PokemonSpecies }) {
       </ErrorBoundary>
 
       <div ref={tabsRef} className="mt-6" />
-      <div className="sticky top-0 z-30 -mx-[min(1rem,4vw)] bg-pk-cream/95 px-[min(1rem,4vw)] pt-1 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="sticky top-0 z-30 -mx-[min(1rem,4vw)] bg-page/95 px-[min(1rem,4vw)] pt-1 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <Tabs
           id="pokemon"
           label={`About ${title}`}

@@ -9,8 +9,14 @@ for any game. Built with React, TypeScript, Vite and Tailwind CSS.
 Pick a game and Pokédex from the selector in the top bar and the whole app
 follows it for the session: Pokédex numbering, types, stats, abilities, move
 values, held items, encounters, the type chart and the team planner all show
-what was true in that game. Nothing else is saved, and the app only reads from
-PokeAPI.
+what was true in that game. The only other thing saved is how you like the site to
+look, and the app only reads from PokeAPI.
+
+**Two looks**, switched in the header
+- Modern: a clean wiki in light, dark or whatever the system uses, with a choice
+  of eight accent colours
+- Game themed: drawn like the menus of the selected game, with its own sprites.
+  All 32 games in PokeAPI have a design; with none selected it is Platinum's
 
 **Pokédex**
 - The National Dex plus every regional Pokédex
@@ -22,6 +28,7 @@ PokeAPI.
 - Pokédex entries, base stats with level 100 ranges, EV yield, abilities, held
   items and type matchups, using the selected game's rules
 - Every Pokédex number, names in each language, Pal Park data and breeding facts
+- How its type, stats, abilities and matchups changed through the generations
 - Forms and appearances, and sprites from every game
 - Evolution tree, moves by game and method, and wild encounters by game
 - Previous and next Pokémon (← → keys, or swipe on a phone)
@@ -86,8 +93,18 @@ src/
   Pages/        one file per route
   Utils/        pure logic (type chart, team rules, history by game, stats,
                 evolution text, search) and the Guide's list of resources
+  theme/        the two looks: tokens, accents, game designs and fonts
   types/        PokeAPI response types
 ```
 
-Colours live in `src/index.css` as `pk-*` design tokens (navy, yellow, gold,
-red, cream, silver) so the look stays consistent.
+### Theming
+
+Components only use the semantic colours in `src/theme/tokens.ts` (`bg-surface`,
+`text-muted`, `bg-accent`…) and the shared shapes in `src/index.css` (`frame`,
+`row`, `key`, `field`, `bar`), so a look is just a set of values for them.
+
+- `modern.ts` holds the light and dark neutrals and the accents. Add an accent
+  there and it appears in the picker
+- `games.ts` holds a design per game: its console, colours, backdrop and sprites.
+  A test fails if a game in PokeAPI has none, or if its text is hard to read
+- `looks.css` holds what each console shares: type, corners, borders and shadows

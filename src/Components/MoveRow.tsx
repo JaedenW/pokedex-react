@@ -32,8 +32,8 @@ export const effectText = (text: string, chance: number | null) =>
 
 function Stat({ label, value }: { label: string; value: number | null }) {
   return (
-    <span className="t-small text-pk-ink sm:w-14 sm:text-right">
-      <span className="mr-1 t-label text-pk-muted sm:hidden">{label}</span>
+    <span className="t-small text-ink sm:w-14 sm:text-right">
+      <span className="mr-1 t-label text-muted sm:hidden">{label}</span>
       {value ?? '—'}
     </span>
   );
@@ -41,7 +41,7 @@ function Stat({ label, value }: { label: string; value: number | null }) {
 
 export function MoveRowSkeleton() {
   return (
-    <li className="h-[6.375rem] animate-pulse rounded-xl bg-pk-line/50 sm:h-[3.875rem]" />
+    <li className="h-[6.375rem] animate-pulse rounded-row bg-line/50 sm:h-[3.875rem]" />
   );
 }
 
@@ -78,22 +78,22 @@ export default function MoveRow({
     : englishFlavorText(move.flavor_text_entries).at(-1)?.flavor_text;
 
   return (
-    <li className="rounded-xl border border-pk-line bg-white">
+    <li className="row">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 sm:px-4">
         {label ? (
-          <span className="w-14 shrink-0 t-body font-bold text-pk-bronze uppercase">
+          <span className="w-14 shrink-0 t-body font-bold text-accent-text uppercase">
             {label}
           </span>
         ) : (
           level !== undefined && (
-            <span className="w-10 shrink-0 t-body font-bold text-pk-bronze">
+            <span className="w-10 shrink-0 t-body font-bold text-accent-text">
               {level || 'Evo'}
             </span>
           )
         )}
         <Link
           to={`/move/${name}`}
-          className="flex min-h-10 min-w-0 flex-1 items-center t-body leading-tight font-bold text-pk-navy underline-offset-2 hover:underline"
+          className="flex min-h-10 min-w-0 flex-1 items-center t-body leading-tight font-bold text-link underline-offset-2 hover:underline"
         >
           <span className="min-w-0 break-words">{title}</span>
         </Link>
@@ -103,7 +103,7 @@ export default function MoveRow({
           aria-expanded={open}
           aria-label={`${open ? 'Hide' : 'Show'} what ${title} does`}
           onClick={() => setOpen((value) => !value)}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full transition hover:bg-pk-yellow sm:order-last"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full transition hover:bg-accent hover:text-on-accent sm:order-last"
         >
           <ChevronRightIcon
             className={cn('size-5 transition-transform', open && 'rotate-90')}
@@ -119,7 +119,7 @@ export default function MoveRow({
         <Stat label="PP" value={values.pp} />
       </div>
       {open && (
-        <p className="border-t border-pk-line px-4 py-3 t-small text-pk-muted">
+        <p className="border-t border-line px-4 py-3 t-small text-muted">
           {description || 'No description available.'}
         </p>
       )}

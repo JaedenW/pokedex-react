@@ -36,9 +36,7 @@ export default function GenerationsPage() {
                 to={`/generation/${generation.name}`}
                 title={formatGeneration(generation.name)}
                 current={current}
-                badge={
-                  current ? <Pill colour="#0a285f">Your game</Pill> : undefined
-                }
+                badge={current ? <Pill strong>Your game</Pill> : undefined}
               >
                 {getDisplayName(generation.main_region.name)} ·{' '}
                 {generation.pokemon_species.length} new Pokémon ·{' '}

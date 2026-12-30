@@ -120,14 +120,14 @@ function MachineList({ game, query }: { game: string; query: string }) {
     .map((machine) => ({ name: machine.move.name, label: machine.item.name }));
 
   const status = !ready && (
-    <p className="mb-4 ds-frame px-4 py-3 t-body text-pk-muted">
+    <p className="mb-4 frame px-4 py-3 t-body text-muted">
       Still looking up this game’s machines: {progress}%
     </p>
   );
   const warning = ready && failed > 0 && (
     <div
       role="status"
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 ds-frame px-4 py-3"
+      className="mb-4 flex flex-wrap items-center justify-between gap-3 frame px-4 py-3"
     >
       <p className="t-body">
         This list is incomplete: {plural(failed, 'lookup')} failed.

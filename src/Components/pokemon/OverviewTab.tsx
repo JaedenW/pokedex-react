@@ -23,6 +23,7 @@ import {
 import { hatches } from '../../Utils/species';
 import { baseGame } from '../../Utils/games';
 import { memberTypesInGeneration } from '../../Utils/teamPlan';
+import HistoryPanel from './HistoryPanel';
 import StatBars from './StatBars';
 import TypeDefenses from './TypeDefenses';
 import type { Pokemon, PokemonSpecies } from '../../types/pokeapi';
@@ -63,7 +64,7 @@ function PokedexEntry({ species }: { species: PokemonSpecies }) {
       }
     >
       <p className="max-w-prose t-body">{selected?.flavor_text}</p>
-      {note && <p className="mt-2 t-small text-pk-muted">{note}</p>}
+      {note && <p className="mt-2 t-small text-muted">{note}</p>}
     </Panel>
   );
 }
@@ -78,7 +79,7 @@ function GuideLink({
   return (
     <Link
       to={`/guide/${to}`}
-      className="text-pk-navy underline-offset-2 hover:underline"
+      className="text-link underline-offset-2 hover:underline"
     >
       {children}
     </Link>
@@ -93,8 +94,8 @@ function Fact({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-pk-line bg-white p-3">
-      <dt className="t-label text-pk-muted">{label}</dt>
+    <div className="row p-3">
+      <dt className="t-label text-muted">{label}</dt>
       <dd className="mt-1.5 t-body font-bold">{children}</dd>
     </div>
   );
@@ -105,7 +106,7 @@ function Facts({ species, pokemon }: TabProps) {
   const heightM = pokemon.height / 10;
   const totalInches = Math.round(heightM * 39.3701);
   const weightKg = pokemon.weight / 10;
-  const note = 'text-pk-muted font-normal t-small';
+  const note = 'text-muted font-normal t-small';
 
   return (
     <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -130,8 +131,12 @@ function Facts({ species, pokemon }: TabProps) {
       <Fact label="Gender">
         {gender ? (
           <span>
-            <span className="text-[#4a78e0]">♂ {gender.male}%</span>{' '}
-            <span className="text-[#e0456f]">♀ {gender.female}%</span>
+            <span className="text-[color-mix(in_srgb,#3a6be0_60%,var(--ink))]">
+              ♂ {gender.male}%
+            </span>{' '}
+            <span className="text-[color-mix(in_srgb,#e0305f_60%,var(--ink))]">
+              ♀ {gender.female}%
+            </span>
           </span>
         ) : (
           'Genderless'
@@ -197,7 +202,7 @@ function Facts({ species, pokemon }: TabProps) {
       <Fact label="Introduced">
         <Link
           to={`/generation/${species.generation.name}`}
-          className="text-pk-navy underline-offset-2 hover:underline"
+          className="text-link underline-offset-2 hover:underline"
         >
           {formatGeneration(species.generation.name)}
         </Link>
@@ -213,21 +218,21 @@ function AbilityRow({ name, hidden }: { name: string; hidden: boolean }) {
     englishFlavorText(ability.flavor_text_entries).at(-1)?.flavor_text;
 
   return (
-    <li className="rounded-xl border border-pk-line bg-white p-3.5">
+    <li className="row p-3.5">
       <div className="flex flex-wrap items-center gap-2">
         <Link
           to={`/ability/${name}`}
-          className="t-body font-bold text-pk-navy underline-offset-2 hover:underline"
+          className="t-body font-bold text-link underline-offset-2 hover:underline"
         >
           {getDisplayName(name)}
         </Link>
         {hidden && (
-          <span className="rounded-md bg-pk-cream px-2 py-1 t-label text-pk-muted">
+          <span className="rounded-md bg-sunken px-2 py-1 t-label text-muted">
             Hidden
           </span>
         )}
       </div>
-      <p className="mt-1 t-small text-pk-muted">{text}</p>
+      <p className="mt-1 t-small text-muted">{text}</p>
     </li>
   );
 }
@@ -240,10 +245,10 @@ function DexNumbers({ species }: { species: PokemonSpecies }) {
           <li key={pokedex.name}>
             <Link
               to={`/dex/${pokedex.name}`}
-              className="inline-flex items-center gap-2 rounded-lg border border-pk-line bg-white px-3 py-1 t-small transition hover:border-pk-navy"
+              className="inline-flex items-center gap-2 row row-hover px-3 py-1 t-small transition"
             >
               <span className="font-bold">{getDisplayName(pokedex.name)}</span>
-              <span className="text-pk-muted">
+              <span className="text-muted">
                 {formatDexNumber(entry_number)}
               </span>
             </Link>
@@ -262,11 +267,11 @@ function PalPark({ species }: { species: PokemonSpecies }) {
           <li key={area.name} className="flex justify-between gap-3">
             <Link
               to={`/guide/pal-park-area/${area.name}`}
-              className="font-bold text-pk-navy underline-offset-2 hover:underline"
+              className="font-bold text-link underline-offset-2 hover:underline"
             >
               {getDisplayName(area.name)}
             </Link>
-            <span className="text-pk-muted">
+            <span className="text-muted">
               {base_score} pts · {rate}%
             </span>
           </li>
@@ -282,7 +287,7 @@ function ForeignNames({ species }: { species: PokemonSpecies }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
         {species.names.map(({ name, language }) => (
           <div key={language.name} className="min-w-0">
-            <dt className="t-label text-pk-muted">
+            <dt className="t-label text-muted">
               <Link
                 to={`/guide/language/${language.name}`}
                 className="underline-offset-2 hover:underline"
@@ -342,6 +347,7 @@ export default function OverviewTab({ species, pokemon }: TabProps) {
             <TypeDefenses types={types} generation={generation} />
           </React.Suspense>
         </Panel>
+        <HistoryPanel species={species} pokemon={pokemon} />
       </div>
       <div className="space-y-4">
         <Panel title="Details">
@@ -355,7 +361,7 @@ export default function OverviewTab({ species, pokemon }: TabProps) {
                   <React.Suspense
                     key={ability.name}
                     fallback={
-                      <li className="h-20 animate-pulse rounded-xl bg-pk-line/50" />
+                      <li className="h-20 animate-pulse rounded-row bg-line/50" />
                     }
                   >
                     <AbilityRow name={ability.name} hidden={is_hidden} />
@@ -364,7 +370,7 @@ export default function OverviewTab({ species, pokemon }: TabProps) {
               )}
             </ul>
           ) : (
-            <p className="t-body text-pk-muted">
+            <p className="t-body text-muted">
               {generation && generation < 3
                 ? 'Abilities arrived in Generation III.'
                 : hasAbilities(game, generation)
@@ -380,13 +386,13 @@ export default function OverviewTab({ species, pokemon }: TabProps) {
                 <li key={item.name}>
                   <Link
                     to={`/item/${item.name}`}
-                    className="flex items-center gap-2 rounded-full border border-pk-line bg-white py-1 pr-4 pl-2 transition hover:border-pk-navy"
+                    className="flex items-center gap-2 row row-hover py-1 pr-4 pl-2 transition"
                   >
                     <ItemImage name={item.name} className="size-9" />
                     <span className="t-small font-bold">
                       {getDisplayName(item.name)}
                     </span>
-                    <span className="t-label text-pk-muted">
+                    <span className="t-label text-muted">
                       {Math.max(...version_details.map((v) => v.rarity))}%
                     </span>
                   </Link>

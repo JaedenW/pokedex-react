@@ -5,11 +5,12 @@ import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useGame } from '../Hooks/useGame';
 import { useTypeMembers } from '../Hooks/useTypeMembers';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
+import PageHeader from '../Components/PageHeader';
 import DexPicker from '../Components/DexPicker';
 import { useSelection } from '../Utils/selection';
 import PokemonGrid from '../Components/PokemonGrid';
 import type { GridEntry } from '../Components/PokemonCard';
-import { GridIcon, ListIcon, PokeballOutline } from '../Components/Icons';
+import { GridIcon, ListIcon } from '../Components/Icons';
 import {
   Chip,
   Page,
@@ -127,20 +128,13 @@ export default function DexPage() {
 
   return (
     <Page wide>
-      <section className="relative mb-6 overflow-hidden rounded-[1.125rem] border-[3px] border-pk-navy-deep ds-gloss-yellow px-5 py-6 text-pk-navy shadow-[inset_0_0_0_2px_rgb(255_255_255/0.6),0_3px_0_rgb(6_26_64/0.28)] sm:px-8 sm:py-8">
-        <PokeballOutline
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 -bottom-14 size-56 text-pk-navy/10 sm:size-72"
-        />
-        <p className="t-label text-pk-navy/70">
-          {regionName ? `${getDisplayName(regionName)} region` : 'All regions'}
-        </p>
-        <h1 className="mt-1 t-h1 ds-text">{title}</h1>
-        <p className="mt-1 t-body text-pk-navy/80">{all.length} Pokémon</p>
-        <div className="relative mt-5">
-          <DexPicker />
-        </div>
-      </section>
+      <PageHeader
+        eyebrow={
+          regionName ? `${getDisplayName(regionName)} region` : 'All regions'
+        }
+        title={title}
+        actions={<DexPicker />}
+      />
 
       <Panel className="mb-5" bodyClassName="space-y-3 sm:space-y-4">
         <div className="flex flex-wrap gap-3">
@@ -162,7 +156,7 @@ export default function DexPage() {
             <option value="number">Number</option>
             <option value="name">Name A–Z</option>
           </SelectBox>
-          <div className="flex overflow-hidden rounded-xl border-2 border-pk-line bg-white">
+          <div className="flex overflow-hidden rounded-key border-2 border-line bg-surface">
             {(
               [
                 ['cards', 'Card view', GridIcon],
@@ -178,8 +172,8 @@ export default function DexPage() {
                 className={cn(
                   'flex w-12 items-center justify-center transition',
                   view === id
-                    ? 'bg-pk-navy text-white'
-                    : 'text-pk-ink hover:bg-pk-cream'
+                    ? 'bg-strong text-on-strong'
+                    : 'text-ink hover:bg-sunken'
                 )}
               >
                 <ViewIcon className="size-5" />
@@ -189,7 +183,7 @@ export default function DexPage() {
         </div>
 
         <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
-          <span className="shrink-0 t-label text-pk-muted">Type</span>
+          <span className="shrink-0 t-label text-muted">Type</span>
           {TYPES.filter(
             (type) =>
               existingTypes.includes(type) || selectedTypes.includes(type)
@@ -219,7 +213,7 @@ export default function DexPage() {
             <button
               type="button"
               onClick={() => clear('types')}
-              className="t-small font-bold text-pk-red underline underline-offset-2"
+              className="t-small font-bold text-danger underline underline-offset-2"
             >
               Clear filters
             </button>

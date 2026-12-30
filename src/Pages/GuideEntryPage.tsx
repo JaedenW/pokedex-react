@@ -95,7 +95,7 @@ function NatureDetails({ name }: { name: string }) {
           <Panel title="Battle Palace style">
             <table className="w-full t-body">
               <thead>
-                <tr className="t-label text-pk-muted">
+                <tr className="t-label text-muted">
                   <th className="text-left font-normal">Style</th>
                   <th className="text-right font-normal">Above half HP</th>
                   <th className="text-right font-normal">Below half HP</th>
@@ -107,7 +107,7 @@ function NatureDetails({ name }: { name: string }) {
                     <td>
                       <Link
                         to={`/guide/move-battle-style/${style.move_battle_style.name}`}
-                        className="font-bold text-pk-navy underline-offset-2 hover:underline"
+                        className="font-bold text-link underline-offset-2 hover:underline"
                       >
                         {getDisplayName(style.move_battle_style.name)}
                       </Link>
@@ -130,7 +130,7 @@ function NatureDetails({ name }: { name: string }) {
                 >
                   <Link
                     to={`/guide/pokeathlon-stat/${change.pokeathlon_stat.name}`}
-                    className="font-bold text-pk-navy underline-offset-2 hover:underline"
+                    className="font-bold text-link underline-offset-2 hover:underline"
                   >
                     {getDisplayName(change.pokeathlon_stat.name)}
                   </Link>
@@ -162,9 +162,9 @@ function ExperienceTable({ entry }: { entry: GuideEntry }) {
               className="grid grid-cols-[4rem_1fr_6.5rem] items-center gap-2 t-body"
             >
               <span>Lv {level}</span>
-              <span className="relative h-4 overflow-hidden rounded-full border-[3px] border-pk-navy-deep bg-white">
+              <span className="relative h-3.5 meter">
                 <span
-                  className="block h-full rounded-full bg-pk-yellow"
+                  className="block h-full rounded-full bg-accent"
                   style={{ width: `${(experience / top) * 100}%` }}
                 />
               </span>
@@ -191,7 +191,7 @@ function Characteristics({ entry }: { entry: GuideEntry }) {
           .map((row) => (
             <li key={row.id}>
               {firstEnglish(row.descriptions)?.description}
-              <span className="ml-2 t-small text-pk-muted">
+              <span className="ml-2 t-small text-muted">
                 IV {row.possible_values.join(', ')}
               </span>
             </li>
@@ -299,10 +299,7 @@ function EntrySections({
         <Panel title="Values">
           <ul className="flex flex-wrap gap-2 t-small">
             {entry.values?.map((value) => (
-              <li
-                key={value.name}
-                className="rounded-lg border border-pk-line bg-white px-3 py-1"
-              >
+              <li key={value.name} className="row px-3 py-1">
                 {getDisplayName(value.name)}
               </li>
             ))}

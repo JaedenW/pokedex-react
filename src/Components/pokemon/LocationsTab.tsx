@@ -23,27 +23,27 @@ function AreaCard({
   const lines = summarise(details.encounter_details);
 
   return (
-    <li className="rounded-xl border border-pk-line bg-white p-4">
+    <li className="row p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="t-body leading-tight font-bold">
           <Link
             to={`/area/${area.location_area.name}`}
-            className="text-pk-navy underline-offset-2 hover:underline"
+            className="text-link underline-offset-2 hover:underline"
           >
             {formatLocationName(area.location_area.name)}
           </Link>
         </h3>
         {lines.length > 1 && (
-          <span className="shrink-0 t-small text-pk-muted">
+          <span className="shrink-0 t-small text-muted">
             up to {Math.max(...lines.map((line) => line.chance))}%
           </span>
         )}
       </div>
-      <ul className="mt-2 space-y-1.5 t-small text-pk-muted">
+      <ul className="mt-2 space-y-1.5 t-small text-muted">
         {lines.map((line) => (
           <li key={`${line.method}${line.when}`}>
             <div className="flex flex-wrap gap-x-4">
-              <span className="min-w-28 font-bold text-pk-ink">
+              <span className="min-w-28 font-bold text-ink">
                 {getDisplayName(line.method)}
               </span>
               <span className="w-20">{levelRange(line)}</span>
@@ -99,7 +99,7 @@ export default function LocationsTab({ pokemon }: { pokemon: Pokemon }) {
         </SelectBox>
       }
     >
-      {note && <p className="mb-3 t-body text-pk-muted">{note}</p>}
+      {note && <p className="mb-3 t-body text-muted">{note}</p>}
       <ul className="grid gap-3 md:grid-cols-2">
         {areas.map((area) => (
           <AreaCard

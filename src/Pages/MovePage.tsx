@@ -61,7 +61,7 @@ function History({ move }: { move: Move }) {
       <ul className="space-y-2 t-body">
         {rows.map((row) => (
           <li key={row.version_group.name}>
-            <span className="t-small text-pk-muted">
+            <span className="t-small text-muted">
               Before {versionGroupLabel(row.version_group.name)}:
             </span>{' '}
             {[
@@ -79,7 +79,7 @@ function History({ move }: { move: Move }) {
         ))}
         {move.effect_changes.map((change) => (
           <li key={change.version_group.name}>
-            <span className="t-small text-pk-muted">
+            <span className="t-small text-muted">
               Before {versionGroupLabel(change.version_group.name)}:
             </span>{' '}
             {englishEffect(change.effect_entries)?.effect}
@@ -105,14 +105,14 @@ function Combos({
   );
   if (!names.size) return null;
   return (
-    <p className="mt-2 t-small text-pk-muted">
+    <p className="mt-2 t-small text-muted">
       {label}{' '}
       {[...names].map((name, index) => (
         <span key={name}>
           {index > 0 && ', '}
           <Link
             to={`/move/${name}`}
-            className="font-bold text-pk-navy underline-offset-2 hover:underline"
+            className="font-bold text-link underline-offset-2 hover:underline"
           >
             {getDisplayName(name)}
           </Link>
@@ -136,7 +136,7 @@ function ContestPanel({ move }: { move: Move }) {
       {move.contest_type && (
         <Link
           to={`/guide/contest-type/${move.contest_type.name}`}
-          className="t-body font-bold text-pk-navy underline underline-offset-2"
+          className="t-body font-bold text-link underline underline-offset-2"
         >
           {getDisplayName(move.contest_type.name)}
         </Link>
@@ -144,16 +144,16 @@ function ContestPanel({ move }: { move: Move }) {
       {normal && (
         <p className="mt-2 t-body">
           {firstEnglish(normal.flavor_text_entries)?.flavor_text}{' '}
-          <span className="t-small text-pk-muted">
+          <span className="t-small text-muted">
             Appeal {normal.appeal}, jam {normal.jam}
           </span>
         </p>
       )}
       {superEffect && (
         <p className="mt-2 t-body">
-          <span className="t-small text-pk-muted">Super Contest: </span>
+          <span className="t-small text-muted">Super Contest: </span>
           {firstEnglish(superEffect.flavor_text_entries)?.flavor_text}{' '}
-          <span className="t-small text-pk-muted">
+          <span className="t-small text-muted">
             Appeal {superEffect.appeal}
           </span>
         </p>
@@ -194,7 +194,7 @@ function MachinesPanel({ move }: { move: Move }) {
               </Link>
               <Link
                 to={`/item/${machine.item.name}`}
-                className="font-bold text-pk-navy uppercase underline-offset-2 hover:underline"
+                className="font-bold text-link uppercase underline-offset-2 hover:underline"
               >
                 {machine.item.name}
               </Link>
@@ -289,11 +289,11 @@ export default function MovePage() {
         <Panel title="What it does">
           <Prose>{description || 'No description available.'}</Prose>
           {ailment && (
-            <p className="mt-3 t-small text-pk-muted">
+            <p className="mt-3 t-small text-muted">
               Can cause{' '}
               <Link
                 to={`/guide/move-ailment/${ailment}`}
-                className="font-bold text-pk-navy underline underline-offset-2"
+                className="font-bold text-link underline underline-offset-2"
               >
                 {getDisplayName(ailment)}
               </Link>
@@ -304,10 +304,7 @@ export default function MovePage() {
             <ul className="mt-4 flex flex-wrap gap-2 t-small">
               {META_LABELS.filter(([key]) => (metaValues?.[key] ?? 0) > 0).map(
                 ([key, label, unit]) => (
-                  <li
-                    key={key}
-                    className="rounded-lg border border-pk-line bg-white px-3 py-1"
-                  >
+                  <li key={key} className="row px-3 py-1">
                     {label}:{' '}
                     <strong>
                       {metaValues?.[key]}
@@ -317,12 +314,12 @@ export default function MovePage() {
                 )
               )}
               {meta.max_hits ? (
-                <li className="rounded-lg border border-pk-line bg-white px-3 py-1">
+                <li className="row px-3 py-1">
                   Hits: <strong>{range(meta.min_hits, meta.max_hits)}</strong>
                 </li>
               ) : null}
               {meta.max_turns ? (
-                <li className="rounded-lg border border-pk-line bg-white px-3 py-1">
+                <li className="row px-3 py-1">
                   Turns:{' '}
                   <strong>{range(meta.min_turns, meta.max_turns)}</strong>
                 </li>
@@ -373,7 +370,7 @@ export default function MovePage() {
         actions={
           <Link
             to={`/moves?type=${values.type.name}`}
-            className="t-small font-bold text-pk-red underline underline-offset-2"
+            className="t-small font-bold text-danger underline underline-offset-2"
           >
             More {getDisplayName(values.type.name)} moves
           </Link>

@@ -92,7 +92,7 @@ export default function TypePage() {
         media={
           typeIconUrl(name) && (
             <span
-              className="inline-flex size-16 rounded-full shadow-card sm:size-24"
+              className="inline-flex size-16 rounded-full shadow-frame sm:size-24"
               style={{ backgroundColor: colour }}
             >
               <img src={typeIconUrl(name)} alt="" className="size-full" />
@@ -104,7 +104,7 @@ export default function TypePage() {
       {game &&
         (TYPES as readonly string[]).includes(name) &&
         !existing.includes(name) && (
-          <p className="mb-4 ds-frame px-5 py-3 t-body">
+          <p className="mb-4 frame px-5 py-3 t-body">
             <strong>
               {versionGroupLabel(game)} has no {getDisplayName(name)} type.
             </strong>{' '}
@@ -122,14 +122,14 @@ export default function TypePage() {
                 );
                 return (
                   <div key={key}>
-                    <dt className="mb-2 t-label text-pk-muted">{label}</dt>
+                    <dt className="mb-2 t-label text-muted">{label}</dt>
                     <dd className="flex flex-wrap gap-1.5">
                       {types.length ? (
                         types.map((t) => (
                           <TypeBadge key={t.name} name={t.name} size="sm" />
                         ))
                       ) : (
-                        <span className="t-small text-pk-muted">None</span>
+                        <span className="t-small text-muted">None</span>
                       )}
                     </dd>
                   </div>
@@ -180,7 +180,7 @@ function TypeMembers({ name }: { name: string }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="t-h2">
           {getDisplayName(name)} Pokémon{' '}
-          <span className="text-pk-muted">({entries.length})</span>
+          <span className="text-muted">({entries.length})</span>
         </h2>
         <SelectBox
           label="Pokédex"

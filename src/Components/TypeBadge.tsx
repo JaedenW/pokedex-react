@@ -1,3 +1,4 @@
+import type React from 'react';
 import { Link } from 'react-router';
 import {
   DEFAULT_TYPE_COLOUR,
@@ -33,7 +34,7 @@ export default function TypeBadge({
   // the ??? type of Curse is only a placeholder, with nothing to show
   const linked = wantsLink && name !== 'unknown';
   const classes = cn(
-    'inline-flex items-center gap-1.5 rounded-lg font-bold ring-1 ring-black/10 ring-inset',
+    'type-badge inline-flex items-center gap-1.5 rounded-badge font-bold whitespace-nowrap',
     SIZES[size],
     linked &&
       // small badges keep their look but get a thumb-sized tap area
@@ -41,9 +42,9 @@ export default function TypeBadge({
     className
   );
   const style = {
-    backgroundColor: typeColours[name] ?? DEFAULT_TYPE_COLOUR,
-    color: typeTextColour(name),
-  };
+    '--type': typeColours[name] ?? DEFAULT_TYPE_COLOUR,
+    '--type-ink': typeTextColour(name),
+  } as React.CSSProperties;
   const content = (
     <>
       {icon && typeIconUrl(name) && (
@@ -57,7 +58,7 @@ export default function TypeBadge({
           loading="lazy"
         />
       )}
-      {name === 'unknown' ? '???' : size === 'sm' ? name : getDisplayName(name)}
+      {name === 'unknown' ? '???' : getDisplayName(name)}
     </>
   );
 

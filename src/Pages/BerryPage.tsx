@@ -44,7 +44,7 @@ export default function BerryPage() {
         media={
           <ItemImage
             name={berry.item.name}
-            className="size-20 rounded-xl border border-pk-line bg-white p-2 sm:size-28"
+            className="size-20 row p-2 sm:size-28"
           />
         }
       />
@@ -78,7 +78,7 @@ export default function BerryPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Flavours">
           {!berry.flavors.some((f) => f.potency > 0) && (
-            <p className="t-body text-pk-muted">
+            <p className="t-body text-muted">
               No flavours are recorded for this berry.
             </p>
           )}
@@ -92,13 +92,13 @@ export default function BerryPage() {
                 >
                   <Link
                     to={`/guide/berry-flavor/${flavor.name}`}
-                    className="font-bold text-pk-navy underline-offset-2 hover:underline"
+                    className="font-bold text-link underline-offset-2 hover:underline"
                   >
                     {getDisplayName(flavor.name)}
                   </Link>
-                  <span className="relative h-4 overflow-hidden rounded-full border-[3px] border-pk-navy-deep bg-white">
+                  <span className="relative h-3.5 meter">
                     <span
-                      className="block h-full rounded-full bg-pk-yellow"
+                      className="block h-full rounded-full bg-accent"
                       style={{ width: `${(potency / MAX_POTENCY) * 100}%` }}
                     />
                   </span>
@@ -116,7 +116,7 @@ export default function BerryPage() {
               </span>
             </div>
           ) : (
-            <p className="t-body text-pk-muted">
+            <p className="t-body text-muted">
               No Natural Gift is recorded for this berry.
             </p>
           )}

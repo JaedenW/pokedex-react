@@ -12,7 +12,7 @@ export default function BottomTabs() {
   return (
     <nav
       aria-label="Sections"
-      className="on-dark fixed inset-x-0 bottom-0 z-40 flex h-(--tabbar-h) border-t-4 border-pk-yellow ds-gloss pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] lg:hidden"
+      className="on-bar fixed inset-x-0 bottom-0 z-40 flex h-(--tabbar-h) border-t-(length:--bar-edge) bar pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] lg:hidden"
     >
       {SECTIONS.map((section) => {
         const active = section.isActive(pathname);
@@ -22,10 +22,10 @@ export default function BottomTabs() {
             to={section.to(pokedex)}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'm-1 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl border-[3px] t-bar font-bold transition short:my-0 short:flex-row short:gap-2',
+              'm-1 flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[min(var(--key-radius),1rem)] t-bar font-semibold transition short:my-0 short:flex-row short:gap-2',
               active
-                ? 'ds-gloss-yellow text-pk-navy ds-key'
-                : 'border-transparent text-white/80 active:bg-white/15'
+                ? 'bg-on-bar/10 game:bg-accent game:text-on-accent'
+                : 'active:bg-on-bar/15'
             )}
           >
             <section.icon className="size-6 max-h-[8vw] max-w-[8vw] shrink-0" />

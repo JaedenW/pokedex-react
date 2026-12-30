@@ -18,7 +18,7 @@ export function BackButton({ fallback = '/' }: { fallback?: string }) {
         // React Router counts the entries it added; 0 is where the visit began
         window.history.state?.idx > 0 ? navigate(-1) : navigate(fallback)
       }
-      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full ds-gloss-silver ds-key transition hover:brightness-105"
+      className="inline-flex size-11 shrink-0 items-center justify-center key key-plain transition hover:brightness-105"
       aria-label="Go back"
     >
       <BackIcon />
@@ -40,16 +40,26 @@ export default function PageHeader({
   back?: string;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+    // the games put a page's title in a strip along the top of the screen
+    <header className="on-bar title-strip mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 modern:pt-3 game:px-4 game:py-4 game:sm:px-6">
       {back !== undefined && <BackButton fallback={back} />}
       <div className="min-w-0 flex-[1_1_14rem]">
         {eyebrow && (
-          <p className={cn('mb-1 t-label text-pk-muted', EYEBROW_LINKS)}>
+          <p
+            className={cn(
+              'mb-1 t-label text-muted game:text-on-bar',
+              EYEBROW_LINKS
+            )}
+          >
             {eyebrow}
           </p>
         )}
-        <h1 className="t-h1 break-words text-pk-ink">{title}</h1>
-        {subtitle && <p className="mt-1 t-body text-pk-muted">{subtitle}</p>}
+        <h1 className="t-h1 break-words">{title}</h1>
+        {subtitle && (
+          <p className="mt-1 max-w-prose t-body text-muted game:text-on-bar">
+            {subtitle}
+          </p>
+        )}
       </div>
       {actions}
     </header>

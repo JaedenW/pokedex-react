@@ -1,10 +1,13 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { BackButton, EYEBROW_LINKS } from './PageHeader';
+import { useTheme } from '../theme/ThemeProvider';
+import { deepen } from '../theme/colour';
 import { cn } from '../Utils/cn';
 
 /**
- * The header of a detail page: a soft wash of one colour (a type's colour, or
- * the Pokédex yellow) with the title, badges and an optional picture.
+ * The header of a detail page: the title, badges and an optional picture on
+ * one colour, such as a type's. In a game's look it is the top screen instead,
+ * with the title in its strip.
  */
 export default function DetailBanner({
   back,
@@ -13,7 +16,7 @@ export default function DetailBanner({
   subtitle,
   badges,
   media,
-  colour = '#ffcc00',
+  colour,
 }: {
   back: string;
   eyebrow?: ReactNode;
@@ -23,23 +26,63 @@ export default function DetailBanner({
   media?: ReactNode;
   colour?: string;
 }) {
+  const { look } = useTheme();
+  const small = eyebrow && (
+    <p className={cn('mb-1.5 t-label', EYEBROW_LINKS)}>{eyebrow}</p>
+  );
+
+  if (look === 'game') {
+    return (
+      <section
+        className="mb-6 overflow-hidden frame p-2 sm:p-3"
+        style={{ '--stage': colour } as CSSProperties}
+      >
+        <div className="on-bar title-strip flex items-center gap-4 px-4 py-3 sm:px-5">
+          <BackButton fallback={back} />
+          <div className="min-w-0 flex-1">
+            {small}
+            <h1 className="t-h1 break-words">{title}</h1>
+          </div>
+        </div>
+        {(media || subtitle || badges) && (
+          <div className="stage mt-2 flex flex-wrap items-center gap-4 rounded-row p-4 sm:mt-3 sm:gap-6 sm:p-6">
+            {media && <div className="shrink-0">{media}</div>}
+            <div className="min-w-0 flex-[1_1_14rem] space-y-3">
+              {subtitle && (
+                <p className="w-fit max-w-full frame px-4 py-2.5 t-body">
+                  {subtitle}
+                </p>
+              )}
+              {badges && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {badges}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section
-      className="mb-6 ds-frame p-5 sm:p-8"
-      style={{
-        backgroundImage: `linear-gradient(to bottom, ${colour}80, ${colour}1f), repeating-linear-gradient(-45deg, transparent 0 10px, rgb(255 255 255 / 0.35) 10px 20px)`,
-      }}
+      className={cn(
+        'mb-6 rounded-frame p-5 sm:p-8',
+        colour
+          ? 'on-colour text-white'
+          : 'bg-sunken [--key-plain:var(--surface)]'
+      )}
+      style={colour ? { backgroundColor: deepen(colour) } : undefined}
     >
-      <div className="flex flex-wrap items-start gap-4">
+      <div className="mb-6 sm:mb-10">
         <BackButton fallback={back} />
-        <div className="min-w-0 flex-[1_1_10rem]">
-          {eyebrow && (
-            <p className={cn('mb-1 t-label text-pk-ink', EYEBROW_LINKS)}>
-              {eyebrow}
-            </p>
-          )}
-          <h1 className="t-h1 break-words text-pk-ink ds-text">{title}</h1>
-          {subtitle && <p className="mt-1 t-body text-pk-ink/90">{subtitle}</p>}
+      </div>
+      <div className="flex flex-wrap items-end gap-5">
+        <div className="min-w-0 flex-[1_1_12rem]">
+          {small}
+          <h1 className="t-h1 break-words">{title}</h1>
+          {subtitle && <p className="mt-2 t-body">{subtitle}</p>}
           {badges && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {badges}

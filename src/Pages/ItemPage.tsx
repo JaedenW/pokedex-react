@@ -54,7 +54,7 @@ function Prices({ item, game }: { item: Item; game: string | null }) {
       <div className="overflow-x-auto">
         <table className="w-full t-small">
           <thead>
-            <tr className="t-label text-pk-muted">
+            <tr className="t-label text-muted">
               <th className="text-left font-normal">Game</th>
               <th className="text-right font-normal">Buy</th>
               <th className="text-right font-normal">Sell</th>
@@ -65,7 +65,7 @@ function Prices({ item, game }: { item: Item; game: string | null }) {
               <tr
                 key={`${row.version_group.name}${row.currency.name}`}
                 className={cn(
-                  row.version_group.name === game && 'font-bold text-pk-navy'
+                  row.version_group.name === game && 'font-bold text-link'
                 )}
               >
                 <td>
@@ -115,7 +115,7 @@ function Machines({ item }: { item: Item }) {
               </Link>
               <Link
                 to={`/move/${machine.move.name}`}
-                className="font-bold text-pk-navy underline-offset-2 hover:underline"
+                className="font-bold text-link underline-offset-2 hover:underline"
               >
                 {getDisplayName(machine.move.name)}
               </Link>
@@ -164,12 +164,7 @@ export default function ItemPage() {
         }
         title={title}
         subtitle={effect?.short_effect}
-        media={
-          <ItemImage
-            name={name}
-            className="size-20 rounded-xl border border-pk-line bg-white p-2 sm:size-28"
-          />
-        }
+        media={<ItemImage name={name} className="size-20 row p-2 sm:size-28" />}
       />
 
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
@@ -181,7 +176,7 @@ export default function ItemPage() {
                 key={attribute.name}
                 to={`/guide/item-attribute/${attribute.name}`}
               >
-                <Pill colour="#0a285f">{getDisplayName(attribute.name)}</Pill>
+                <Pill>{getDisplayName(attribute.name)}</Pill>
               </Link>
             ))}
             {item.fling_power !== null &&

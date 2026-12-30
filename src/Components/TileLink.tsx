@@ -28,20 +28,18 @@ export default function TileLink({
       onClick={onClick}
       aria-current={current ? 'true' : undefined}
       className={cn(
-        'block h-full ds-frame ds-frame-hover p-3 transition sm:p-4',
-        current && 'border-pk-gold! ring-3 ring-pk-yellow'
+        'block h-full frame frame-hover p-3 transition sm:p-4',
+        current && 'border-accent-text! ring-3 ring-accent'
       )}
     >
       <span className="flex items-start justify-between gap-2">
-        <span className="min-w-0 t-h3 break-words hyphens-auto ds-text">
-          {title}
-        </span>
+        <span className="min-w-0 t-h3 break-words hyphens-auto">{title}</span>
         {badge}
       </span>
       {children && (
         <span
           className={cn(
-            'mt-1 t-small text-pk-muted',
+            'mt-1 t-small text-muted',
             compact ? 'hidden sm:block' : 'block'
           )}
         >

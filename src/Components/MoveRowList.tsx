@@ -19,14 +19,14 @@ const BATCH = 30;
 
 function FailedRow({ name, onRetry }: { name: string; onRetry: () => void }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-pk-line bg-white px-3 py-2.5 sm:px-4">
+    <li className="flex flex-wrap items-center justify-between gap-3 row px-3 py-2.5 sm:px-4">
       <Link
         to={`/move/${name}`}
-        className="t-body font-bold text-pk-navy underline-offset-2 hover:underline"
+        className="t-body font-bold text-link underline-offset-2 hover:underline"
       >
         {getDisplayName(name)}
       </Link>
-      <span className="flex items-center gap-3 t-small text-pk-muted">
+      <span className="flex items-center gap-3 t-small text-muted">
         Didn’t load
         <button
           type="button"

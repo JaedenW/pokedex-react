@@ -62,7 +62,7 @@ export default function AreaEncounters({
             ))}
           </SelectBox>
           {note && !loading && (
-            <p className="min-w-0 flex-[1_1_14rem] t-small text-pk-muted">
+            <p className="min-w-0 flex-[1_1_14rem] t-small text-muted">
               {note}
             </p>
           )}
@@ -78,7 +78,7 @@ export default function AreaEncounters({
               <Loading className="h-24" />
             ) : (
               <div role="alert" className="flex flex-wrap items-center gap-3">
-                <p className="t-body text-pk-muted">This area didn’t load.</p>
+                <p className="t-body text-muted">This area didn’t load.</p>
                 <button
                   type="button"
                   onClick={() => void refetch()}
@@ -126,7 +126,7 @@ function Encounters({
 
   if (!byMethod.size) {
     return (
-      <p className="t-body text-pk-muted">
+      <p className="t-body text-muted">
         No wild Pokémon are recorded here in {versionLabel(version)}.
       </p>
     );
@@ -139,12 +139,12 @@ function Encounters({
           <h3 className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 t-body font-bold">
             <Link
               to={`/guide/encounter-method/${method}`}
-              className="text-pk-navy underline-offset-2 hover:underline"
+              className="text-link underline-offset-2 hover:underline"
             >
               {getDisplayName(method)}
             </Link>
             {rateOf.has(method) && (
-              <span className="t-small font-normal text-pk-muted">
+              <span className="t-small font-normal text-muted">
                 Encounter rate {rateOf.get(method)}%
               </span>
             )}
@@ -153,19 +153,16 @@ function Encounters({
             {[...rows]
               .sort((a, b) => b.lines[0].chance - a.lines[0].chance)
               .map((row) => (
-                <li
-                  key={row.pokemon.name}
-                  className="rounded-xl border border-pk-line bg-white"
-                >
+                <li key={row.pokemon.name} className="row">
                   <Link
                     to={pokemonHref(row.pokemon.name)}
-                    className="flex items-center gap-2 px-2 py-1.5 transition hover:bg-pk-yellow/20"
+                    className="flex items-center gap-2 px-2 py-1.5 transition hover:bg-accent/20"
                   >
                     <img
                       src={pokemonSpriteUrl(idFromUrl(row.pokemon.url))}
                       alt=""
                       loading="lazy"
-                      className="size-14 shrink-0 [image-rendering:pixelated]"
+                      className="size-14 shrink-0 pixels"
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block t-body leading-tight font-bold break-words">
@@ -174,13 +171,13 @@ function Encounters({
                       {row.lines.map((line) => (
                         <span
                           key={line.when}
-                          className="flex justify-between gap-3 t-small text-pk-muted"
+                          className="flex justify-between gap-3 t-small text-muted"
                         >
                           <span className="min-w-0">
                             {levelRange(line)}
                             {line.when && ` · ${line.when}`}
                           </span>
-                          <span className="shrink-0 font-bold text-pk-bronze">
+                          <span className="shrink-0 font-bold text-accent-text">
                             {line.chance}%
                           </span>
                         </span>

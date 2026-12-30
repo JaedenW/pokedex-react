@@ -71,7 +71,7 @@ function SpriteTile({
 }) {
   if (!src) return null;
   return (
-    <figure className="flex flex-col items-center rounded-xl border border-pk-line bg-white p-3 text-center">
+    <figure className="flex flex-col items-center row p-3 text-center">
       <img
         src={src}
         alt={label}
@@ -80,10 +80,10 @@ function SpriteTile({
         className={cn(
           large ? 'size-40' : 'size-24',
           'object-contain',
-          pixel && '[image-rendering:pixelated]'
+          pixel && 'pixels'
         )}
       />
-      <figcaption className="mt-2 t-label text-pk-muted">{label}</figcaption>
+      <figcaption className="mt-2 t-label text-muted">{label}</figcaption>
     </figure>
   );
 }
@@ -156,15 +156,12 @@ function RetroSprites({ pokemon }: { pokemon: Pokemon }) {
       <div className="space-y-6">
         {generations.map(({ generation, games }) => (
           <section key={generation}>
-            <h3 className="mb-2.5 t-small font-bold text-pk-muted">
+            <h3 className="mb-2.5 t-small font-bold text-muted">
               {formatGeneration(generation)}
             </h3>
             <div className={GRID}>
               {games.map(([game, tree]) => (
-                <figure
-                  key={game}
-                  className="rounded-xl border border-pk-line bg-white p-3 text-center"
-                >
+                <figure key={game} className="row p-3 text-center">
                   <div className="flex justify-center gap-1">
                     {(['front_default', 'front_shiny'] as const).map((key) => {
                       const src = (tree as SpriteTree)[key];
@@ -174,12 +171,12 @@ function RetroSprites({ pokemon }: { pokemon: Pokemon }) {
                           src={src}
                           alt={`${versionGroupLabel(game)} ${key === 'front_shiny' ? 'shiny ' : ''}sprite`}
                           loading="lazy"
-                          className="size-20 object-contain [image-rendering:pixelated]"
+                          className="size-20 object-contain pixels"
                         />
                       ) : null;
                     })}
                   </div>
-                  <figcaption className="mt-2 t-label text-pk-muted">
+                  <figcaption className="mt-2 t-label text-muted">
                     {versionGroupLabel(game)}
                   </figcaption>
                 </figure>
@@ -215,8 +212,8 @@ export default function GalleryTab({
                   aria-pressed={selected}
                   onClick={() => onSelectForm(variety.name)}
                   className={cn(
-                    'flex flex-col items-center rounded-xl border-2 bg-white p-3 text-center transition hover:shadow-lift',
-                    selected ? 'border-pk-navy shadow-card' : 'border-pk-line'
+                    'flex flex-col items-center row row-hover p-3 text-center transition',
+                    selected ? 'border-link! ring-2 ring-link' : ''
                   )}
                 >
                   <FallbackImage
@@ -273,7 +270,7 @@ export default function GalleryTab({
             />
           </div>
           {species.has_gender_differences && (
-            <p className="mt-3 t-small text-pk-muted">
+            <p className="mt-3 t-small text-muted">
               {englishName(species.names, species.name)} looks different between
               genders.
             </p>

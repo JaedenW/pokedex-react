@@ -7,11 +7,11 @@ export default function NotFoundPage() {
 
   return (
     <Page>
-      <div className="ds-frame px-5 py-14 text-center">
-        <h1 className="t-display text-pk-navy">
+      <div className="frame px-5 py-14 text-center">
+        <h1 className="t-display text-link">
           404 <span className="sr-only">Page not found</span>
         </h1>
-        <p className="mt-2 t-body text-pk-muted">
+        <p className="mt-2 t-body text-muted">
           That page wandered off into the tall grass.
         </p>
         <Link to="/" className={buttonClass('accent', 'lg', 'mt-7')}>

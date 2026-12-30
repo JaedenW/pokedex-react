@@ -1,0 +1,610 @@
+/*
+  The shape of each look: type, corners, outlines, shadows and patterns.
+  Colours come from the tokens (see tokens.ts), so nothing here names one that
+  belongs to a single game.
+
+  <html> carries data-look (modern | game), data-family (the console, or
+  "modern"), data-pattern and data-game.
+*/
+
+/* ---------- Modern, and what the others start from ---------- */
+
+:root {
+  --font-body: Geist, ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --heading-weight: 650;
+  --heading-tracking: -0.035em;
+  --label-tracking: 0;
+  --label-case: none;
+  --fs-display: clamp(min(2.75rem, 10vw), 7vw, 5rem);
+  --fs-h1: clamp(2.25rem, 5vw, 3.75rem);
+  --fs-h2: 1.875rem;
+  --fs-h3: 1.25rem;
+  --fs-body: 1.0625rem;
+  --fs-small: 0.9375rem;
+  --fs-label: 0.875rem;
+  --lh-body: 1.55;
+  --lh-small: 1.4;
+
+  --frame-border: 1px;
+  --frame-radius: 1.5rem;
+  --frame-shadow: none;
+  --frame-shadow-hover: 0 12px 28px -14px rgb(8 8 16 / 0.45);
+
+  --row-border: 1px;
+  --row-radius: 0.875rem;
+  --row-line: transparent;
+  --row-fill: var(--sunken);
+  --row-fill-hover: color-mix(in srgb, var(--ink) 9%, var(--surface));
+
+  --key-border: 0px;
+  --key-radius: 999px;
+  --key-gloss: none;
+  --key-shadow: none;
+  --key-plain: var(--sunken);
+
+  --field-border: 1px;
+  --field-line: transparent;
+  --field-fill: var(--sunken);
+
+  --bar-line: var(--line);
+  --bar-gloss: none;
+  --bar-edge: 1px;
+
+  --meter-border: 0px;
+  --meter-radius: 999px;
+  --meter-fill: var(--sunken);
+
+  --badge-radius: 999px;
+  --pattern: none;
+}
+@media (prefers-contrast: more) {
+  :root[data-look='modern'] {
+    --row-line: var(--muted);
+    --field-line: var(--muted);
+    --frame: var(--muted) !important;
+    --line: var(--muted) !important;
+  }
+}
+
+/* ---------- What every game's menus share ---------- */
+
+:root[data-look='game'] {
+  --heading-weight: 400;
+  --heading-tracking: 0;
+  --lh-body: 1.25;
+  --lh-small: 1.2;
+  --frame-border: 3px;
+  --frame-radius: 0.75rem;
+  --frame-shadow: 0 3px 0 rgb(0 0 0 / 0.22);
+  --frame-shadow-hover: 0 0 0 3px var(--accent), 0 5px 0 3px rgb(0 0 0 / 0.25);
+  --row-border: 2px;
+  --row-radius: 0.5rem;
+  --row-line: var(--line);
+  --row-fill: var(--surface);
+  --row-fill-hover: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  --key-border: 2px;
+  --key-radius: 0.625rem;
+  --key-shadow: 0 2px 0 rgb(0 0 0 / 0.28);
+  --key-plain: var(--surface);
+  --field-border: 2px;
+  --field-line: var(--frame);
+  --field-fill: var(--surface);
+  --bar-line: var(--accent);
+  --bar-edge: 4px;
+  --meter-border: 2px;
+  --meter-fill: color-mix(in srgb, var(--ink) 80%, var(--surface));
+  --badge-radius: 0.375rem;
+}
+
+/* Game Boy: square windows with a double border */
+:root[data-family='gb'] {
+  --font-body: VT323, monospace;
+  --font-display: 'Press Start 2P', monospace;
+  --fs-display: clamp(min(1.375rem, 5.6vw), 4.6vw, 2.5rem);
+  --fs-h1: clamp(1.125rem, 3.4vw, 1.75rem);
+  --fs-h2: 1.25rem;
+  --fs-h3: 1.625rem;
+  --fs-body: 1.5rem;
+  --fs-small: 1.3125rem;
+  --fs-label: 1.1875rem;
+  --label-case: uppercase;
+  --lh-body: 1.15;
+  --lh-small: 1.1;
+  --frame-radius: 0;
+  --frame-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 5px var(--frame);
+  --frame-shadow-hover:
+    inset 0 0 0 3px var(--surface), inset 0 0 0 5px var(--accent-text);
+  --row-radius: 0;
+  --key-radius: 0;
+  --key-shadow: none;
+  --meter-radius: 0;
+  --badge-radius: 0;
+}
+
+/* Game Boy Color: the same boxes, softened and in colour */
+:root[data-family='gbc'] {
+  --font-body: 'Jersey 10', sans-serif;
+  --font-display: 'Press Start 2P', monospace;
+  --fs-display: clamp(min(1.375rem, 5.6vw), 4.6vw, 2.5rem);
+  --fs-h1: clamp(1.125rem, 3.4vw, 1.75rem);
+  --fs-h2: 1.25rem;
+  --fs-h3: 1.75rem;
+  --fs-body: 1.5rem;
+  --fs-small: 1.3125rem;
+  --fs-label: 1.1875rem;
+  --label-case: uppercase;
+  --lh-body: 1.15;
+  --lh-small: 1.1;
+  --frame-radius: 0.5rem;
+  --frame-shadow:
+    inset 0 0 0 3px var(--surface),
+    inset 0 0 0 5px color-mix(in srgb, var(--accent) 80%, var(--frame));
+  --row-radius: 0.25rem;
+  --key-radius: 0.25rem;
+  --meter-radius: 0.125rem;
+  --badge-radius: 0.25rem;
+}
+
+/* Game Boy Advance: cream panels in thick coloured borders */
+:root[data-family='gba'] {
+  --font-body: 'Jersey 10', sans-serif;
+  --fs-display: clamp(min(3rem, 10vw), 9vw, 4.75rem);
+  --fs-h1: clamp(2.5rem, 6vw, 3.5rem);
+  --fs-h2: 2.125rem;
+  --fs-h3: 1.875rem;
+  --fs-body: 1.625rem;
+  --fs-small: 1.375rem;
+  --fs-label: 1.25rem;
+  --label-case: uppercase;
+  --lh-body: 1.1;
+  --lh-small: 1.08;
+  --frame-border: 4px;
+  --frame-shadow: 0 0 0 3px color-mix(in srgb, var(--backdrop) 60%, #fff);
+  --key-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.16);
+  --meter-radius: 0.375rem;
+}
+
+/* GameCube: brushed metal with cut corners */
+:root[data-family='gamecube'] {
+  --font-body: 'Exo 2', sans-serif;
+  --heading-weight: 750;
+  --fs-display: clamp(min(2.5rem, 10vw), 7vw, 4.5rem);
+  --fs-h1: clamp(2rem, 5vw, 3.25rem);
+  --fs-label: 0.8125rem;
+  --label-case: uppercase;
+  --label-tracking: 0.08em;
+  --lh-body: 1.5;
+  --lh-small: 1.4;
+  --frame-border: 1px;
+  --frame-radius: 0.25rem 1.5rem;
+  --frame-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12), 0 8px 22px rgb(0 0 0 / 0.4);
+  --row-border: 1px;
+  --row-radius: 0.25rem 0.875rem;
+  --row-fill: color-mix(in srgb, var(--surface) 80%, var(--page));
+  --key-border: 1px;
+  --key-radius: 0.25rem 0.875rem;
+  --key-gloss: linear-gradient(rgb(255 255 255 / 0.14), transparent 60%);
+  --key-plain: color-mix(in srgb, var(--surface) 80%, #fff);
+  --bar-gloss: linear-gradient(rgb(255 255 255 / 0.1), transparent);
+  --bar-edge: 2px;
+  --meter-border: 1px;
+  --meter-fill: var(--page);
+  --badge-radius: 0.125rem 0.5rem;
+}
+
+/* Nintendo DS: glossy keys and capsules on a striped touch screen */
+:root[data-family='ds'] {
+  --font-body: 'Jersey 15', sans-serif;
+  --fs-display: clamp(min(2.75rem, 10vw), 8vw, 4.25rem);
+  --fs-h1: clamp(2.25rem, 5.5vw, 3.25rem);
+  --fs-h2: 1.875rem;
+  --fs-h3: 1.625rem;
+  --fs-body: 1.4375rem;
+  --fs-small: 1.25rem;
+  --fs-label: 1.125rem;
+  --lh-body: 1.2;
+  --lh-small: 1.15;
+  --frame-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.9), 0 3px 0 rgb(0 0 0 / 0.28);
+  --row-radius: 1.75rem;
+  --row-fill: linear-gradient(#fff, #e3e8f2);
+  --key-radius: 0.75rem;
+  --key-gloss: linear-gradient(
+    rgb(255 255 255 / 0.3),
+    rgb(255 255 255 / 0.04) 48%,
+    rgb(0 0 0 / 0.1) 52%,
+    transparent
+  );
+  --key-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.4), 0 3px 0 rgb(0 0 0 / 0.3);
+  --bar-gloss: linear-gradient(
+    rgb(255 255 255 / 0.2),
+    transparent 49%,
+    rgb(0 0 0 / 0.14) 50%,
+    transparent
+  );
+}
+:root[data-family='ds'] .row {
+  border-radius: min(var(--row-radius), 1.25rem);
+}
+
+/* Black and White: flat, dark and angular */
+:root[data-family='bw'] {
+  --font-body: 'Jersey 20', sans-serif;
+  --fs-display: clamp(min(2.75rem, 10vw), 8vw, 4.25rem);
+  --fs-h1: clamp(2.25rem, 5.5vw, 3.25rem);
+  --fs-h2: 1.875rem;
+  --fs-h3: 1.5625rem;
+  --fs-body: 1.375rem;
+  --fs-small: 1.1875rem;
+  --fs-label: 1.125rem;
+  --lh-body: 1.22;
+  --frame-border: 2px;
+  --frame-radius: 0 1.25rem 0 1.25rem;
+  --frame-shadow: 5px 5px 0 rgb(0 0 0 / 0.16);
+  --row-radius: 0 0.75rem 0 0.75rem;
+  --key-radius: 0 0.75rem 0 0.75rem;
+  --key-shadow: none;
+  --meter-radius: 0;
+  --badge-radius: 0 0.5rem 0 0.5rem;
+}
+
+/* Nintendo 3DS: round, bright and see-through */
+:root[data-family='3ds'] {
+  --font-body: 'M PLUS Rounded 1c', ui-rounded, sans-serif;
+  --heading-weight: 800;
+  --heading-tracking: -0.01em;
+  --fs-display: clamp(min(2.5rem, 10vw), 7vw, 4.25rem);
+  --fs-h1: clamp(2rem, 5vw, 3.125rem);
+  --lh-body: 1.5;
+  --lh-small: 1.4;
+  --frame-border: 0px;
+  --frame-radius: 1.25rem;
+  --frame-shadow: 0 4px 14px color-mix(in srgb, var(--strong) 28%, transparent);
+  --row-border: 1px;
+  --row-radius: 0.875rem;
+  --key-border: 0px;
+  --key-radius: 0.875rem;
+  --key-gloss: linear-gradient(rgb(255 255 255 / 0.24), transparent 55%);
+  --key-shadow: 0 3px 8px color-mix(in srgb, var(--strong) 30%, transparent);
+  --bar-gloss: linear-gradient(90deg, rgb(255 255 255 / 0.14), transparent);
+  --meter-border: 0px;
+  --meter-fill: var(--sunken);
+}
+
+/* Nintendo Switch: flat colour and big simple shapes */
+:root[data-family='switch'] {
+  --font-body: Outfit, sans-serif;
+  --heading-weight: 750;
+  --heading-tracking: -0.02em;
+  --fs-display: clamp(min(2.75rem, 10vw), 7.5vw, 4.75rem);
+  --fs-h1: clamp(2.125rem, 5vw, 3.375rem);
+  --lh-body: 1.5;
+  --lh-small: 1.4;
+  --frame-border: 0px;
+  --frame-radius: 0.875rem;
+  --frame-shadow: 0 2px 10px rgb(0 0 0 / 0.12);
+  --row-border: 1px;
+  --row-radius: 0.625rem;
+  --key-border: 0px;
+  --key-radius: 0.5rem;
+  --key-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  --bar-edge: 3px;
+  --meter-border: 0px;
+  --meter-fill: var(--sunken);
+}
+:root:is(
+  [data-game='lets-go-pikachu-lets-go-eevee'],
+  [data-game='brilliant-diamond-shining-pearl']
+) {
+  --font-body: 'M PLUS Rounded 1c', ui-rounded, sans-serif;
+  --heading-weight: 800;
+  --frame-radius: 1.5rem;
+  --key-radius: 999px;
+}
+:root:is([data-game='legends-za'], [data-game='mega-dimension']) {
+  --font-body: 'Chakra Petch', sans-serif;
+  --heading-weight: 700;
+  --frame-border: 1px;
+  --frame-radius: 0.25rem;
+  --row-radius: 0.125rem;
+  --key-radius: 0.125rem;
+  --frame-shadow: inset 4px 0 0 var(--accent), 0 2px 10px rgb(0 0 0 / 0.12);
+}
+:root:is([data-game='sword-shield'], [data-game='champions']) {
+  --frame-radius: 0;
+  --key-radius: 0 0.875rem 0 0;
+  --frame-shadow: inset 0 3px 0 var(--accent), 0 2px 10px rgb(0 0 0 / 0.12);
+}
+
+/* Legends: Arceus: ink on washi paper */
+:root[data-family='hisui'] {
+  --font-body: 'Alegreya Sans', sans-serif;
+  --font-display: Alegreya, serif;
+  --heading-weight: 700;
+  --heading-tracking: -0.01em;
+  --fs-display: clamp(min(2.75rem, 10vw), 7.5vw, 4.75rem);
+  --fs-h1: clamp(2.25rem, 5vw, 3.375rem);
+  --fs-h3: 1.375rem;
+  --fs-body: 1.1875rem;
+  --fs-small: 1.0625rem;
+  --fs-label: 1rem;
+  --lh-body: 1.45;
+  --lh-small: 1.35;
+  --frame-border: 1px;
+  --frame-radius: 0.25rem;
+  --frame-shadow:
+    inset 0 0 0 4px var(--surface),
+    inset 0 0 0 5px color-mix(in srgb, var(--frame) 45%, transparent);
+  --row-border: 1px;
+  --row-radius: 0.125rem;
+  --key-border: 1px;
+  --key-radius: 0.25rem;
+  --key-shadow: none;
+  --field-border: 1px;
+  --meter-border: 1px;
+  --meter-radius: 0;
+  --meter-fill: var(--sunken);
+  --badge-radius: 0.125rem;
+}
+
+/* one weight only: faked bold blurs a pixel font */
+:root:is(
+  [data-family='gb'],
+  [data-family='gbc'],
+  [data-family='gba'],
+  [data-family='ds'],
+  [data-family='bw']
+) {
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
+}
+
+/* ---------- Backdrops ---------- */
+
+:root {
+  --mark: color-mix(in srgb, var(--backdrop) 88%, #fff);
+  --mark-dark: color-mix(in srgb, var(--backdrop) 92%, #000);
+}
+:root[data-pattern='dots'] {
+  --pattern: radial-gradient(var(--mark-dark) 3px, transparent 3.5px);
+  --pattern-size: 20px 20px;
+}
+:root[data-pattern='stripes'] {
+  --pattern: repeating-linear-gradient(
+    135deg,
+    var(--mark) 0 16px,
+    transparent 16px 32px
+  );
+}
+:root[data-pattern='lattice'] {
+  --pattern:
+    repeating-linear-gradient(45deg, transparent 0 38px, var(--mark) 38px 40px),
+    repeating-linear-gradient(-45deg, transparent 0 38px, var(--mark) 38px 40px);
+}
+:root[data-pattern='scanlines'] {
+  --pattern: repeating-linear-gradient(var(--mark) 0 2px, transparent 2px 8px);
+}
+:root[data-pattern='hexagons'] {
+  --pattern:
+    linear-gradient(
+      30deg,
+      var(--mark) 12%,
+      transparent 12.5% 87%,
+      var(--mark) 87.5%
+    ),
+    linear-gradient(
+      150deg,
+      var(--mark) 12%,
+      transparent 12.5% 87%,
+      var(--mark) 87.5%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 48%,
+      var(--mark-dark) 49% 51%,
+      transparent 52%
+    );
+  --pattern-size: 56px 98px;
+}
+:root[data-pattern='slashes'] {
+  --pattern: linear-gradient(
+    115deg,
+    transparent 0 18%,
+    var(--mark) 18% 24%,
+    transparent 24% 62%,
+    var(--mark) 62% 78%,
+    transparent 78%
+  );
+}
+:root[data-pattern='grid'] {
+  --pattern:
+    linear-gradient(var(--mark) 1px, transparent 1px),
+    linear-gradient(90deg, var(--mark) 1px, transparent 1px);
+  --pattern-size: 32px 32px;
+}
+:root[data-pattern='waves'] {
+  --pattern: radial-gradient(
+    circle at 50% 100%,
+    transparent 14px,
+    var(--mark) 15px 18px,
+    transparent 19px 24px,
+    var(--mark) 25px 27px,
+    transparent 28px
+  );
+  --pattern-size: 56px 28px;
+}
+:root[data-pattern='rays'] {
+  --pattern: repeating-conic-gradient(
+    from 0deg at 50% 115%,
+    var(--mark) 0 6deg,
+    transparent 6deg 12deg
+  );
+}
+:root[data-pattern='grain'] {
+  --pattern:
+    radial-gradient(var(--mark) 1px, transparent 1.5px),
+    radial-gradient(var(--mark-dark) 1px, transparent 1.5px);
+  --pattern-size: 13px 17px, 19px 11px;
+}
+
+/* ---------- Pieces with a shape of their own ---------- */
+
+/* a game's page is drawn on a screen, in front of the backdrop */
+:root[data-look='game'] .screen {
+  border: 3px solid var(--frame);
+  border-radius: calc(var(--frame-radius) + 0.25rem);
+  background-color: var(--page);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--backdrop) 55%, #000);
+}
+:root[data-look='game']:is([data-family='gamecube'], [data-family='bw'])
+  .screen {
+  border-radius: 0.5rem;
+}
+
+:root[data-family='ds'] .row {
+  background-image: linear-gradient(var(--surface), var(--page));
+}
+:root[data-family='ds'] .row:hover {
+  background-image: none;
+}
+
+/* the strip a page's title sits in */
+:root[data-look='game'] .title-strip {
+  border-radius: calc(var(--frame-radius) * 0.75);
+  background: linear-gradient(
+    90deg,
+    var(--bar) 65%,
+    color-mix(in srgb, var(--bar) 55%, var(--page))
+  );
+  color: var(--on-bar);
+}
+
+/* the top screen: a Pokémon on its stand */
+.stage {
+  position: relative;
+  overflow: hidden;
+  background-color: color-mix(
+    in srgb,
+    var(--stage, var(--accent)) 26%,
+    var(--surface)
+  );
+  background-image: repeating-linear-gradient(
+    rgb(255 255 255 / 0.28) 0 4px,
+    transparent 4px 8px
+  );
+}
+:root[data-family='gb'] .stage {
+  background-color: var(--surface);
+  background-image: none;
+}
+:root[data-family='gba'] .stage {
+  background-image: linear-gradient(
+    #a8e0f0 0 58%,
+    #c8f0c0 58% 61%,
+    #98d890 61%
+  );
+}
+:root[data-family='gamecube'] .stage {
+  background-image: radial-gradient(
+    circle at 50% 70%,
+    color-mix(in srgb, var(--accent) 45%, transparent),
+    transparent 65%
+  );
+}
+:root:is([data-family='3ds'], [data-family='switch']) .stage {
+  background-image: linear-gradient(
+    115deg,
+    rgb(255 255 255 / 0.35) 0 30%,
+    transparent 30% 55%,
+    rgb(255 255 255 / 0.2) 55% 62%,
+    transparent 62%
+  );
+}
+:root[data-family='hisui'] .stage {
+  background-image: radial-gradient(
+    ellipse at 50% 80%,
+    color-mix(in srgb, var(--stage, var(--accent)) 35%, transparent),
+    transparent 60%
+  );
+}
+.stand {
+  position: absolute;
+  right: 8%;
+  bottom: 4%;
+  left: 8%;
+  height: 17%;
+  border-radius: 50%;
+  background: linear-gradient(
+    var(--surface),
+    color-mix(in srgb, var(--surface) 70%, var(--ink))
+  );
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--surface) 55%, var(--ink));
+}
+:root[data-family='gb'] .stand {
+  height: 5px;
+  border-radius: 0;
+  background: var(--ink);
+  box-shadow: none;
+}
+:root[data-family='gba'] .stand {
+  background: #70c078;
+  box-shadow: inset 0 -8px 0 #58a868;
+}
+:root:is([data-family='3ds'], [data-family='gamecube']) .stand {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent) 80%, #fff),
+    transparent
+  );
+  box-shadow: none;
+}
+:root[data-family='hisui'] .stand {
+  height: 10%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.3), transparent);
+  box-shadow: none;
+}
+
+/* the oldest pictures come on white paper, which this lets the page tint */
+:root[data-family='gb'] .sprite {
+  mix-blend-mode: multiply;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-look='game'] .bob {
+    animation: bob 2.4s steps(2) infinite;
+  }
+  :root:is(
+      [data-family='gamecube'],
+      [data-family='3ds'],
+      [data-family='switch'],
+      [data-family='hisui']
+    )
+    .bob {
+    animation: none;
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* types: solid in the games, a tint of the same colour in the modern look */
+.type-badge {
+  background-color: var(--type);
+  color: var(--type-ink);
+}
+:root[data-look='modern'] .type-badge {
+  background-color: color-mix(in srgb, var(--type) 24%, var(--surface));
+  color: color-mix(in srgb, var(--type) 35%, var(--ink));
+}
+:root:is([data-family='gba'], [data-family='gbc'], [data-family='gb'])
+  .type-badge {
+  text-transform: uppercase;
+}
+.type-tile {
+  background-color: color-mix(in srgb, var(--type) 34%, var(--surface));
+}

@@ -31,7 +31,7 @@ export default function StatBars({
         <span className="hidden sm:block" />
         <span className="hidden sm:block" />
         <span className="hidden sm:block" />
-        <span className="hidden text-right t-label text-pk-muted sm:block">
+        <span className="hidden text-right t-label text-muted sm:block">
           {ranges && 'Lv.100 range'}
         </span>
         {stats.map(({ base_stat, stat }) => {
@@ -43,17 +43,16 @@ export default function StatBars({
                 {STAT_LABELS[stat.name] ?? stat.name}
               </span>
               <span className="text-right t-body">{base_stat}</span>
-              <div className="relative h-4 overflow-hidden rounded-full border-[3px] border-pk-navy-deep bg-white shadow-[inset_0_2px_0_rgb(10_40_95/0.2)]">
+              <div className="relative h-3.5 meter">
                 <div
-                  className="h-full rounded-full transition-[width] duration-500"
+                  className="h-full rounded-(--meter-radius) transition-[width] duration-500"
                   style={{
                     width: `${Math.min(100, (base_stat / MAX_BASE) * 100)}%`,
                     backgroundColor: STAT_COLOURS[stat.name] ?? '#a8a29e',
                   }}
                 />
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-white/40" />
               </div>
-              <span className="hidden text-right t-small text-pk-muted sm:block">
+              <span className="hidden text-right t-small text-muted sm:block">
                 {ranges && `${min}–${max}`}
               </span>
             </div>
@@ -65,8 +64,8 @@ export default function StatBars({
         <span className="hidden sm:block" />
       </div>
       {evYield.length > 0 && (
-        <p className="mt-4 t-small text-pk-muted">
-          <span className="font-bold text-pk-ink">EV yield:</span>{' '}
+        <p className="mt-4 t-small text-muted">
+          <span className="font-bold text-ink">EV yield:</span>{' '}
           {evYield
             .map(
               (stat) =>

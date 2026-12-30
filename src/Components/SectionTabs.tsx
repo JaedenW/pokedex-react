@@ -19,10 +19,8 @@ export default function SectionTabs({
           end
           className={({ isActive }) =>
             cn(
-              'inline-flex h-11 flex-1 items-center justify-center rounded-full px-2 t-small font-bold whitespace-nowrap ds-key transition sm:h-12 sm:flex-none sm:px-6 sm:t-body',
-              isActive
-                ? 'ds-gloss text-white ds-text-dark'
-                : 'ds-gloss-silver hover:brightness-105'
+              'inline-flex h-11 flex-1 items-center justify-center key px-2 t-small font-bold whitespace-nowrap transition sm:h-12 sm:flex-none sm:px-6 sm:t-body',
+              isActive ? 'key-primary' : 'key-plain hover:brightness-105'
             )
           }
         >

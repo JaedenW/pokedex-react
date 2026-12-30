@@ -23,7 +23,7 @@ export default function FallbackImage({
         role={alt ? 'img' : undefined}
         aria-label={alt || undefined}
         className={cn(
-          'inline-flex items-center justify-center text-pk-line',
+          'inline-flex items-center justify-center text-line',
           className
         )}
       >

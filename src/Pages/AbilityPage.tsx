@@ -55,7 +55,7 @@ export default function AbilityPage() {
           <ul className="space-y-2 t-body">
             {ability.effect_changes.map((change) => (
               <li key={change.version_group.name}>
-                <span className="t-small text-pk-muted">
+                <span className="t-small text-muted">
                   Before {versionGroupLabel(change.version_group.name)}:
                 </span>{' '}
                 {englishEffect(change.effect_entries)?.effect}

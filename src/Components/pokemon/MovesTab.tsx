@@ -156,7 +156,7 @@ export default function MovesTab({
       }
     >
       {game && !wanted && (
-        <p className="mb-3 t-body text-pk-muted">
+        <p className="mb-3 t-body text-muted">
           No moves are recorded for {versionGroupLabel(game)}, so these are from{' '}
           {versionGroupLabel(selectedGame)}.
         </p>

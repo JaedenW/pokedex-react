@@ -29,7 +29,7 @@ export default function ItemLinkGrid({
           <li key={item.name}>
             <Link
               to={`/item/${item.name}`}
-              className="flex h-full flex-col items-center rounded-xl border border-pk-line bg-white px-1 pt-2 pb-2 text-center transition hover:border-pk-navy hover:shadow-card"
+              className="flex h-full flex-col items-center row row-hover px-1 pt-2 pb-2 text-center transition"
             >
               <ItemImage name={item.name} className="size-12" />
               <span className="mt-1 w-full t-small leading-tight font-bold break-words">

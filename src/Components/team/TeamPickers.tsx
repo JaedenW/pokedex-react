@@ -91,18 +91,18 @@ function PokemonResults({
                   type="button"
                   disabled={inTeam}
                   onClick={() => onPick(species.name)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-pk-line bg-white px-2 py-1 text-left transition hover:border-pk-navy disabled:opacity-40"
+                  className="flex w-full items-center gap-3 row px-2 py-1 text-left transition hover:border-link disabled:opacity-40"
                 >
                   <FallbackImage
                     sources={[pokemonSpriteUrl, officialArtworkUrl].map((url) =>
                       url(idFromUrl(species.url))
                     )}
-                    className="size-12 shrink-0 object-contain [image-rendering:pixelated]"
+                    className="size-12 shrink-0 object-contain pixels"
                   />
                   <span className="min-w-0 flex-1 t-body leading-tight font-bold">
                     {getDisplayName(species.name)}
                   </span>
-                  <span className="t-small text-pk-muted">
+                  <span className="t-small text-muted">
                     {inTeam
                       ? 'In team'
                       : idFromUrl(species.url) < FIRST_FORM_ID
@@ -178,7 +178,7 @@ function MovePickRow({
         type="button"
         disabled={selected}
         onClick={onPick}
-        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-pk-line bg-white px-3 py-2 text-left transition hover:border-pk-navy disabled:opacity-40"
+        className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 row px-3 py-2 text-left transition hover:border-link disabled:opacity-40"
       >
         <span className="min-w-0 flex-1 basis-full t-body leading-tight font-bold sm:basis-0">
           {getDisplayName(name)}
@@ -187,7 +187,7 @@ function MovePickRow({
         <DamageClassPill
           name={damageClassIn(move, values.type.name, generation)}
         />
-        <span className="ml-auto text-right t-small whitespace-nowrap text-pk-muted sm:w-28">
+        <span className="ml-auto text-right t-small whitespace-nowrap text-muted sm:w-28">
           {values.power ? `${values.power} pow` : '—'}
           {values.accuracy ? ` · ${values.accuracy}` : ''}
         </span>
@@ -263,12 +263,12 @@ function MoveOptions({
             key={name}
             resetKey=""
             fallback={(_, retry) => (
-              <li className="flex items-center justify-between rounded-xl border border-pk-line bg-white px-3 py-2 t-body">
+              <li className="flex items-center justify-between row px-3 py-2 t-body">
                 {getDisplayName(name)}
                 <button
                   type="button"
                   onClick={retry}
-                  className="t-small font-bold text-pk-red underline"
+                  className="t-small font-bold text-danger underline"
                 >
                   Try again
                 </button>
@@ -277,7 +277,7 @@ function MoveOptions({
           >
             <React.Suspense
               fallback={
-                <li className="h-14 animate-pulse rounded-xl bg-pk-line/50" />
+                <li className="h-14 animate-pulse rounded-row bg-line/50" />
               }
             >
               <MovePickRow
@@ -318,8 +318,8 @@ export function MoveChip({
   return (
     <div
       className={cn(
-        'flex items-center gap-2 rounded-xl border bg-white py-1.5 pr-1.5 pl-3',
-        learnable ? 'border-pk-line' : 'border-pk-red/60'
+        'flex items-center gap-2 row py-1.5 pr-1.5 pl-3',
+        learnable ? '' : 'border-danger!'
       )}
     >
       <TypeBadge name={values.type.name} size="sm" linked={false} />
@@ -328,12 +328,12 @@ export function MoveChip({
           {getDisplayName(name)}
         </span>
         {!learnable && (
-          <span className="block t-label leading-tight text-pk-red">
+          <span className="block t-label leading-tight text-danger">
             Not in this game
           </span>
         )}
       </span>
-      <span className="t-label text-pk-muted">
+      <span className="t-label text-muted">
         {values.power
           ? values.power
           : move.damage_class.name === 'status'
@@ -345,7 +345,7 @@ export function MoveChip({
         onClick={onRemove}
         aria-label={`Remove ${getDisplayName(name)}`}
         className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-full text-pk-muted transition hover:bg-pk-red hover:text-white'
+          'flex size-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-danger hover:text-on-danger'
         )}
       >
         <CloseIcon className="size-4" />

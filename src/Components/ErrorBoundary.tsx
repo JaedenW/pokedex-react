@@ -15,11 +15,11 @@ function ErrorView({ error, onRetry }: { error: Error; onRetry: () => void }) {
 
   return (
     <Page>
-      <div className="ds-frame px-5 py-14 text-center">
-        <h1 className="t-h1 text-pk-ink">
+      <div className="frame px-5 py-14 text-center">
+        <h1 className="t-h1 text-ink">
           {notFound ? 'Nothing found here' : 'Something went wrong'}
         </h1>
-        <p className="mx-auto mt-2 max-w-md t-body text-pk-muted">
+        <p className="mx-auto mt-2 max-w-md t-body text-muted">
           {notFound
             ? "That page doesn't exist in the Pokédex."
             : isChunkError(error)
@@ -123,9 +123,9 @@ export function PartBoundary({
       fallback={(_, retry) => (
         <div
           role="alert"
-          className={`flex flex-wrap items-center justify-center gap-3 rounded-xl border-2 border-dashed border-pk-line px-4 py-5 text-center ${className}`}
+          className={`flex flex-wrap items-center justify-center gap-3 rounded-row border-2 border-dashed border-line px-4 py-5 text-center ${className}`}
         >
-          <p className="t-body text-pk-muted">This part didn’t load.</p>
+          <p className="t-body text-muted">This part didn’t load.</p>
           <button
             type="button"
             onClick={retry}

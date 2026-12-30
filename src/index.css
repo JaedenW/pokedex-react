@@ -1,144 +1,204 @@
 @import 'tailwindcss';
+@import './theme/looks.css';
 
 /* a phone on its side */
 @custom-variant short (@media (max-height: 30rem));
+/* the two looks, for the few places where a class has to know */
+@custom-variant modern (:root[data-look='modern'] &);
+@custom-variant game (:root[data-look='game'] &);
 
 /*
-  Design tokens. The palette is the original navy, yellow, cream and red; the
-  rest are tints of it, so every surface and text colour comes from one family.
+  The colour tokens. Their values come from src/theme: ThemeProvider writes one
+  set, for the look in use, onto <html>. The ones here only show until it has.
 */
-@theme {
-  --color-pk-navy: #0a285f;
-  --color-pk-navy-deep: #061a40;
-  --color-pk-yellow: #ffcc00;
-  --color-pk-gold: #d5a100;
-  --color-pk-bronze: #856200; /* gold that reads as text on white */
-  --color-pk-red: #fb1b1b;
-  --color-pk-cream: #e9e7db;
-  --color-pk-silver: #dfdfdf;
-  --color-pk-ink: #1e2742; /* body text */
-  --color-pk-muted: #5f667a; /* secondary text */
-  --color-pk-line: #cbc6ad; /* borders and dividers */
-  --color-pk-navy-light: #1d4a9a; /* top of the glossy navy gradients */
-  --color-pk-paper: #fffef9; /* card surfaces */
-
-  /*
-    DS-era frames: a white inner keyline inside the border and a hard,
-    unblurred drop underneath, like a panel on the touch screen.
-  */
-  --shadow-card: inset 0 0 0 2px #fff, 0 3px 0 rgb(6 26 64 / 0.28);
-  --shadow-lift: inset 0 0 0 2px #fff, 0 5px 0 rgb(6 26 64 / 0.35);
+:root {
+  --backdrop: #ffffff;
+  --page: #ffffff;
+  --surface: #ffffff;
+  --sunken: #f3f3f7;
+  --ink: #16161d;
+  --muted: #5c5c69;
+  --line: #e3e3ea;
+  --frame: #e3e3ea;
+  --link: #16161d;
+  --strong: #16161d;
+  --on-strong: #ffffff;
+  --accent: #16161d;
+  --on-accent: #ffffff;
+  --accent-text: #16161d;
+  --bar: #ffffff;
+  --on-bar: #16161d;
+  --danger: #c42d2c;
+  --on-danger: #ffffff;
+  --good: #1d8146;
 }
-
-/*
-  Type scale. VT323 is a narrow pixel font whose letters look about a third
-  smaller than a normal font at the same size, so every step is larger than the
-  usual scale and each step is a clean multiple of 2px. Steps are roughly 1.2x.
-    label 18 / small 20 / body 24 / h3 28 / h2 36 / h1 40-56 / display 56-80
-*/
-@utility t-display {
-  font-size: clamp(3.5rem, 10vw, 5rem);
-  line-height: 0.9;
-}
-@utility t-h1 {
-  font-size: clamp(2.5rem, 6vw, 3.5rem);
-  line-height: 0.95;
-}
-@utility t-h2 {
-  font-size: 2.25rem;
-  line-height: 1;
-}
-@utility t-h3 {
-  font-size: 1.75rem;
-  line-height: 1.05;
-}
-@utility t-body {
-  font-size: 1.5rem;
-  line-height: 1.25;
-}
-@utility t-small {
-  font-size: 1.25rem;
-  line-height: 1.2;
-}
-@utility t-label {
-  font-size: 1.125rem;
-  line-height: 1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-/*
-  Diamond / Pearl / Platinum menu pieces: thick dark outlines, glossy capsules
-  whose top half is lighter, and text with a hard drop shadow.
-*/
-@utility ds-gloss {
-  background-image: linear-gradient(
-    to bottom,
-    var(--color-pk-navy-light) 0%,
-    var(--color-pk-navy) 49%,
-    var(--color-pk-navy-deep) 50%,
-    var(--color-pk-navy) 100%
-  );
-}
-@utility ds-gloss-yellow {
-  background-image: linear-gradient(
-    to bottom,
-    #ffe880 0%,
-    var(--color-pk-yellow) 49%,
-    #f0b400 50%,
-    #ffd633 100%
-  );
-}
-@utility ds-gloss-silver {
-  background-image: linear-gradient(
-    to bottom,
-    #ffffff 0%,
-    #f1f1f1 49%,
-    #d4d4d4 50%,
-    #e6e6e6 100%
-  );
-}
-/* a rounded window: dark outline, white keyline inside, soft panel fill */
-@utility ds-frame {
-  border: 3px solid var(--color-pk-navy-deep);
-  border-radius: 1.125rem;
-  background-image: linear-gradient(to bottom, #ffffff, #f3f1e6);
-  box-shadow:
-    inset 0 0 0 2px #fff,
-    0 3px 0 rgb(6 26 64 / 0.28);
-}
-/* the glowing selection border the DS cursor draws round a highlighted row */
-@utility ds-frame-hover {
-  &:hover {
-    border-color: var(--color-pk-gold);
-    box-shadow:
-      inset 0 0 0 2px #fff,
-      0 0 0 3px var(--color-pk-yellow),
-      0 5px 0 3px rgb(6 26 64 / 0.28);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --backdrop: #101014;
+    --page: #101014;
+    --surface: #19191f;
+    --ink: #f1f1f6;
+    --bar: #101014;
+    --on-bar: #f1f1f6;
   }
 }
-@utility ds-key {
-  border: 3px solid var(--color-pk-navy-deep);
-  box-shadow:
-    inset 0 0 0 2px rgb(255 255 255 / 0.55),
-    0 3px 0 rgb(6 26 64 / 0.35);
-}
-@utility ds-text {
-  text-shadow: 2px 2px 0 rgb(6 26 64 / 0.22);
-}
-@utility ds-text-dark {
-  text-shadow: 2px 2px 0 rgb(0 0 0 / 0.5);
+
+@theme inline {
+  --color-backdrop: var(--backdrop);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-frame: var(--frame);
+  --color-link: var(--link);
+  --color-strong: var(--strong);
+  --color-on-strong: var(--on-strong);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-text: var(--accent-text);
+  --color-bar: var(--bar);
+  --color-on-bar: var(--on-bar);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-good: var(--good);
+  --color-overlay: rgb(8 8 16 / 0.6);
+
+  --radius-key: var(--key-radius);
+  --radius-row: var(--row-radius);
+  --radius-frame: var(--frame-radius);
+  --radius-badge: var(--badge-radius);
+  --shadow-frame: var(--frame-shadow);
+
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
 }
 
+/* Type scale; the sizes are part of each look, as pixel fonts run small. */
+@utility t-display {
+  font-family: var(--font-display);
+  font-size: var(--fs-display);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+  line-height: 1;
+}
+@utility t-h1 {
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.05;
+}
+@utility t-h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.1;
+}
+@utility t-h3 {
+  font-size: var(--fs-h3);
+  font-weight: var(--heading-weight);
+  letter-spacing: calc(var(--heading-tracking) / 2);
+  line-height: 1.15;
+}
+@utility t-body {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+@utility t-small {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+@utility t-label {
+  font-size: var(--fs-label);
+  letter-spacing: var(--label-tracking);
+  line-height: 1.1;
+  text-transform: var(--label-case);
+}
 /*
   Text in the fixed bars. It stops growing at a share of the screen width, so
   enlarged text can't push a tab off the edge.
 */
 @utility t-bar {
-  font-size: min(1.125rem, 4.8vw);
-  line-height: 1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: min(var(--fs-label), 4.8vw);
+  letter-spacing: var(--label-tracking);
+  line-height: 1.1;
+  text-transform: var(--label-case);
+}
+
+/* a window: the box panels and cards are drawn in */
+@utility frame {
+  border: var(--frame-border) solid var(--frame);
+  border-radius: var(--frame-radius);
+  background-color: var(--surface);
+  box-shadow: var(--frame-shadow);
+}
+@utility frame-hover {
+  &:hover {
+    border-color: var(--accent-text);
+    box-shadow: var(--frame-shadow-hover);
+  }
+}
+/* an entry in a list, inside a window */
+@utility row {
+  border: var(--row-border) solid var(--row-line);
+  border-radius: var(--row-radius);
+  background-color: var(--row-fill);
+}
+@utility row-hover {
+  &:hover {
+    border-color: var(--link);
+    background-color: var(--row-fill-hover);
+  }
+}
+/* buttons, chips and tabs */
+@utility key {
+  border: var(--key-border) solid var(--frame);
+  border-radius: var(--key-radius);
+  background-image: var(--key-gloss);
+  box-shadow: var(--key-shadow);
+}
+@utility key-primary {
+  background-color: var(--strong);
+  color: var(--on-strong);
+}
+@utility key-accent {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+@utility key-plain {
+  background-color: var(--key-plain);
+  color: var(--ink);
+}
+@utility field {
+  border: var(--field-border) solid var(--field-line);
+  border-radius: var(--key-radius);
+  background-color: var(--field-fill);
+  color: var(--ink);
+  &:focus {
+    border-color: var(--accent-text);
+    outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}
+/* the header and the phone tabs */
+@utility bar {
+  border: 0 solid var(--bar-line);
+  background-color: var(--bar);
+  background-image: var(--bar-gloss);
+  color: var(--on-bar);
+}
+/* a stat or progress track, with a <span> or <div> inside as its fill */
+@utility meter {
+  overflow: hidden;
+  border: var(--meter-border) solid var(--frame);
+  border-radius: var(--meter-radius);
+  background-color: var(--meter-fill);
+}
+/* pictures drawn dot by dot stay crisp */
+@utility pixels {
+  image-rendering: pixelated;
 }
 
 /* layout measurements shared by the header, tab bar and scroll area */
@@ -160,46 +220,34 @@
   }
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we keep the previous neutral default.
-*/
 @layer base {
   *,
   ::after,
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-pk-line);
+    border-color: var(--line);
   }
 
   * {
-    font-family: 'VT323', monospace;
     scrollbar-width: thin;
-    scrollbar-color: rgb(10 40 95 / 0.35) transparent;
+    scrollbar-color: color-mix(in srgb, var(--muted) 50%, transparent)
+      transparent;
   }
 
   html {
     -webkit-text-size-adjust: 100%;
+    min-height: 100%;
+    background-color: var(--backdrop);
+    background-image: var(--pattern);
+    background-size: var(--pattern-size, auto);
   }
 
-  /* a faint diamond lattice, like the menu backdrops in Diamond and Pearl */
   body {
-    background-color: var(--color-pk-cream);
-    background-image:
-      repeating-linear-gradient(
-        45deg,
-        transparent 0 38px,
-        rgb(10 40 95 / 0.07) 38px 40px
-      ),
-      repeating-linear-gradient(
-        -45deg,
-        transparent 0 38px,
-        rgb(10 40 95 / 0.07) 38px 40px
-      );
-    color: var(--color-pk-ink);
-    font-size: 1.5rem;
-    line-height: 1.25;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
   }
 
   button,
@@ -209,13 +257,16 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-pk-navy);
+    outline: 3px solid var(--link);
     outline-offset: 2px;
   }
 
-  /* navy would vanish on the navy bars */
-  .on-dark :focus-visible {
-    outline-color: var(--color-pk-yellow);
+  /* the bars and coloured banners need their own colour to show it */
+  .on-bar:not(:root[data-look='modern'] .title-strip) :focus-visible {
+    outline-color: var(--on-bar);
+  }
+  .on-colour :focus-visible {
+    outline-color: #fff;
   }
 
   /* real text fields use a readable sans-serif while you type */
@@ -228,57 +279,35 @@
 }
 
 .progress-line,
-.progress-line:before {
-  height: 5px;
+.progress-line::before {
   width: 100%;
-  margin: 0;
+  height: 4px;
 }
-
 .progress-line {
-  background-color: #ee9191;
-  display: -webkit-flex;
   display: flex;
+  background-color: color-mix(in srgb, var(--accent) 30%, var(--page));
 }
-
-.progress-line:before {
-  background-color: #fb1b1b;
+.progress-line::before {
+  background-color: var(--accent-text);
   content: '';
-  -webkit-animation: running-progress 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   animation: running-progress 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .progress-line:before {
-    -webkit-animation: none;
+  .progress-line::before {
     animation: none;
-  }
-}
-
-@-webkit-keyframes running-progress {
-  0% {
-    margin-left: 0px;
-    margin-right: 100%;
-  }
-  50% {
-    margin-left: 25%;
-    margin-right: 0%;
-  }
-  100% {
-    margin-left: 100%;
-    margin-right: 0;
   }
 }
 @keyframes running-progress {
   0% {
-    margin-left: 0px;
     margin-right: 100%;
+    margin-left: 0;
   }
   50% {
-    margin-left: 25%;
     margin-right: 0%;
+    margin-left: 25%;
   }
   100% {
-    margin-left: 100%;
     margin-right: 0;
+    margin-left: 100%;
   }
 }

@@ -92,7 +92,7 @@ export default function AbilitiesPage() {
               <li key={ability.name}>
                 <Link
                   to={`/ability/${ability.name}`}
-                  className="block ds-frame ds-frame-hover px-4 py-2.5 t-body font-bold transition"
+                  className="block frame frame-hover px-4 py-2.5 t-body font-bold transition"
                 >
                   {getDisplayName(ability.name)}
                 </Link>

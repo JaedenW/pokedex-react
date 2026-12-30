@@ -49,14 +49,14 @@ export const PokeballIcon = ({
     <circle cx="12" cy="12" r="9" fill={filled ? 'currentColor' : 'none'} />
     <path
       d="M3 12h6M15 12h6"
-      stroke={filled ? 'var(--color-pk-yellow)' : 'currentColor'}
+      stroke={filled ? 'var(--accent)' : 'currentColor'}
     />
     <circle
       cx="12"
       cy="12"
       r="3"
-      fill={filled ? 'var(--color-pk-yellow)' : 'none'}
-      stroke={filled ? 'var(--color-pk-yellow)' : 'currentColor'}
+      fill={filled ? 'var(--accent)' : 'none'}
+      stroke={filled ? 'var(--accent)' : 'currentColor'}
     />
   </Icon>
 );
@@ -162,5 +162,39 @@ export const PokeballOutline = (p: IconProps) => (
     <circle cx="50" cy="50" r="44" />
     <path d="M6 50h31M63 50h31" />
     <circle cx="50" cy="50" r="13" />
+  </Icon>
+);
+
+export const SunIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+  </Icon>
+);
+
+export const MoonIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z" />
+  </Icon>
+);
+
+export const SystemIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="18" height="12" rx="2" />
+    <path d="M8 20h8M12 16v4" />
+  </Icon>
+);
+
+export const GamepadIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="2" y="7" width="20" height="11" rx="5.5" />
+    <path d="M7.5 10.5v4M5.5 12.5h4M15.5 14h.01M18 11h.01" />
+  </Icon>
+);
+
+export const PaletteIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3a9 9 0 100 18c1.4 0 2-.9 2-1.8 0-1.4-1-1.6-1-2.7 0-.9.7-1.5 1.7-1.5H17a4 4 0 004-4c0-4.4-4-8-9-8z" />
+    <path d="M7.5 11.5h.01M10.5 7.5h.01M15 7.5h.01" />
   </Icon>
 );

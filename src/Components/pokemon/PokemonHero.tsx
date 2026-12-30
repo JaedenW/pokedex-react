@@ -6,12 +6,14 @@ import {
   formLabel,
   formatDexNumber,
 } from '../../Utils/text';
-import { typeColours } from '../../Utils/typeColours';
+import { DEFAULT_TYPE_COLOUR, typeColours } from '../../Utils/typeColours';
+import { deepen } from '../../theme/colour';
+import { useTheme } from '../../theme/ThemeProvider';
+import GameStage from '../GameStage';
 import { officialArtworkUrl } from '../../api/sprites';
-import { cn } from '../../Utils/cn';
 import FallbackImage from '../FallbackImage';
 import TypeBadge from '../TypeBadge';
-import { SoundIcon, SparkleIcon, TeamIcon } from '../Icons';
+import { PokeballOutline, SoundIcon, SparkleIcon, TeamIcon } from '../Icons';
 import { buttonClass } from '../ui';
 import { memberTypesInGeneration } from '../../Utils/teamPlan';
 import type { Pokemon, PokemonSpecies } from '../../types/pokeapi';
@@ -75,41 +77,124 @@ export default function PokemonHero({
   teamHref,
   generation,
 }: PokemonHeroProps) {
+  const { look } = useTheme();
   const [shiny, setShiny] = React.useState(false);
   const types = generation
     ? memberTypesInGeneration(pokemon, generation)
     : pokemon.types.map((t) => t.type.name);
-  const primary = typeColours[types[0]] ?? '#a8a77a';
-  const secondary = typeColours[types[1]] ?? primary;
+  const colour = typeColours[types[0]] ?? DEFAULT_TYPE_COLOUR;
   const artwork = pokemon.sprites.other?.['official-artwork'];
   const key = shiny ? 'front_shiny' : 'front_default';
   const displayName = englishName(species.names, species.name);
   const form = formLabel(pokemon.name, species.name);
   const genus = firstEnglish(species.genera)?.genus;
+  const alt = `${displayName}${form === 'Default' ? '' : ` (${form})`}`;
+
+  const numbers = (
+    <p className="t-label">
+      {dexNumber !== undefined && (
+        <>
+          {dexLabel} {formatDexNumber(dexNumber)} ·{' '}
+        </>
+      )}
+      National {formatDexNumber(species.id)}
+    </p>
+  );
+  const kind = (
+    <p className="t-body">
+      {genus}
+      {form !== 'Default' && ` · ${form}`}
+    </p>
+  );
+  const badges = (
+    <div className="flex flex-wrap items-center gap-2">
+      {types.map((type) => (
+        <TypeBadge key={type} name={type} size="lg" icon />
+      ))}
+      {[
+        species.is_legendary && 'Legendary',
+        species.is_mythical && 'Mythical',
+        species.is_baby && 'Baby',
+      ].map(
+        (label) =>
+          label && (
+            <span
+              key={label}
+              className="inline-flex h-11 items-center rounded-badge bg-accent px-4 t-label font-bold text-on-accent"
+            >
+              {label}
+            </span>
+          )
+      )}
+    </div>
+  );
+  const buttons = (
+    <div className="flex flex-wrap items-center gap-2">
+      <Link
+        to={teamHref}
+        className={buttonClass(look === 'game' ? 'primary' : 'secondary', 'md')}
+      >
+        <TeamIcon className="size-5" />
+        Plan a team
+      </Link>
+      {canPlayOgg && pokemon.cries.latest && (
+        <CryButton url={pokemon.cries.latest} />
+      )}
+      <button
+        type="button"
+        aria-pressed={shiny}
+        onClick={() => setShiny((value) => !value)}
+        className={buttonClass(shiny ? 'accent' : 'secondary', 'md')}
+      >
+        <SparkleIcon className="size-5" />
+        Shiny
+      </button>
+    </div>
+  );
+
+  if (look === 'game') {
+    return (
+      <article className="overflow-hidden frame p-2 sm:p-3">
+        <div className="title-strip px-4 py-3 sm:px-6">
+          {numbers}
+          <h1 className="mt-1 t-display break-words">{displayName}</h1>
+        </div>
+        <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 sm:mt-3 sm:gap-3 md:grid-cols-2">
+          <GameStage
+            pokemon={pokemon}
+            speciesId={species.id}
+            colour={colour}
+            shiny={shiny}
+            alt={alt}
+            className="h-64 sm:h-80"
+          />
+          <div className="flex flex-col justify-center gap-4 p-3 sm:p-5">
+            {kind}
+            {badges}
+            {buttons}
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   return (
-    <article className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
-      <div
-        className="relative overflow-hidden ds-frame"
-        style={{
-          background: `radial-gradient(circle at 50% 58%, #ffffffb3 0%, transparent 62%), linear-gradient(150deg, ${primary}88, ${secondary}44)`,
-        }}
-      >
-        <span className="pointer-events-none absolute top-3 left-5 t-display text-pk-ink/12">
-          {formatDexNumber(dexNumber ?? species.id)}
-        </span>
-        <button
-          type="button"
-          aria-pressed={shiny}
-          onClick={() => setShiny((value) => !value)}
-          className={cn(
-            buttonClass(shiny ? 'accent' : 'secondary', 'sm'),
-            'absolute top-4 right-4 z-10'
-          )}
-        >
-          <SparkleIcon className="size-5" />
-          Shiny
-        </button>
+    <article
+      className="on-colour relative overflow-hidden rounded-frame text-white"
+      style={{ backgroundColor: deepen(colour) }}
+    >
+      <PokeballOutline
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 -bottom-32 size-[34rem] opacity-15"
+      />
+      <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-2 p-6 sm:p-10 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="space-y-4">
+          {numbers}
+          <h1 className="t-display break-words">{displayName}</h1>
+          {kind}
+          {badges}
+          {buttons}
+        </div>
         <FallbackImage
           key={`${pokemon.id}${key}`}
           lazy={false}
@@ -120,58 +205,9 @@ export default function PokemonHero({
             pokemon.sprites[key],
             officialArtworkUrl(species.id, shiny),
           ]}
-          alt={`${displayName}${form === 'Default' ? '' : ` (${form})`}`}
-          className="relative mx-auto my-6 flex size-48 max-w-full object-contain drop-shadow-xl sm:my-8 sm:size-80"
+          alt={alt}
+          className="mx-auto flex size-64 max-w-full object-contain sm:size-96"
         />
-      </div>
-
-      <div className="flex flex-col justify-center ds-frame p-[min(1.25rem,5vw)] sm:p-8">
-        <p className="t-label text-pk-muted">
-          {dexNumber !== undefined && (
-            <>
-              {dexLabel} {formatDexNumber(dexNumber)} ·{' '}
-            </>
-          )}
-          National {formatDexNumber(species.id)}
-        </p>
-        <h1 className="mt-2 t-display break-words text-pk-ink">
-          {displayName}
-        </h1>
-        <p className="mt-2 t-body text-pk-muted">
-          {genus}
-          {form !== 'Default' && ` · ${form}`}
-        </p>
-
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          {types.map((type) => (
-            <TypeBadge key={type} name={type} size="lg" icon />
-          ))}
-          {species.is_legendary && (
-            <span className="inline-flex h-11 items-center rounded-lg bg-[#ffd500] px-4 t-label font-bold text-pk-ink">
-              Legendary
-            </span>
-          )}
-          {species.is_mythical && (
-            <span className="inline-flex h-11 items-center rounded-lg bg-[#855AC9] px-4 t-label font-bold text-white">
-              Mythical
-            </span>
-          )}
-          {species.is_baby && (
-            <span className="inline-flex h-11 items-center rounded-lg bg-pink-300 px-4 t-label font-bold text-pk-ink">
-              Baby
-            </span>
-          )}
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <Link to={teamHref} className={buttonClass('primary', 'md')}>
-            <TeamIcon className="size-5" />
-            Plan a team
-          </Link>
-          {canPlayOgg && pokemon.cries.latest && (
-            <CryButton url={pokemon.cries.latest} />
-          )}
-        </div>
       </div>
     </article>
   );

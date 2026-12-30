@@ -36,7 +36,7 @@ export default function GamesPage() {
                     current={item.name === game}
                     badge={
                       item.name === game ? (
-                        <Pill colour="#0a285f">Selected</Pill>
+                        <Pill strong>Selected</Pill>
                       ) : undefined
                     }
                   >

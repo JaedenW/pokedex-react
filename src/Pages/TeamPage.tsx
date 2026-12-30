@@ -201,7 +201,7 @@ export default function TeamPage() {
       <Panel className="mb-4">
         <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-60 flex-1">
-            <p className="mb-1.5 t-label text-pk-muted">Game</p>
+            <p className="mb-1.5 t-label text-muted">Game</p>
             <SelectBox
               label="Game"
               value={(selection.pending && selection.shownGame) || game}
@@ -214,9 +214,9 @@ export default function TeamPage() {
               ))}
             </SelectBox>
           </div>
-          <p className="flex-[2_1_16rem] t-small text-pk-muted">
+          <p className="flex-[2_1_16rem] t-small text-muted">
             Uses the rules of{' '}
-            <strong className="text-pk-ink">Generation {generation}</strong>:{' '}
+            <strong className="text-ink">Generation {generation}</strong>:{' '}
             {typesInGeneration(generation).length} types,{' '}
             {roster
               ? `${roster.size} Pokémon in its regional Pokédex`
@@ -230,7 +230,7 @@ export default function TeamPage() {
               className={buttonClass('secondary', 'md')}
             >
               {copied === 'done' ? (
-                <CheckIcon className="size-5 text-green-600" />
+                <CheckIcon className="size-5 text-good" />
               ) : (
                 <LinkIcon className="size-5" />
               )}
@@ -254,10 +254,10 @@ export default function TeamPage() {
           </div>
         </div>
         {copied === 'failed' && (
-          <p className="mt-3 t-small text-pk-red">{COPY_FAILED}</p>
+          <p className="mt-3 t-small text-danger">{COPY_FAILED}</p>
         )}
         {gameParam !== null && !urlGame && (
-          <p role="status" className="mt-3 t-small text-pk-muted">
+          <p role="status" className="mt-3 t-small text-muted">
             The link names a game that doesn’t exist, so this uses{' '}
             {versionGroupLabel(game)}.
           </p>
@@ -287,7 +287,7 @@ export default function TeamPage() {
           }
         >
           {unknown.length > 0 && (
-            <p role="status" className="mb-3 t-body text-pk-muted">
+            <p role="status" className="mb-3 t-body text-muted">
               Left out, as no Pokémon or move has that name:{' '}
               {unknown.map((name) => getDisplayName(name)).join(', ')}.
             </p>
@@ -313,7 +313,7 @@ export default function TeamPage() {
                 >
                   <React.Suspense
                     fallback={
-                      <li className="h-72 animate-pulse rounded-xl bg-pk-line/50" />
+                      <li className="h-72 animate-pulse rounded-row bg-line/50" />
                     }
                   >
                     <MemberCard
@@ -388,9 +388,9 @@ function FailedMember({
   onRemove: () => void;
 }) {
   return (
-    <li role="alert" className="ds-frame p-4">
+    <li role="alert" className="frame p-4">
       <p className="t-h3">{getDisplayName(name)}</p>
-      <p className="mt-1 t-body text-pk-muted">This Pokémon didn’t load.</p>
+      <p className="mt-1 t-body text-muted">This Pokémon didn’t load.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"

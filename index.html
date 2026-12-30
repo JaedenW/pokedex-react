@@ -3,15 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="/favicon.png" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=VT323&display=swap"
-    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <script>
+      // The look last used, put back before the first paint. ThemeProvider
+      // writes this and has the final say once the app has started.
+      try {
+        const paint = JSON.parse(localStorage.getItem('pokedex.paint'));
+        if (paint) {
+          document.documentElement.style.cssText = paint.css;
+          Object.assign(document.documentElement.dataset, paint.data);
+          const fonts = document.createElement('link');
+          fonts.id = 'theme-fonts';
+          fonts.rel = 'stylesheet';
+          fonts.href = paint.fonts;
+          document.head.append(fonts);
+        }
+      } catch {}
+    </script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0a285f" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="A game companion Pokédex: every Pokémon, move, ability and item, type matchups, and a team builder"

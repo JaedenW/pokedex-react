@@ -3,6 +3,8 @@ import { BrowserRouter as Router } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SearchProvider } from './Utils/SearchContext';
 import { SelectionProvider } from './Utils/selection';
+import { AppearanceProvider } from './Components/Appearance';
+import { ThemeProvider } from './theme/ThemeProvider';
 import { HttpError } from './Utils/fetchJson';
 
 // PokeAPI data is static, so cached responses never go stale
@@ -25,7 +27,11 @@ function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <Router>
         <SelectionProvider>
-          <SearchProvider>{children}</SearchProvider>
+          <ThemeProvider>
+            <AppearanceProvider>
+              <SearchProvider>{children}</SearchProvider>
+            </AppearanceProvider>
+          </ThemeProvider>
         </SelectionProvider>
       </Router>
     </QueryClientProvider>

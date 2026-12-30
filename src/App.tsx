@@ -4,6 +4,7 @@ import Navbar from './Components/Navbar';
 import BottomTabs from './Components/BottomTabs';
 import ErrorBoundary from './Components/ErrorBoundary';
 import ProgressIndicator from './Components/ProgressIndicator';
+import { AppearanceDialog } from './Components/Appearance';
 import SearchPalette from './Components/SearchPalette';
 import { Loading, buttonClass } from './Components/ui';
 import { useScrollRestoration } from './Hooks/useScrollRestoration';
@@ -64,7 +65,7 @@ function App() {
           event.preventDefault(); // a hash would add a history entry
           scrollRef.current?.focus();
         }}
-        className="fixed top-2 left-2 z-50 -translate-y-20 rounded-full ds-gloss-yellow px-5 py-2 t-body font-bold text-pk-navy ds-key focus:translate-y-0"
+        className="fixed top-2 left-2 z-50 -translate-y-20 key key-accent px-5 py-2 t-body font-bold focus:translate-y-0"
       >
         Skip to content
       </a>
@@ -128,7 +129,7 @@ function App() {
       {problem && (
         <div
           role="alert"
-          className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+0.75rem)] z-[70] mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 ds-frame py-2 pr-2 pl-5 lg:bottom-4"
+          className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+0.75rem)] z-[70] mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 frame py-2 pr-2 pl-5 lg:bottom-4"
         >
           <p className="t-body">{problem}</p>
           <button
@@ -143,6 +144,7 @@ function App() {
       <p id={ANNOUNCER_ID} role="status" className="sr-only" />
       <SearchPalette />
       <GameSelectorModal />
+      <AppearanceDialog />
     </>
   );
 }

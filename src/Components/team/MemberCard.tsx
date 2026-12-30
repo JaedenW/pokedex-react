@@ -57,10 +57,10 @@ export default function MemberCard({
     if (focusIsLost()) (addRef.current ?? nameRef.current)?.focus();
   }, [member.moves]);
   const control =
-    'flex size-9 items-center justify-center rounded-full border border-pk-line bg-white transition hover:border-pk-navy aria-disabled:opacity-30 aria-disabled:hover:border-pk-line';
+    'flex size-9 items-center justify-center rounded-key border border-line bg-surface transition hover:border-link aria-disabled:opacity-30 aria-disabled:hover:border-line';
 
   return (
-    <li className="min-w-0 ds-frame p-4">
+    <li className="min-w-0 frame p-4">
       <div className="flex items-start gap-3">
         <FallbackImage
           sources={[
@@ -83,7 +83,7 @@ export default function MemberCard({
             ))}
           </div>
           {!available && (
-            <p className="mt-1.5 t-small font-bold text-pk-red">
+            <p className="mt-1.5 t-small font-bold text-danger">
               Not in this game
             </p>
           )}
@@ -95,7 +95,7 @@ export default function MemberCard({
           <PartBoundary key={move} className="py-2">
             <React.Suspense
               fallback={
-                <div className="h-12 animate-pulse rounded-xl bg-pk-line/50" />
+                <div className="h-12 animate-pulse rounded-row bg-line/50" />
               }
             >
               <MoveChip
@@ -115,7 +115,7 @@ export default function MemberCard({
             ref={addRef}
             type="button"
             onClick={() => setPicking(true)}
-            className="flex h-11 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-pk-line t-small font-bold text-pk-muted transition hover:border-pk-navy hover:text-pk-navy"
+            className="flex h-11 items-center justify-center gap-1.5 rounded-row border-2 border-dashed border-line t-small font-bold text-muted transition hover:border-link hover:text-link"
           >
             <PlusIcon className="size-4" />
             Add move ({member.moves.length}/{MAX_MOVES})
@@ -123,7 +123,7 @@ export default function MemberCard({
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between border-t border-pk-line pt-3">
+      <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
         <div className="flex gap-1.5">
           <button
             type="button"
@@ -152,7 +152,7 @@ export default function MemberCard({
           id={`remove-${member.name}`}
           onClick={onRemove}
           aria-label={`Remove ${name} from the team`}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 t-small font-bold text-pk-muted transition hover:bg-pk-red hover:text-white"
+          className="inline-flex h-9 items-center gap-1.5 rounded-key px-3 t-small font-bold text-muted transition hover:bg-danger hover:text-on-danger"
         >
           <CloseIcon className="size-4" />
           Remove

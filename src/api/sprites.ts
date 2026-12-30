@@ -30,6 +30,26 @@ export const officialArtworkUrl = (id: number, shiny = false) =>
 export const pokemonSpriteUrl = (id: number, shiny = false) =>
   `${SPRITES}/pokemon/${shiny ? 'shiny/' : ''}${id}.png`;
 
+/** A Pokémon as drawn in one game. */
+export const versionSpriteUrl = (
+  {
+    generation,
+    game,
+    transparent = false,
+    extension,
+  }: {
+    generation: string;
+    game: string;
+    transparent?: boolean;
+    extension: string;
+  },
+  id: number
+) =>
+  `${SPRITES}/pokemon/versions/${generation}/${game}/${transparent ? 'transparent/' : ''}${id}.${extension}`;
+
+export const homeRenderUrl = (id: number, shiny = false) =>
+  `${SPRITES}/pokemon/other/home/${shiny ? 'shiny/' : ''}${id}.png`;
+
 export const itemSpriteUrl = (name: string) => `${SPRITES}/items/${name}.png`;
 
 // Round type symbol (Sword & Shield art)

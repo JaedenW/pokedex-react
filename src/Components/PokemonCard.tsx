@@ -1,17 +1,14 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
-import { pathFromUrl, useApi } from '../api/pokeapi';
-import { useGame } from '../Hooks/useGame';
-import { memberTypesInGeneration } from '../Utils/teamPlan';
-import { getDefaultVariety } from '../Utils/species';
 import { pokemonHref } from '../Utils/dex';
 import { formatDexNumber, getDisplayName } from '../Utils/text';
-import { typeColours } from '../Utils/typeColours';
+import { DEFAULT_TYPE_COLOUR, typeColours } from '../Utils/typeColours';
+import { officialArtworkUrl } from '../api/sprites';
+import { usePokemonOf } from '../Hooks/usePokemonOf';
+import { cn } from '../Utils/cn';
+import FallbackImage from './FallbackImage';
 import TypeBadge from './TypeBadge';
-import type {
-  NamedAPIResource,
-  Pokemon,
-  PokemonSpecies,
-} from '../types/pokeapi';
+import type { NamedAPIResource } from '../types/pokeapi';
 
 export interface GridEntry {
   species: NamedAPIResource;
@@ -19,54 +16,56 @@ export interface GridEntry {
   number: number;
 }
 
-/** A soft glow of the Pokémon's type behind its sprite. */
-const typeGlow = (type?: string) => {
-  const colour = (type && typeColours[type]) || '#a8a77a';
-  return `radial-gradient(circle at 50% 78%, ${colour}66 0%, ${colour}1f 55%, transparent 100%)`;
-};
-
-export default function PokemonCard({ species, number }: GridEntry) {
+/** One Pokémon on a tile of its type's colour. */
+export default function PokemonCard({
+  species,
+  number,
+  featured = false,
+}: GridEntry & {
+  /** Drawn large, at the head of the list */
+  featured?: boolean;
+}) {
   const { name, url } = species;
-  const displayName = getDisplayName(name);
-  const speciesData = useApi<PokemonSpecies>(pathFromUrl(url));
-  const pokemon = useApi<Pokemon>(
-    pathFromUrl(getDefaultVariety(speciesData).pokemon.url)
-  );
-  const { generation } = useGame();
-  const types = generation
-    ? memberTypesInGeneration(pokemon, generation)
-    : pokemon.types.map((t) => t.type.name);
+  const { pokemon, types } = usePokemonOf(url);
 
   return (
     <Link
       to={pokemonHref(name)}
-      className="group block overflow-hidden ds-frame ds-frame-hover transition motion-safe:hover:-translate-y-1"
+      className="group type-tile relative flex h-full min-h-44 flex-col overflow-hidden rounded-frame p-4 transition motion-safe:hover:-translate-y-1"
+      style={
+        {
+          '--type': typeColours[types[0]] ?? DEFAULT_TYPE_COLOUR,
+        } as CSSProperties
+      }
     >
-      <div
-        className="relative grid h-36 place-items-center"
-        style={{ background: typeGlow(types[0]) }}
+      <h2
+        className={cn(
+          'relative z-10 truncate',
+          featured ? 't-h3 sm:t-h1' : 't-h3'
+        )}
       >
-        <span className="absolute top-1.5 left-1.5 rounded-full border-2 border-pk-navy-deep ds-gloss px-2.5 pt-0.5 pb-0 t-label text-white ds-text-dark">
-          {formatDexNumber(number)}
-        </span>
-        <img
-          className="size-28 object-contain transition motion-safe:group-hover:scale-110"
-          src={pokemon.sprites.front_default ?? undefined}
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
-      <div className="border-t-[3px] border-pk-navy-deep bg-linear-to-b from-white to-pk-silver px-3 pt-2.5 pb-3 text-center">
-        <h2 className="truncate t-h3 text-pk-ink ds-text max-[24rem]:text-2xl">
-          {displayName}
-        </h2>
-        <div className="mt-2 flex h-7 justify-center gap-1.5">
-          {types.map((type) => (
-            <TypeBadge key={type} name={type} linked={false} size="sm" />
-          ))}
-        </div>
-      </div>
+        {getDisplayName(name)}
+      </h2>
+      <span className="relative z-10 mt-0.5 t-label">
+        {formatDexNumber(number)}
+      </span>
+      <FallbackImage
+        sources={[
+          officialArtworkUrl(pokemon.id),
+          pokemon.sprites.front_default,
+        ]}
+        className={cn(
+          'mt-auto ml-auto object-contain transition motion-safe:group-hover:scale-105',
+          featured
+            ? '-mr-2 size-24 sm:mr-0 sm:size-72'
+            : '-mr-2 size-24 sm:mr-0 sm:size-32'
+        )}
+      />
+      <span className="absolute bottom-3 left-3 z-10 flex flex-col items-start gap-1">
+        {types.map((type) => (
+          <TypeBadge key={type} name={type} linked={false} size="sm" />
+        ))}
+      </span>
     </Link>
   );
 }

@@ -18,14 +18,16 @@ export function Page({
   wide?: boolean;
 }) {
   return (
-    <div
-      className={cn(
-        'mx-auto w-full px-[min(1rem,4vw)] py-5 sm:px-6 sm:py-8 lg:px-8',
-        wide ? 'max-w-7xl' : 'max-w-6xl',
-        className
-      )}
-    >
-      {children}
+    <div className="game:px-[min(0.5rem,2vw)] game:py-3 game:sm:px-4 game:sm:py-5">
+      <div
+        className={cn(
+          'screen mx-auto w-full px-[min(1rem,4vw)] py-5 sm:px-6 sm:py-8 lg:px-8',
+          wide ? 'max-w-7xl' : 'max-w-6xl',
+          className
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -44,15 +46,11 @@ export function Panel({
   actions?: ReactNode;
 }) {
   return (
-    <section className={cn('ds-frame', className)}>
+    <section className={cn('frame', className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
           {title && (
-            <h2 className="inline-flex items-center gap-2 rounded-full border-[3px] border-pk-navy-deep ds-gloss px-4 pt-0.5 pb-0 t-h3 text-white shadow-[inset_0_0_0_2px_rgb(255_255_255/0.35)] ds-text-dark">
-              <span
-                aria-hidden="true"
-                className="size-2.5 shrink-0 rotate-45 bg-pk-yellow"
-              />
+            <h2 className="inline-flex items-center gap-2 t-h3 text-ink game:key game:key-primary game:px-4 game:py-1">
               {title}
             </h2>
           )}
@@ -144,7 +142,7 @@ export function ResultCount({
   className?: string;
 }) {
   return (
-    <p role="status" className={cn('t-small text-pk-muted', className)}>
+    <p role="status" className={cn('t-small text-muted', className)}>
       {children}
     </p>
   );
@@ -158,9 +156,9 @@ export function EmptyState({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border-2 border-dashed border-pk-line px-4 py-12 text-center">
-      <p className="t-h3 text-pk-ink">{title}</p>
-      {children && <div className="mt-2 t-body text-pk-muted">{children}</div>}
+    <div className="rounded-row border-2 border-dashed border-line px-4 py-12 text-center">
+      <p className="t-h3 text-ink">{title}</p>
+      {children && <div className="mt-2 t-body text-muted">{children}</div>}
     </div>
   );
 }
@@ -168,11 +166,11 @@ export function EmptyState({
 /* ---------- controls ---------- */
 
 const BUTTON_BASE =
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap transition max-w-full motion-safe:active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-40';
+  'inline-flex shrink-0 items-center justify-center gap-2 font-bold whitespace-nowrap transition max-w-full motion-safe:active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-40';
 const BUTTON_VARIANT = {
-  primary: 'ds-gloss ds-key ds-text-dark text-white hover:brightness-110',
-  accent: 'ds-gloss-yellow ds-key text-pk-navy hover:brightness-105',
-  secondary: 'ds-gloss-silver ds-key text-pk-ink hover:brightness-105',
+  primary: 'key-primary key hover:brightness-110',
+  accent: 'key-accent key hover:brightness-105',
+  secondary: 'key-plain key text-ink hover:brightness-105',
 };
 const BUTTON_SIZE = {
   sm: 'h-10 px-4 t-small',
@@ -202,8 +200,6 @@ export function Chip({
   colour?: string;
   className?: string;
 }) {
-  // a coloured chip takes whichever text colour reads on it
-  const text = active && colour ? textOn(colour) : null;
   return (
     <button
       type="button"
@@ -212,23 +208,15 @@ export function Chip({
       style={
         active && colour
           ? {
-              color: text ?? undefined,
+              // whichever text colour reads on it
+              color: textOn(colour),
               backgroundColor: colour,
-              backgroundImage:
-                'linear-gradient(to bottom, rgb(255 255 255 / 0.35) 50%, transparent 50%)',
             }
           : undefined
       }
       className={cn(
-        'inline-flex h-10 max-w-full shrink-0 items-center rounded-full px-4 t-small font-bold whitespace-nowrap ds-key transition',
-        active
-          ? cn(
-              'ds-gloss',
-              text === null || text === '#ffffff'
-                ? 'text-white ds-text-dark'
-                : ''
-            )
-          : 'ds-gloss-silver text-pk-ink hover:brightness-105',
+        'inline-flex h-10 max-w-full shrink-0 items-center key px-4 t-small font-bold whitespace-nowrap transition',
+        active ? 'key-primary' : 'key-plain text-ink hover:brightness-105',
         className
       )}
     >
@@ -306,10 +294,10 @@ export function Tabs<T extends string>({
           tabIndex={tab.id === value ? 0 : -1}
           onClick={() => onChange(tab.id)}
           className={cn(
-            'h-11 shrink-0 rounded-full px-5 t-body font-bold whitespace-nowrap ds-key transition',
+            'h-11 shrink-0 key px-5 t-body font-bold whitespace-nowrap transition',
             tab.id === value
-              ? 'ds-gloss-yellow text-pk-navy'
-              : 'ds-gloss-silver text-pk-muted hover:text-pk-ink'
+              ? 'key-accent'
+              : 'key-plain text-muted hover:text-ink'
           )}
         >
           {tab.label}
@@ -343,8 +331,7 @@ export function TabPanel({
   );
 }
 
-const FIELD =
-  'h-12 w-full rounded-full border-[3px] border-pk-navy-deep bg-white font-sans text-pk-ink shadow-[inset_0_3px_0_rgb(10_40_95/0.18)] transition placeholder:text-pk-muted focus:border-pk-gold focus:ring-3 focus:ring-pk-yellow focus:outline-none';
+const FIELD = 'field h-12 w-full transition placeholder:text-muted';
 
 export function SearchInput({
   value,
@@ -362,7 +349,7 @@ export function SearchInput({
   return (
     <label className={cn('relative block', className)}>
       <span className="sr-only">{label}</span>
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-pk-muted" />
+      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted" />
       <input
         type="search"
         value={value}
@@ -404,18 +391,26 @@ export function SelectBox({
 
 export function Pill({
   children,
-  colour = '#8a8fa0',
+  colour,
+  strong = false,
   className,
 }: {
   children: ReactNode;
   colour?: string;
+  /** Stands out in the main colour of the look */
+  strong?: boolean;
   className?: string;
 }) {
   return (
     <span
       style={{ backgroundColor: colour }}
       className={cn(
-        'inline-flex h-7 items-center rounded-md px-2.5 t-label font-bold text-white ring-1 ring-black/20 ring-inset',
+        'inline-flex h-7 items-center rounded-badge px-2.5 t-label font-bold whitespace-nowrap',
+        colour
+          ? 'text-white'
+          : strong
+            ? 'bg-strong text-on-strong'
+            : 'bg-sunken text-ink',
         className
       )}
     >
@@ -433,9 +428,9 @@ export function StatTile({
   value: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border-[3px] border-pk-navy-deep/70 bg-white p-3 text-center shadow-[inset_0_0_0_2px_#fff,0_2px_0_rgb(6_26_64/0.2)]">
-      <dt className="t-label text-pk-muted">{label}</dt>
-      <dd className="mt-1.5 t-h3 text-pk-ink">{value}</dd>
+    <div className="row p-3 text-center">
+      <dt className="t-label text-muted">{label}</dt>
+      <dd className="mt-1.5 t-h3 text-ink">{value}</dd>
     </div>
   );
 }
@@ -466,7 +461,7 @@ export function Modal({
   return createPortal(
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[60] bg-pk-navy-deep/60 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] bg-overlay backdrop-blur-sm"
       onMouseDown={onClose}
     >
       <div
@@ -477,17 +472,17 @@ export function Modal({
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
         className={cn(
-          'absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col overflow-hidden rounded-t-3xl border-[3px] border-b-0 border-pk-navy-deep bg-pk-cream shadow-2xl outline-none sm:inset-x-auto sm:top-[8vh] sm:bottom-auto sm:left-1/2 sm:w-[min(52rem,calc(100%-3rem))] sm:-translate-x-1/2 sm:rounded-3xl sm:border-b-[3px]',
+          'absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col overflow-hidden rounded-t-3xl border-(length:--frame-border) border-b-0 border-frame bg-page shadow-2xl outline-none sm:inset-x-auto sm:top-[8vh] sm:bottom-auto sm:left-1/2 sm:w-[min(52rem,calc(100%-3rem))] sm:-translate-x-1/2 sm:rounded-frame sm:border-b-(length:--frame-border)',
           className
         )}
       >
-        <div className="on-dark flex shrink-0 items-center justify-between gap-3 border-b-[3px] border-pk-navy-deep ds-gloss px-5 py-2 text-white shadow-[inset_0_-3px_0_var(--color-pk-yellow)]">
-          <h2 className="t-h3 ds-text-dark">{label}</h2>
+        <div className="on-bar flex shrink-0 items-center justify-between gap-3 border-b-(length:--bar-edge) bar px-5 py-2">
+          <h2 className="t-h3">{label}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex size-10 items-center justify-center rounded-full hover:bg-white/15"
+            className="flex size-10 items-center justify-center rounded-full hover:bg-on-bar/15"
           >
             <CloseIcon />
           </button>

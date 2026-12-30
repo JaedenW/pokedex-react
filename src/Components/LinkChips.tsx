@@ -40,7 +40,7 @@ export default function LinkChips({
           <li key={item.to}>
             <Link
               to={item.to}
-              className="inline-flex min-h-10 items-center rounded-full ds-gloss-silver px-4 py-1 t-small font-bold ds-key transition hover:brightness-105"
+              className="inline-flex min-h-10 items-center key key-plain px-4 py-1 t-small font-bold transition hover:brightness-105"
             >
               {item.label}
             </Link>

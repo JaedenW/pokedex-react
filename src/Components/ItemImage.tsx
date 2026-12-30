@@ -16,10 +16,7 @@ export default function ItemImage({
   if (failed === name) {
     return (
       <span
-        className={cn(
-          'flex items-center justify-center text-pk-line',
-          className
-        )}
+        className={cn('flex items-center justify-center text-line', className)}
       >
         <BagIcon className="size-1/2" />
       </span>
@@ -33,7 +30,7 @@ export default function ItemImage({
       loading="lazy"
       decoding="async"
       onError={() => setFailed(name)}
-      className={cn('object-contain [image-rendering:pixelated]', className)}
+      className={cn('object-contain pixels', className)}
     />
   );
 }

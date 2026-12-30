@@ -1,7 +1,9 @@
 import { Link } from 'react-router';
 import { idFromUrl, pathFromUrl, useEvolutionChain } from '../../api/pokeapi';
 import { officialArtworkUrl, pokemonSpriteUrl } from '../../api/sprites';
+import { useTheme } from '../../theme/ThemeProvider';
 import FallbackImage from '../FallbackImage';
+import PokemonSprite from '../PokemonSprite';
 import { pokemonHref } from '../../Utils/dex';
 import { evolutionWays } from '../../Utils/evolution';
 import { useGame } from '../../Hooks/useGame';
@@ -23,20 +25,25 @@ function EvolutionCard({
   current: boolean;
 }) {
   const id = idFromUrl(species.url);
+  const { look } = useTheme();
   return (
     <Link
       to={pokemonHref(species.name)}
       aria-current={current ? 'page' : undefined}
       className={cn(
-        'flex w-36 max-w-full shrink-0 flex-col items-center rounded-xl border-2 bg-white p-3 text-center transition hover:shadow-lift sm:w-40',
-        current ? 'border-pk-navy shadow-card' : 'border-pk-line'
+        'flex w-36 max-w-full shrink-0 flex-col items-center row row-hover p-3 text-center transition sm:w-40',
+        current ? 'border-link! ring-2 ring-link' : ''
       )}
     >
-      <FallbackImage
-        sources={[officialArtworkUrl(id), pokemonSpriteUrl(id)]}
-        className="size-24 max-w-full object-contain sm:size-28"
-      />
-      <span className="mt-1 t-label text-pk-muted">{formatDexNumber(id)}</span>
+      {look === 'game' ? (
+        <PokemonSprite id={id} className="size-24 max-w-full sm:size-28" />
+      ) : (
+        <FallbackImage
+          sources={[officialArtworkUrl(id), pokemonSpriteUrl(id)]}
+          className="size-24 max-w-full object-contain sm:size-28"
+        />
+      )}
+      <span className="mt-1 t-label text-muted">{formatDexNumber(id)}</span>
       <span className="t-body leading-tight font-bold">
         {getDisplayName(species.name)}
       </span>
@@ -67,10 +74,10 @@ function Requirement({
     regions
   );
   return (
-    <div className="flex max-w-48 flex-col items-center text-center t-small leading-tight text-pk-muted">
+    <div className="flex max-w-48 flex-col items-center text-center t-small leading-tight text-muted">
       <ChevronRightIcon
         className={cn(
-          'size-6 shrink-0 rotate-90 text-pk-red',
+          'size-6 shrink-0 rotate-90 text-danger',
           isBred(link) && 'invisible',
           !down && 'sm:rotate-0'
         )}
@@ -79,7 +86,7 @@ function Requirement({
         <ul className="space-y-1">
           {ways.map(({ form, text }) => (
             <li key={`${form}${text}`}>
-              {form && <strong className="text-pk-ink">{form}: </strong>}
+              {form && <strong className="text-ink">{form}: </strong>}
               {text}
             </li>
           ))}
@@ -156,7 +163,7 @@ export default function EvolutionTab({ species }: { species: PokemonSpecies }) {
         <Branch link={chain} current={species.name} />
       </div>
       {!evolves && (
-        <p className="text-center t-body text-pk-muted">
+        <p className="text-center t-body text-muted">
           {getDisplayName(species.name)} does not evolve.
         </p>
       )}

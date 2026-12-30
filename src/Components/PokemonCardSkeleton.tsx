@@ -1,17 +1,15 @@
-// Placeholder with the same boxes as PokemonCard, so cards swap in without
+// Placeholder with the same box as PokemonCard, so cards swap in without
 // shifting the layout while their data loads
 function PokemonCardSkeleton() {
   return (
-    <div aria-hidden="true" className="animate-pulse overflow-hidden ds-frame">
-      <div className="h-36 bg-pk-line/30" />
-      <div className="px-3 pt-3 pb-3.5 text-center">
-        <div className="mx-auto w-28 rounded bg-pk-line t-h3 text-transparent">
-          .
-        </div>
-        <div className="mt-2 flex h-7 justify-center">
-          <div className="h-7 w-20 rounded-lg bg-pk-line" />
-        </div>
-      </div>
+    <div
+      aria-hidden="true"
+      className="h-full min-h-44 animate-pulse rounded-frame bg-sunken p-4"
+    >
+      <div className="h-6 w-28 max-w-full rounded-badge bg-line" />
+      <div className="mt-2 h-4 w-12 rounded-badge bg-line" />
+      {/* as tall as the picture */}
+      <div className="h-28 sm:h-32" />
     </div>
   );
 }

@@ -30,12 +30,12 @@ const STAT_ORDER = [
 ];
 
 const COVERAGE_TONE: Record<number, string> = {
-  4: 'bg-green-800 text-white',
-  2: 'bg-green-700 text-white',
-  1: 'bg-white text-pk-muted',
-  0.5: 'bg-red-600 text-white',
-  0.25: 'bg-red-800 text-white',
-  0: 'bg-pk-ink text-white',
+  4: 'bg-[#125a2d] text-white',
+  2: 'bg-[#1c7a40] text-white',
+  1: 'bg-surface text-muted',
+  0.5: 'bg-[#c2362f] text-white',
+  0.25: 'bg-[#8f1f1a] text-white',
+  0: 'bg-ink text-surface',
 };
 
 export default function TeamAnalysis({
@@ -135,7 +135,7 @@ export default function TeamAnalysis({
             <li key={note} className="flex gap-2.5">
               <span
                 aria-hidden="true"
-                className="mt-2 size-2 shrink-0 rotate-45 bg-pk-yellow"
+                className="mt-2 size-2 shrink-0 rotate-45 bg-accent"
               />
               {note}
             </li>
@@ -151,22 +151,20 @@ export default function TeamAnalysis({
               <li
                 key={type}
                 className={cn(
-                  'flex items-center gap-2.5 rounded-xl border bg-white p-2',
-                  risky ? 'border-pk-red ring-1 ring-pk-red' : 'border-pk-line'
+                  'flex items-center gap-2.5 row p-2',
+                  risky ? 'border-danger! ring-1 ring-danger' : ''
                 )}
               >
                 <TypeIcon name={type} className="size-9 shrink-0" />
                 <span className="t-small leading-tight">
                   <span
-                    className={weak ? 'font-bold text-pk-red' : 'text-pk-muted'}
+                    className={weak ? 'font-bold text-danger' : 'text-muted'}
                   >
                     {weak} weak
                   </span>
                   <br />
                   <span
-                    className={
-                      resist + immune ? 'text-green-700' : 'text-pk-muted'
-                    }
+                    className={resist + immune ? 'text-good' : 'text-muted'}
                   >
                     {resist + immune} resist
                   </span>
@@ -175,14 +173,14 @@ export default function TeamAnalysis({
             );
           })}
         </ul>
-        <p className="mt-3 t-small text-pk-muted">
+        <p className="mt-3 t-small text-muted">
           Counts of team members. A red outline means that type hits more of
           your team than it resists.
         </p>
       </Panel>
 
       <Panel title="Offensive coverage">
-        <p className="mb-3 t-small text-pk-muted">
+        <p className="mb-3 t-small text-muted">
           {usingMoves
             ? `Best damage any chosen damaging move deals to each type (${[
                 ...new Set([...damagingTypes, ...fixedTypes]),
@@ -195,7 +193,7 @@ export default function TeamAnalysis({
           {hits.map(({ type, best: value }) => (
             <li
               key={type}
-              className="flex flex-col items-center gap-1.5 rounded-xl border border-pk-line bg-white p-2"
+              className="flex flex-col items-center gap-1.5 row p-2"
             >
               <TypeIcon name={type} className="size-8" />
               <span
@@ -216,11 +214,11 @@ export default function TeamAnalysis({
           role="region"
           aria-label="Base stats"
           tabIndex={0}
-          className="overflow-x-auto rounded-xl border border-pk-line bg-white"
+          className="overflow-x-auto row"
         >
           <table className="w-full min-w-[34rem] border-collapse text-right">
             <thead>
-              <tr className="t-label text-pk-muted">
+              <tr className="t-label text-muted">
                 <th className="px-3 py-2.5 text-left">Pokémon</th>
                 {STAT_ORDER.map((key) => (
                   <th key={key} className="px-2 py-2.5">
@@ -232,7 +230,7 @@ export default function TeamAnalysis({
             </thead>
             <tbody className="t-body">
               {statRows.map((row) => (
-                <tr key={row.name} className="border-t border-pk-line">
+                <tr key={row.name} className="border-t border-line">
                   <th className="px-3 py-1.5 text-left font-bold">
                     {getDisplayName(row.name)}
                   </th>
@@ -242,8 +240,8 @@ export default function TeamAnalysis({
                       className={cn(
                         'px-2 py-1.5',
                         value === best[col] && statRows.length > 1
-                          ? 'font-bold text-pk-navy'
-                          : 'text-pk-ink'
+                          ? 'font-bold text-link'
+                          : 'text-ink'
                       )}
                     >
                       {value}
@@ -253,7 +251,7 @@ export default function TeamAnalysis({
                 </tr>
               ))}
               {statRows.length > 1 && (
-                <tr className="border-t-2 border-pk-line bg-pk-cream/50 text-pk-muted">
+                <tr className="border-t-2 border-line bg-sunken/50 text-muted">
                   <th className="px-3 py-1.5 text-left font-bold">Average</th>
                   {average.map((value, col) => (
                     <td key={STAT_ORDER[col]} className="px-2 py-1.5">
@@ -271,7 +269,7 @@ export default function TeamAnalysis({
             </tbody>
           </table>
         </div>
-        <p className="mt-3 t-small text-pk-muted">
+        <p className="mt-3 t-small text-muted">
           The highest value in each column is shown in navy.
         </p>
       </Panel>

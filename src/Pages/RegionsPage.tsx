@@ -31,7 +31,7 @@ export default function RegionsPage() {
               current={inGame.has(region.name)}
               badge={
                 inGame.has(region.name) ? (
-                  <Pill colour="#0a285f">Your game</Pill>
+                  <Pill strong>Your game</Pill>
                 ) : undefined
               }
             >

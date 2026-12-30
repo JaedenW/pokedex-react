@@ -104,13 +104,11 @@ export default function BerriesPage() {
             <li key={berry.name}>
               <Link
                 to={`/berry/${berry.name}`}
-                className="flex h-full flex-col items-center ds-frame ds-frame-hover px-2 pt-3 pb-3 text-center transition"
+                className="flex h-full flex-col items-center frame frame-hover px-2 pt-3 pb-3 text-center transition"
               >
                 <ItemImage name={berry.item.name} className="size-14" />
-                <span className="mt-1 t-h3 ds-text">
-                  {getDisplayName(berry.name)}
-                </span>
-                <span className="mt-0.5 t-small text-pk-muted">
+                <span className="mt-1 t-h3">{getDisplayName(berry.name)}</span>
+                <span className="mt-0.5 t-small text-muted">
                   {berryFlavours(berry)
                     .slice(0, 2)
                     .map((f) => getDisplayName(f.flavor.name))

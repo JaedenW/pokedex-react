@@ -78,13 +78,13 @@ function NatureGrid() {
           <table className="w-full border-separate border-spacing-0.5 text-center t-small max-sm:text-[1.0625rem] max-[23rem]:text-[0.9rem] sm:border-spacing-1">
             <thead>
               <tr>
-                <th className="t-label font-normal text-pk-muted">
+                <th className="t-label font-normal text-muted">
                   <span className="sr-only sm:not-sr-only">
                     ▲ raises / lowers ▼
                   </span>
                 </th>
                 {NATURE_STATS.map((stat) => (
-                  <th key={stat} className="t-label text-pk-red">
+                  <th key={stat} className="t-label text-danger">
                     <StatHeading sign="−" stat={stat} />
                   </th>
                 ))}
@@ -93,7 +93,7 @@ function NatureGrid() {
             <tbody>
               {NATURE_STATS.map((up) => (
                 <tr key={up}>
-                  <th scope="row" className="t-label text-green-700">
+                  <th scope="row" className="t-label text-good">
                     <StatHeading sign="+" stat={up} />
                   </th>
                   {NATURE_STATS.map((down) => {
@@ -102,14 +102,14 @@ function NatureGrid() {
                       <td
                         key={down}
                         className={cn(
-                          'rounded-lg',
-                          nature ? 'bg-white' : 'bg-pk-line/40'
+                          'rounded-row',
+                          nature ? 'bg-surface' : 'bg-line/40'
                         )}
                       >
                         {nature && (
                           <Link
                             to={`/guide/nature/${nature.name}`}
-                            className="block rounded-lg border border-pk-line py-2 font-bold transition hover:border-pk-navy hover:bg-pk-yellow/30 sm:px-1.5"
+                            className="block rounded-row border border-line py-2 font-bold transition hover:border-link hover:bg-accent/30 sm:px-1.5"
                           >
                             {getDisplayName(nature.name)}
                           </Link>
@@ -152,7 +152,7 @@ function CharacteristicTable() {
                   <dt className="t-body font-bold">
                     {firstEnglish(row.descriptions)?.description ?? '—'}
                   </dt>
-                  <dd className="t-small text-pk-muted">
+                  <dd className="t-small text-muted">
                     IV {row.possible_values.join(', ')}
                   </dd>
                 </div>
@@ -170,16 +170,16 @@ function ContestEffects({ resource }: { resource: string }) {
   return (
     <ul className="grid gap-3 md:grid-cols-2">
       {effects.map((effect) => (
-        <li key={effect.id} className="ds-frame p-4">
+        <li key={effect.id} className="frame p-4">
           <p className="t-body">
             {firstEnglish(effect.flavor_text_entries)?.flavor_text}
           </p>
           {effect.effect_entries && (
-            <p className="mt-1 t-small text-pk-muted">
+            <p className="mt-1 t-small text-muted">
               {englishEffect(effect.effect_entries)?.effect}
             </p>
           )}
-          <p className="mt-2 t-label text-pk-muted">
+          <p className="mt-2 t-label text-muted">
             Appeal {effect.appeal}
             {effect.jam !== undefined && ` · Jam ${effect.jam}`}
           </p>
@@ -190,7 +190,7 @@ function ContestEffects({ resource }: { resource: string }) {
                   {index > 0 && ', '}
                   <Link
                     to={`/move/${move.name}`}
-                    className="font-bold text-pk-navy underline-offset-2 hover:underline"
+                    className="font-bold text-link underline-offset-2 hover:underline"
                   >
                     {getDisplayName(move.name)}
                   </Link>

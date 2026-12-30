@@ -95,13 +95,13 @@ function ResultIcon({ result }: { result: Result }) {
         alt=""
         className={cn(
           'size-11 shrink-0 object-contain',
-          result.kind !== 'type' && '[image-rendering:pixelated]'
+          result.kind !== 'type' && 'pixels'
         )}
       />
     );
   }
   return (
-    <span className="flex size-11 shrink-0 items-center justify-center text-pk-muted/70">
+    <span className="flex size-11 shrink-0 items-center justify-center text-muted/70">
       {result.kind === 'move' || result.kind === 'ability' ? (
         <BoltIcon className="size-5" />
       ) : (
@@ -298,7 +298,7 @@ export default function SearchPalette() {
   return createPortal(
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[60] bg-pk-navy-deep/60 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] bg-overlay backdrop-blur-sm"
       onMouseDown={closeSearch}
     >
       <div
@@ -306,10 +306,10 @@ export default function SearchPalette() {
         aria-modal="true"
         aria-label="Search"
         onMouseDown={(event) => event.stopPropagation()}
-        className="flex h-full flex-col bg-pk-cream sm:mx-auto sm:mt-[8vh] sm:h-auto sm:max-h-[78vh] sm:max-w-xl sm:overflow-hidden sm:rounded-xl sm:shadow-2xl"
+        className="flex h-full flex-col bg-page sm:mx-auto sm:mt-[8vh] sm:h-auto sm:max-h-[78vh] sm:max-w-xl sm:overflow-hidden sm:rounded-frame sm:shadow-2xl"
       >
-        <div className="on-dark flex items-center gap-2 border-b-4 border-pk-yellow bg-pk-navy p-3">
-          <SearchIcon className="ml-1 size-6 shrink-0 text-white/70" />
+        <div className="on-bar flex items-center gap-2 border-b-(length:--bar-edge) bar p-3">
+          <SearchIcon className="ml-1 size-6 shrink-0" />
           <input
             ref={inputRef}
             value={query}
@@ -327,13 +327,13 @@ export default function SearchPalette() {
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="go"
-            className="h-12 min-w-0 flex-1 rounded-xl bg-white px-4 text-pk-ink placeholder:text-pk-muted focus:ring-3 focus:ring-pk-yellow focus:outline-none"
+            className="h-12 min-w-0 flex-1 field px-4 placeholder:text-muted"
           />
           <button
             type="button"
             onClick={closeSearch}
             aria-label="Close search"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/15"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-on-bar/15"
           >
             <CloseIcon />
           </button>
@@ -342,7 +342,7 @@ export default function SearchPalette() {
         {hasQuery && (loading || failed.length > 0 || !results.length) && (
           <div
             role="status"
-            className="px-4 pt-4 text-center t-body text-pk-muted"
+            className="px-4 pt-4 text-center t-body text-muted"
           >
             {loading ? (
               'Loading…'
@@ -352,7 +352,7 @@ export default function SearchPalette() {
                 <button
                   type="button"
                   onClick={() => failed.forEach((list) => void list.refetch())}
-                  className="font-bold text-pk-navy underline underline-offset-2"
+                  className="font-bold text-link underline underline-offset-2"
                 >
                   Try again
                 </button>
@@ -378,7 +378,7 @@ export default function SearchPalette() {
                 {showHeader && (
                   <li
                     role="presentation"
-                    className="px-2 pt-3 pb-1.5 t-label text-pk-muted"
+                    className="px-2 pt-3 pb-1.5 t-label text-muted"
                   >
                     {KIND_LABEL[result.kind]}
                   </li>
@@ -390,8 +390,10 @@ export default function SearchPalette() {
                   onMouseMove={() => setActive(index)}
                   onClick={() => choose(result)}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-xl px-2 py-1',
-                    index === active ? 'bg-pk-yellow' : 'hover:bg-white'
+                    'flex cursor-pointer items-center gap-3 rounded-row px-2 py-1',
+                    index === active
+                      ? 'bg-accent text-on-accent'
+                      : 'hover:bg-sunken'
                   )}
                 >
                   <ResultIcon result={result} />
@@ -399,9 +401,7 @@ export default function SearchPalette() {
                     {result.label}
                   </span>
                   {result.hint && (
-                    <span className="t-small text-pk-navy/70">
-                      {result.hint}
-                    </span>
+                    <span className="t-small">{result.hint}</span>
                   )}
                 </li>
               </React.Fragment>
@@ -409,7 +409,7 @@ export default function SearchPalette() {
           })}
         </ul>
 
-        <p className="hidden border-t border-pk-line bg-pk-paper px-4 py-2 t-small text-pk-muted sm:block">
+        <p className="hidden border-t border-line bg-surface px-4 py-2 t-small text-muted sm:block">
           ↑ ↓ to move · Enter to open · Esc to close
         </p>
       </div>
