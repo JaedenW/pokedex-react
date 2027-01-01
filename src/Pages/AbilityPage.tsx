@@ -4,8 +4,12 @@ import { useAbility } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
 import GameTextPanel from '../Components/GameTextPanel';
+import NotInGame from '../Components/NotInGame';
 import PokemonLinkGrid from '../Components/PokemonLinkGrid';
 import { Page, Panel, Prose } from '../Components/ui';
+import { useGameIndex } from '../data/load';
+import { generationNumber } from '../Utils/games';
+import { useSelection } from '../Utils/selection';
 import {
   englishEffect,
   englishFlavorText,
@@ -19,6 +23,12 @@ export default function AbilityPage() {
   const ability = useAbility(name);
   const title = englishName(ability.names, ability.name);
   useDocumentTitle(title);
+  const { game: selected } = useSelection();
+  const game = useGameIndex(selected);
+  const came = generationNumber(ability.generation.name);
+  const held = game.mons.some((mon) =>
+    mon.abilities.some(({ slug }) => slug === ability.name)
+  );
 
   const effect = englishEffect(ability.effect_entries);
   const description =
@@ -42,6 +52,18 @@ export default function AbilityPage() {
         title={title}
         subtitle={effect?.short_effect}
       />
+
+      {selected && came > game.generation && (
+        <NotInGame>
+          This ability came after {versionGroupLabel(selected)}.
+        </NotInGame>
+      )}
+      {selected && came <= game.generation && !held && (
+        <NotInGame>
+          No Pokémon has this ability in its usual form in{' '}
+          {versionGroupLabel(selected)}.
+        </NotInGame>
+      )}
 
       <div className="pairs mb-4">
         <Panel title="What it does">

@@ -131,20 +131,28 @@ export const fetchGame = (client: QueryClient, game: string | null) =>
   ]);
 
 const learnt = new WeakMap<RawLearnsets, Learnsets>();
-const decodeOnce = (raw: RawLearnsets) => {
+const decodeOnce = (core: Core, raw: RawLearnsets) => {
   let sets = learnt.get(raw);
-  if (!sets) learnt.set(raw, (sets = decodeLearnsets(raw)));
+  if (!sets)
+    learnt.set(
+      raw,
+      (sets = decodeLearnsets(
+        raw,
+        new Map(core.species.map(([id, , , , from]) => [id, from]))
+      ))
+    );
   return sets;
 };
 /** What everything learns in a game; undefined until it has loaded. */
 export function useLearnsets(game: string | null, wanted = true) {
+  const core = useCore();
   const file = learnFile(game);
   const { data, isError } = useQuery({
     ...fileQuery<RawLearnsets>(file ?? 'none'),
     enabled: wanted && file !== null,
   });
   return {
-    learnsets: useMemo(() => data && decodeOnce(data), [data]),
+    learnsets: useMemo(() => data && decodeOnce(core, data), [core, data]),
     /** This game's moves aren't recorded, or couldn't be fetched */
     missing: file === null || isError,
   };

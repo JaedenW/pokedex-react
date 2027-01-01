@@ -37,6 +37,8 @@ export interface World {
   label: string;
   /** As the console writes names: capitals, up to the fourth generation */
   up: (words: string) => string;
+  /** Why a list has nothing in it */
+  empty: string;
 }
 const WorldContext = createContext<World | null>(null);
 export const WorldProvider = WorldContext.Provider;
@@ -206,6 +208,7 @@ export function Sprite({
     <FallbackImage
       key={`${view}${mon.form}`}
       lazy={view !== 'front'}
+      centred={view === 'icon'}
       sources={sources}
       previews={view === 'model' ? [pokemonSpriteUrl(mon.form)] : undefined}
       className={cn(

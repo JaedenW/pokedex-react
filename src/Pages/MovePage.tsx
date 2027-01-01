@@ -9,6 +9,7 @@ import DetailBanner from '../Components/DetailBanner';
 import GameTextPanel from '../Components/GameTextPanel';
 import { DamageClassPill, effectText } from '../Components/MoveRow';
 import LinkChips from '../Components/LinkChips';
+import NotInGame from '../Components/NotInGame';
 import PokemonLinkGrid from '../Components/PokemonLinkGrid';
 import TypeBadge from '../Components/TypeBadge';
 import { Loading, Page, Panel, Prose, StatTile } from '../Components/ui';
@@ -185,7 +186,7 @@ function MachinesPanel({ move }: { move: Move }) {
 
   return (
     <Panel title="As a TM or HM">
-      <ul className="grid gap-x-4 gap-y-0.5 t-small sm:grid-cols-2">
+      <ul className="grid gap-x-10 gap-y-0.5 t-small sm:grid-cols-2">
         {[...machines]
           .sort((a, b) =>
             compareVersionGroups(a.version_group.name, b.version_group.name)
@@ -228,7 +229,13 @@ function InThisGame({ slug }: { slug: string }) {
   const team = useMyTeam(game);
   const before = usePageBefore();
   const move = game.moveBySlug.get(slug);
-  if (!move) return null;
+  if (!move) {
+    return (
+      selected && (
+        <NotInGame>This move isn’t in {versionGroupLabel(selected)}.</NotInGame>
+      )
+    );
+  }
 
   const from = before && game.monBySlug.get(before.name);
   const attacks = move.damageClass !== 'status' && move.power > 1;
@@ -257,7 +264,8 @@ function InThisGame({ slug }: { slug: string }) {
           `/dex?type=${type}`,
         ])
       : []),
-    ...(attacks
+    ...(attacks &&
+    game.moves.some((m) => m.type === move.type && m.power > move.power)
       ? [
           [
             `Stronger ${getDisplayName(move.type)} moves`,
@@ -274,6 +282,8 @@ function InThisGame({ slug }: { slug: string }) {
         ]
       : []),
   ];
+
+  if (!attacks && !(learnsets && selected) && !next.length) return null;
 
   return (
     <section className="mb-4 frame p-5 sm:p-7">
@@ -300,14 +310,14 @@ function InThisGame({ slug }: { slug: string }) {
             {mine.length > 0 &&
               ` On your team: ${mine.map(({ mon }) => mon.name).join(', ')}.`}
           </p>
-          <div className="flex flex-wrap">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
             {(byLevel.length ? byLevel : learners).slice(0, 24).map((mon) => (
               <Link
                 key={mon.id}
                 to={`/pokemon/${mon.slug}`}
                 aria-label={mon.name}
                 data-tip={mon.name}
-                className="rounded-row transition hover:bg-sunken"
+                className="flex items-center justify-center row p-1 transition hover:bg-sunken"
               >
                 <PokemonSprite id={mon.form} className="size-14" />
               </Link>

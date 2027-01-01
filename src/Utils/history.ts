@@ -150,6 +150,8 @@ export function isInGame(
   if (/-mega(-|$)/.test(pokemon.name) && !WITH_MEGAS.has(base)) return false;
   if (learnsMovesIn(pokemon, game)) return true;
   if (!pokemon.is_default) {
+    // one with moves of its own, and none here, isn't here
+    if (pokemon.moves.length && !/-mega(-|$)/.test(pokemon.name)) return false;
     if (generation < formGeneration(pokemon.id)) return false;
     // regional forms are Pokémon of their own, listed under one name
     if (formRegion(pokemon.name)) return false;

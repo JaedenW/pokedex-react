@@ -1,6 +1,6 @@
 import { TYPES } from '../Utils/typeChart';
 import type { GameIndex } from './decode';
-import { STATS, type Filters, type Kind } from './filters';
+import { range, STATS, type Filters, type Kind } from './filters';
 
 /*
   Reads a question. It knows the names of things and a few dozen words, and
@@ -32,13 +32,25 @@ const normalise = (text: string) =>
     .replace(/[’']s\b/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+/** The same with its commas, which keep apart what is on each side. */
+const inParts = (text: string) =>
+  text
+    .replace(/>=|≥/g, ' at least ')
+    .replace(/<=|≤/g, ' at most ')
+    .replaceAll('>', ' over ')
+    .replaceAll('<', ' under ')
+    .replace(/(\d)\+/g, '$1 or more')
+    .split(',')
+    .map(normalise)
+    .filter(Boolean)
+    .join(' , ');
 
 // they join a sentence up without changing what is asked for
 const FILLER = new Set(
   `a all an and any are be by can could do does for from get give have has i in
-   is it list me my of on one ones or please show some than that the their
+   is it list me my of on one ones please show some than that the their
    there they to types type what which who whose with you your game games out
-   every find me all`.split(/\s+/)
+   every find me all ,`.split(/\s+/)
 );
 
 const STAT_WORDS: [string, string][] = [
@@ -98,6 +110,26 @@ const LIMITS: [RegExp, (n: number) => string][] = [
 const LIMIT_WORDS =
   'over|above|more than|greater than|higher than|faster than|under|below|less than|lower than|slower than|at least|minimum|min|from|at most|up to|maximum|max|of|is|exactly|equal to';
 const STAT_PATTERN = STAT_WORDS.map(([word]) => word).join('|');
+// "speed over 50 and under 100" and "over 50 and under 100 speed"
+const BOUND =
+  '(?:over|above|more than|under|below|less than|at least|at most|up to) \\d+';
+const TWO_BOUNDS: [RegExp, string][] = [
+  [/\bbetween (\d+) and (\d+)\b/g, 'at least $1 and at most $2'],
+  [
+    new RegExp(
+      `\\b(${STAT_PATTERN}) (${BOUND}) (?:and|but) (${BOUND})\\b(?! (?:${STAT_PATTERN}))`,
+      'g'
+    ),
+    '$1 $2 and $1 $3',
+  ],
+  [
+    new RegExp(
+      `\\b(${BOUND}) (?:and|but) (${BOUND}) (${STAT_PATTERN})\\b`,
+      'g'
+    ),
+    '$1 $3 and $2 $3',
+  ],
+];
 const NUMBER_PATTERNS = [
   // "speed over 100", "attack of 120 or more"
   new RegExp(
@@ -125,7 +157,9 @@ const SAYINGS: [RegExp, Filters, Kind?][] = [
     { priority: 'first' },
     'moves',
   ],
-  [/\b(?:tms?|hms?|trs?|machines?)\b/, { by: 'tm' }, 'moves'],
+  [/\b(?:tms? (?:and|or) hms?|tms?|machines?)\b/, { by: 'tm' }, 'moves'],
+  [/\bhms?\b/, { by: 'hm' }, 'moves'],
+  [/\btrs?\b/, { by: 'tr' }, 'moves'],
 ];
 
 // the same words, said of moves
@@ -135,6 +169,18 @@ const OF_MOVES: typeof SAYINGS = [
 ];
 
 const TYPE_WORD = `(${TYPES.join('|')})`;
+// "fire", "fire and water", "fire, water and ice"
+const TYPES_WORD = `${TYPE_WORD}(?:(?: ,)?(?: and)? ${TYPE_WORD})*`;
+/** What two ranges have in common; null when that is nothing. */
+function overlap(one: string, other: string) {
+  const [a, b] = [range(one), range(other)];
+  if (!a || !b) return null;
+  const low = Math.max(a.low, b.low);
+  const high = Math.min(a.high, b.high);
+  if (low > high) return null;
+  const end = (n: number) => (Number.isFinite(n) ? n : '');
+  return low === high ? `${low}` : `${end(low)}..${end(high)}`;
+}
 const add = (filters: Filters, key: string, value: string) => {
   filters[key] = filters[key] ? `${filters[key]},${value}` : value;
 };
@@ -165,8 +211,8 @@ function namesIn({ game, abilities }: Vocabulary) {
 
 // moves that share a name with something people ask about more often
 const COMMON = new Set([...TYPES, 'counter']);
-const MEANS_A_MOVE =
-  /^(?:learn(?:s|ing)?|know(?:s|ing)?|with|has|have|having)$/;
+const LEARNS = /^(?:learn(?:s|ing)?|know(?:s|ing)?)$/;
+const HAS = /^(?:with|has|have|having)$/;
 
 /** Finds the names in a sentence, longest first, and takes them out of it. */
 function takeNames(text: string, names: Map<string, Name[]>) {
@@ -176,8 +222,14 @@ function takeNames(text: string, names: Map<string, Name[]>) {
   // "psychic types" are a type; what "learns psychic" knows a move
   const isName = (from: number, phrase: string) =>
     !COMMON.has(phrase) ||
-    (words.slice(0, from).some((word) => MEANS_A_MOVE.test(word)) &&
-      !/^types?$/.test(words[from + 1] ?? ''));
+    (!/^(?:types?|moves?|attacks)$/.test(words[from + 1] ?? '') &&
+      (LEARNS.test(words[from - 1] ?? '') ||
+        (HAS.test(words[from - 1] ?? '') &&
+          !words.slice(from).some((word) => /^types?$/.test(word))) ||
+        // "learns surf and psychic"
+        (rest.at(-1) === 'and' &&
+          rest.at(-2) === '@' &&
+          rest.some((word) => LEARNS.test(word)))));
   for (let i = 0; i < words.length;) {
     let length = Math.min(5, words.length - i);
     let hit: Name[] | undefined;
@@ -204,31 +256,51 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
 
   const filters: Filters = {};
   let kind: Kind | undefined;
-  let left = text;
-  const take = (pattern: RegExp, use: (match: RegExpExecArray) => void) => {
-    for (let match; (match = pattern.exec(left));) {
-      use(match);
-      left =
-        `${left.slice(0, match.index)} ${left.slice(match.index + match[0].length)}`
-          .replace(/ +/g, ' ')
-          .trim();
-    }
+  let left = inParts(question);
+  // two limits that leave nothing between them, or two answers to one question
+  let muddled = false;
+  type Use = (match: RegExpExecArray) => void;
+  const takeOne = (pattern: RegExp, use: Use) => {
+    const match = pattern.exec(left);
+    if (!match) return false;
+    use(match);
+    left =
+      `${left.slice(0, match.index)} ${left.slice(match.index + match[0].length)}`
+        .replace(/ +/g, ' ')
+        .trim();
+    return true;
+  };
+  const take = (pattern: RegExp, use: Use) => {
+    while (takeOne(pattern, use));
   };
 
   // numbers first: "special attack" is a stat before "special" is a class
-  for (const pattern of NUMBER_PATTERNS) {
-    take(pattern, ({ groups = {} }) => {
+  for (const [pattern, said] of TWO_BOUNDS) left = left.replace(pattern, said);
+  // whichever comes first, or "80 power 100 accuracy" would swap the two
+  const firstNumber = () =>
+    NUMBER_PATTERNS.flatMap((pattern) => {
+      const at = left.search(pattern);
+      return at < 0 ? [] : [{ pattern, at }];
+    }).sort((a, b) => a.at - b.at)[0]?.pattern;
+  for (let pattern; (pattern = firstNumber());) {
+    takeOne(pattern, ({ groups = {} }) => {
       const stat = STAT_WORDS.find(([word]) => word === groups.stat)![1];
       const n = Number(groups.n);
-      filters[stat] = /more|higher|above|plus/.test(groups.after ?? '')
+      const value = /more|higher|above|plus/.test(groups.after ?? '')
         ? `${n}..`
         : /less|lower|under/.test(groups.after ?? '')
           ? `..${n}`
           : LIMITS.find(([word]) => word.test(groups.limit ?? ''))![1](n);
+      const both = filters[stat] ? overlap(filters[stat], value) : value;
+      if (both) filters[stat] = both;
+      else muddled = true;
       if (MOVE_ONLY.has(stat)) kind = 'moves';
     });
   }
-  take(/\bgen(?:eration)? (\d)\b/, ([, n]) => (filters.gen = n));
+  take(/\bgen(?:eration)? (\d)\b/, ([, n]) => {
+    if (filters.gen && filters.gen !== n) muddled = true;
+    filters.gen = n;
+  });
 
   // what a type does to them, before a type is taken as theirs
   for (const [words, key] of [
@@ -236,8 +308,9 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
     ['(?:immune to|unaffected by)', 'immune'],
     ['(?:weak to|weak against|hurt by)', 'weak'],
   ]) {
-    take(new RegExp(`\\b${words} ${TYPE_WORD}\\b`), ([, type]) => {
-      add(filters, key, type);
+    take(new RegExp(`\\b${words} (${TYPES_WORD})\\b`), ([, types]) => {
+      for (const [type] of types.matchAll(new RegExp(TYPE_WORD, 'g')))
+        add(filters, key, type);
       kind = 'pokemon';
     });
   }
@@ -256,7 +329,18 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
   const abilities = pick('ability').filter(free);
   abilities.forEach((name) => taken.add(name.words));
   const places = pick('location').filter(free);
-  const only = (pattern: RegExp) => pattern.test(left.replace(/ +/g, ' '));
+  const only = (pattern: RegExp) => pattern.test(left);
+
+  if (
+    named.found.length === 1 &&
+    !Object.keys(filters).length &&
+    only(
+      /^(?:(?:what|who|which)(?: type)? is|tell me about|show me) (?:the )?(?:move |ability |pokemon )?@$|^what does (?:the )?(?:move |ability )?@ do$/
+    )
+  ) {
+    const [[{ kind: of, slug }]] = named.found;
+    return { type: 'open', kind: of, slug };
+  }
 
   if (
     mons.length === 1 &&
@@ -284,25 +368,41 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
     mons.length > 1 &&
     mons.length === named.found.length &&
     only(
-      /^(?:compare |which is (?:better|faster) |is )?@(?: (?:or|vs|versus|and|against|with|better than|faster than) @)+$/
+      /^(?:compare |which is (?:better|faster) |is )?@(?:(?: ,)?(?: (?:or|vs|versus|and|against|with|better than|faster than))? @)+$/
     )
   ) {
     return { type: 'compare', mons: [...new Set(mons.map((m) => m.slug))] };
   }
 
-  const asksForMoves = /\b(?:moves?|attacks|tms?)\b/.test(text);
+  // a yes or no isn't something to list
+  if (/^(?:is|are) (?!there )/.test(text)) return { type: 'none' };
+
+  const asksForMoves = /\b(?:moves?|attacks|tms?|hms?|trs?|machines?)\b/.test(
+    text
+  );
   const onlyMoves = asksForMoves && !/\b(?:pokemon|mons?)\b/.test(text);
   for (const [pattern, means, about] of onlyMoves
     ? [...OF_MOVES, ...SAYINGS]
     : SAYINGS) {
     take(pattern, () => {
       // a number that was given says it better
-      for (const [key, value] of Object.entries(means)) filters[key] ??= value;
+      for (const [key, value] of Object.entries(means)) {
+        if (filters[key] && filters[key] !== value && !range(value))
+          muddled = true;
+        filters[key] ??= value;
+      }
       kind ??= about;
     });
   }
   take(/\b(?:moves?|attacks)\b/, () => (kind = 'moves'));
   take(/\b(?:pokemon|mons?)\b/, () => (kind ??= 'pokemon'));
+  // a move has one type, so either will do; a Pokémon is asked to have both
+  if (kind === 'moves') {
+    left = left.replace(
+      new RegExp(`\\b${TYPE_WORD}(?: ,)? or (?=${TYPE_WORD}\\b)`, 'g'),
+      '$1 '
+    );
+  }
   take(new RegExp(`\\b${TYPE_WORD}s?\\b`), ([, type]) => {
     if (kind === 'moves' || (filters.type ?? '').split(',').length < 3) {
       add(filters, 'type', type);
@@ -338,12 +438,20 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
     /\b(?:learns?|knows?|teach(?:es)?|lives?|found|at|yet|having|damage)\b/,
     () => undefined
   );
+  // which Pokémon know moves of some kind is more than a list can be asked
+  if (
+    kind === 'moves' &&
+    !filters.learner &&
+    /\b(?:pokemon|mons?|who|whose|learns?|knows?)\b(?! moves)/.test(text)
+  ) {
+    return { type: 'none' };
+  }
   // part of the question would go unanswered
   if (kind === 'moves' && Object.keys(filters).some((k) => MON_ONLY.has(k))) {
     return { type: 'none' };
   }
   const strange = left.split(' ').filter((word) => word && !FILLER.has(word));
-  if (strange.length || !kind || !Object.keys(filters).length) {
+  if (muddled || strange.length || !kind || !Object.keys(filters).length) {
     return { type: 'none' };
   }
   return { type: 'list', kind, filters };

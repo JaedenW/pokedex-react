@@ -86,6 +86,7 @@ export default function SelectBox({
   };
   const pick = (index: number) => {
     listRef.current?.hidePopover();
+    buttonRef.current?.focus();
     const next = options[index]?.[0];
     if (next !== undefined && next !== value) onChange(next);
   };
@@ -108,9 +109,15 @@ export default function SelectBox({
       event.stopPropagation();
       const word = going + key.toLowerCase();
       typed.current = { text: word, at: now };
-      const found = options.findIndex(([, name]) =>
-        name.toLowerCase().startsWith(word)
-      );
+      // one letter again and again goes through the names that start with it
+      const same =
+        word.length > 1 && word === key.repeat(word.length).toLowerCase();
+      const start = same ? (open ? at : chosen) + 1 : 0;
+      const wanted = same ? word[0] : word;
+      const starts = ([, name]: Choice) =>
+        name.toLowerCase().startsWith(wanted);
+      const after = options.slice(start).findIndex(starts);
+      const found = after < 0 ? options.findIndex(starts) : start + after;
       if (found >= 0) {
         if (open) move(found);
         else show(found);
@@ -191,6 +198,8 @@ export default function SelectBox({
             id={`${id}-${index}`}
             role="option"
             aria-selected={index === chosen}
+            // the button keeps the focus, and with it the keys
+            onMouseDown={(event) => event.preventDefault()}
             onClick={() => pick(index)}
             onPointerMove={() => index !== at && setAt(index)}
             className={cn(

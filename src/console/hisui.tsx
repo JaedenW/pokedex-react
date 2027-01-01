@@ -8,10 +8,14 @@ import { Battle as SwitchBattle, Stats } from './switch';
 
 /** Legends: Arceus: a surveyor's notebook, ink and brush on paper. */
 function Page({ mon }: { mon: Mon }) {
+  const { game } = useWorld();
   const entry = useEntry(mon);
   return (
     <div className="pgl">
-      <p className="no">Hisui Pokédex, No. {mon.number || mon.id}</p>
+      <p className="no">
+        {game.mon.has(mon.id) ? 'Hisui Pokédex,' : 'National'} No.{' '}
+        {mon.number || mon.id}
+      </p>
       <h2>{mon.name}</h2>
       <p className="sub">{entry.kind && `${entry.kind} Pokémon`}</p>
       <div className="ink">
@@ -23,6 +27,7 @@ function Page({ mon }: { mon: Mon }) {
 }
 
 export function Dex({ mons }: { mons: Mon[] }) {
+  const { empty } = useWorld();
   const cursor = useCursor(mons, 9);
   return (
     <div className="la book2" {...cursor.keys}>
@@ -30,7 +35,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
         <Page mon={cursor.item} />
       ) : (
         <div className="pgl">
-          <h2>Nothing by that name</h2>
+          <h2>{empty}</h2>
         </div>
       )}
       <div className="pgr">
@@ -75,7 +80,7 @@ export function Entry({ mon }: { mon: Mon }) {
     ['Height', entry.height],
     ['Weight', entry.weight],
     ['Weak to', worst ? getDisplayName(worst.type) : 'Nothing'],
-    ['Evolves from', from?.name ?? 'Nothing'],
+    ['Evolves from', from?.name ?? (mon.from ? 'Not in this game' : 'Nothing')],
   ];
   return (
     <div className="la book2">

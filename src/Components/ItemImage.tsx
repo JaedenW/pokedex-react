@@ -1,6 +1,7 @@
 import React from 'react';
 import { itemSpriteUrl } from '../api/sprites';
 import { BagIcon } from './Icons';
+import { centre } from '../Utils/centre';
 import { cn } from '../Utils/cn';
 
 // Some items have no artwork in the sprites repository
@@ -25,10 +26,12 @@ export default function ItemImage({
 
   return (
     <img
+      crossOrigin="anonymous"
       src={itemSpriteUrl(name)}
       alt=""
       loading="lazy"
       decoding="async"
+      onLoad={(event) => centre(event.currentTarget)}
       onError={() => setFailed(name)}
       className={cn('object-contain pixels', className)}
     />

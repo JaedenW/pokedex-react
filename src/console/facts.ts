@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { segment, useApiQuery } from '../api/pokeapi';
-import {
-  LEVEL,
-  answerTo,
-  battleStats,
-  typeGaps,
-  type Hit,
-} from '../data/battle';
+import { LEVEL, battleStats, typeGaps } from '../data/battle';
 import type { GameIndex, GameMove, Mon } from '../data/decode';
 import { useLearnsets } from '../data/load';
 import { useGame } from '../Hooks/useGame';
@@ -111,9 +105,10 @@ export const knownMoves = (moves: GameMove[]) => moves.slice(-4).reverse();
 
 /** What a team should watch for, as one plain sentence. */
 export function warning(game: GameIndex, mons: Mon[]) {
+  if (!mons.length) return 'Nobody is with you yet.';
   const [worst] = typeGaps(game, mons);
   const type = getDisplayName(worst.type);
-  if (mons.length && worst.weak.length > worst.safe.length)
+  if (worst.weak.length > worst.safe.length)
     return `${worst.weak.length} of ${mons.length} ${worst.weak.length === 1 ? 'is' : 'are'} weak to ${type}.`;
   return 'No type has the upper hand.';
 }
@@ -130,95 +125,4 @@ export const troubles = (game: GameIndex, mons: Mon[]) =>
     }))
     .map((one) => ({ ...one, by: game.taken(one.type, one.mon) }));
 
-export interface Fight {
-  foe: Mon;
-  me: Mon | undefined;
-  /** Its four best attacks, the best first */
-  hits: Hit[];
-  /** The one the cursor is on */
-  hit: Hit | undefined;
-  at: number;
-  point: (index: number) => void;
-  /** Sends out the next that could answer */
-  swap: (() => void) | undefined;
-  /** Uses a move, to see what is left of the other */
-  attack: (index: number) => void;
-  /** One was used, and what came of it is being told */
-  used: boolean;
-  /** Goes back to choosing */
-  again: () => void;
-  /** Health left on the other side, 0 to 1 */
-  left: number;
-  /** What the game would say */
-  says: [string, string];
-}
-
-export function useFight(
-  foe: Mon,
-  fighters: { mon: Mon; moves?: string[] }[]
-): Fight {
-  const { game, selected, up } = useWorld();
-  const { learnsets } = useLearnsets(selected);
-  const [turn, setTurn] = useState({ who: 0, at: 0, used: false });
-  const who = turn.who % (fighters.length || 1);
-  const fighter = fighters[who] as (typeof fighters)[number] | undefined;
-  const hits = useMemo(
-    () =>
-      fighter
-        ? answerTo(game, fighter.mon, foe, {
-            moves: fighter.moves,
-            learnset: learnsets?.get(fighter.mon.id),
-          })
-            // of attacks it only might know, one of each type says more
-            .filter(
-              ({ move }, index, all) =>
-                fighter.moves?.length ||
-                all.findIndex((other) => other.move.type === move.type) ===
-                  index
-            )
-            .slice(0, 4)
-        : [],
-    [game, fighter, foe, learnsets]
-  );
-  const at = Math.min(turn.at, Math.max(0, hits.length - 1));
-  const hit = hits[at] as Hit | undefined;
-  const name = fighter ? up(fighter.mon.name) : '';
-  const known = hit && !hit.fixed;
-  // of a set amount, only whether it does anything matters
-  const effect =
-    !hit || hit.fixed === 'set'
-      ? ''
-      : hit.effect > 1
-        ? "It's super effective!"
-        : !hit.effect
-          ? `It doesn't affect ${up(foe.name)}.`
-          : hit.effect < 1
-            ? "It's not very effective."
-            : hit.fixed
-              ? ''
-              : `It takes ${hit.low} to ${hit.high}%.`;
-  return {
-    foe,
-    me: fighter?.mon,
-    hits,
-    hit,
-    at,
-    point: (index) =>
-      index !== at && setTurn({ ...turn, at: index, used: false }),
-    swap:
-      fighters.length > 1
-        ? () => setTurn({ who: who + 1, at: 0, used: false })
-        : undefined,
-    attack: (index) => setTurn({ ...turn, at: index, used: true }),
-    used: turn.used && Boolean(hit),
-    again: () => setTurn({ ...turn, used: false }),
-    left: turn.used && known ? 1 - (hit.low + hit.high) / 200 : 1,
-    says: !fighter
-      ? [`Wild ${up(foe.name)} appeared!`, 'Your team is empty.']
-      : !hit
-        ? ['What will', `${name} do?`]
-        : turn.used
-          ? [`${name} used ${hit.move.name}!`, effect]
-          : ['What will', `${name} do?`],
-  };
-}
+export type { Fight } from '../Hooks/useFight';

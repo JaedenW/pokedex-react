@@ -15,125 +15,18 @@ import {
   firstEnglish,
   getDisplayName,
 } from '../Utils/text';
-import { cn } from '../Utils/cn';
 import type {
   Characteristic,
   ContestEffect,
   GuideEntry,
-  Nature,
   NamedAPIResourceList,
 } from '../types/pokeapi';
-
-const NATURE_STATS = [
-  'attack',
-  'defense',
-  'special-attack',
-  'special-defense',
-  'speed',
-];
-
-// so all six columns fit on a phone
-const SHORT_LABELS: Record<string, string> = {
-  attack: 'Atk',
-  defense: 'Def',
-  'special-attack': 'SpA',
-  'special-defense': 'SpD',
-  speed: 'Spe',
-};
-
-function StatHeading({ sign, stat }: { sign: string; stat: string }) {
-  return (
-    <>
-      <span aria-hidden="true" className="tracking-normal sm:hidden">
-        {sign}
-        {SHORT_LABELS[stat]}
-      </span>
-      <span className="sr-only sm:not-sr-only">
-        {sign}
-        {STAT_LABELS[stat]}
-      </span>
-    </>
-  );
-}
 
 function useAll<T>(resource: string) {
   const list = useApi<NamedAPIResourceList>(`${resource}?limit=200`);
   return useSuspenseQueries({
     queries: list.results.map((entry) => apiQuery<T>(pathFromUrl(entry.url))),
   }).map((result) => result.data);
-}
-
-/** The 5×5 grid: raised stat down the side, lowered stat along the top. */
-function NatureGrid() {
-  const natures = useAll<Nature>('nature');
-  const find = (up: string, down: string) =>
-    natures.find(
-      (n) => n.increased_stat?.name === up && n.decreased_stat?.name === down
-    );
-  const neutral = natures.filter((n) => !n.increased_stat);
-
-  return (
-    <div className="space-y-4">
-      <Panel title="Raises and lowers">
-        <div className="overflow-x-auto">
-          <table className="w-full border-separate border-spacing-0.5 text-center t-small max-sm:text-[1.0625rem] max-[23rem]:text-[0.9rem] sm:border-spacing-1">
-            <thead>
-              <tr>
-                <th className="t-label font-normal text-muted">
-                  <span className="sr-only sm:not-sr-only">
-                    ▲ raises / lowers ▼
-                  </span>
-                </th>
-                {NATURE_STATS.map((stat) => (
-                  <th key={stat} className="t-label text-danger">
-                    <StatHeading sign="−" stat={stat} />
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {NATURE_STATS.map((up) => (
-                <tr key={up}>
-                  <th scope="row" className="t-label text-good">
-                    <StatHeading sign="+" stat={up} />
-                  </th>
-                  {NATURE_STATS.map((down) => {
-                    const nature = find(up, down);
-                    return (
-                      <td
-                        key={down}
-                        className={cn(
-                          'rounded-row',
-                          nature ? 'bg-surface' : 'bg-line/40'
-                        )}
-                      >
-                        {nature && (
-                          <Link
-                            to={`/guide/nature/${nature.name}`}
-                            className="block rounded-row border border-line py-2 font-bold transition hover:border-link hover:bg-accent/30 sm:px-1.5"
-                          >
-                            {getDisplayName(nature.name)}
-                          </Link>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
-      <Panel title="No stat change">
-        <LinkChips
-          items={neutral.map((nature) => ({
-            to: `/guide/nature/${nature.name}`,
-            label: getDisplayName(nature.name),
-          }))}
-        />
-      </Panel>
-    </div>
-  );
 }
 
 function CharacteristicTable() {
@@ -242,9 +135,7 @@ function List({ resource }: { resource: GuideResource }) {
         title={resource.title}
         subtitle={resource.blurb}
       />
-      {id === 'nature' ? (
-        <NatureGrid />
-      ) : id === 'characteristic' ? (
+      {id === 'characteristic' ? (
         <CharacteristicTable />
       ) : resource.numbered ? (
         <ContestEffects resource={id} />

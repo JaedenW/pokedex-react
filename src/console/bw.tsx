@@ -1,7 +1,9 @@
 import type React from 'react';
 import { useState } from 'react';
+import { percentOf } from '../data/battle';
 import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
+import { Backdrop } from '../Components/Backdrop';
 import {
   B,
   Chip,
@@ -57,7 +59,7 @@ const Foot = ({
 );
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { game, label } = useWorld();
+  const { empty, game, label } = useWorld();
   const cursor = useCursor(mons, 5, 0);
   const mon = cursor.item;
   return (
@@ -83,7 +85,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
         ))}
         {!mons.length && (
           <P x={136} y={30} w={112}>
-            Nothing by that name.
+            {empty}
           </P>
         )}
         <Foot>
@@ -192,7 +194,7 @@ function Status({ mon }: { mon: Mon }) {
       </B>
       <Foot>
         <T x={8} y={3} w={120} c="w cut">
-          {getDisplayName(mon.abilities[0]?.name ?? '')}
+          {mon.abilities[0]?.name ?? ''}
         </T>
         <T r={8} y={3} c="w">
           {worst
@@ -286,9 +288,17 @@ export function Battle({ fight }: { fight: Fight }) {
   return (
     <div className="console-duo">
       <Glass w={W} h={H} c="bw">
-        <B x={0} y={0} w={W} h={H} c="nfd" />
-        <B x={138} y={76} w={112} h={26} c="npl" />
-        <B x={-10} y={150} w={150} h={40} c="npl" />
+        <Backdrop
+          type={foe.types[0]}
+          w={W}
+          h={H}
+          horizon={74}
+          stands={[
+            { x: 194, y: 96, r: 58 },
+            { x: 62, y: 176, r: 82 },
+          ]}
+          shades={24}
+        />
         <Sprite mon={foe} x={194} y={102} />
         {me && <Sprite mon={me} view="back" x={64} y={184} z={116} />}
         <B x={0} y={20} w={128} h={28} c="nhp">
@@ -331,10 +341,10 @@ export function Battle({ fight }: { fight: Fight }) {
       <Glass w={W} h={H} c="bw bwt">
         <T x={8} y={1} c="w">
           {!hit
-            ? 'No attack to use'
+            ? fight.none
             : hit.fixed
               ? `Takes ${AMOUNT[hit.fixed]}`
-              : `${hit.move.name} takes ${hit.low} to ${hit.high}%`}
+              : `${hit.move.name} takes ${percentOf(hit)}`}
         </T>
         {hits.map(({ move }, k) => (
           <K

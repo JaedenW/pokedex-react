@@ -11,9 +11,10 @@ import { usePeekGame } from '../data/load';
 import { nameOf, parentOf, sectionOf, type Section } from '../data/pages';
 import { backTo, trailOf, withoutTrail } from '../data/trail';
 import { dialogOpen } from '../Hooks/useDialog';
+import { settleAddress } from '../Hooks/useUrlFilters';
 import { cn } from '../Utils/cn';
 import { useSelection } from '../Utils/selection';
-import { versionGroupLabel } from '../Utils/text';
+import { gameLabel } from '../Utils/text';
 import { LookPicker } from './Appearance';
 import {
   BackIcon,
@@ -66,6 +67,7 @@ function Trail() {
               <PlainLink
                 to={back.to}
                 aria-label={`Back to ${back.label}`}
+                onClick={settleAddress}
                 className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-on-bar/10 sm:hidden"
               >
                 <BackIcon className="size-5" />
@@ -75,7 +77,10 @@ function Trail() {
               to={step.to}
               aria-current={index === last ? 'page' : undefined}
               // this page is only named here; its trail stays as it is
-              onClick={(event) => index === last && event.preventDefault()}
+              onClick={(event) => {
+                if (index === last) event.preventDefault();
+                else settleAddress(); // what was just typed is for Back
+              }}
               className={cn(
                 'inline-flex h-10 min-w-0 items-center gap-1 rounded-full px-3 t-small font-bold',
                 index === last ? 'bg-on-bar/10' : 'hover:bg-on-bar/10'
@@ -101,13 +106,14 @@ export function Header() {
   // on a phone the way back takes its place
   const hasBack = trailOf(search).length > 0 || parentOf(pathname) !== null;
   const { shownGame: game } = useSelection();
-  const label = game ? versionGroupLabel(game) : 'every game';
+  const label = gameLabel(game);
   return (
     <header className="on-bar fixed inset-x-0 top-0 z-40 h-(--header-h) border-b-(length:--bar-edge) bar pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)]">
       <div className="mx-auto flex h-full max-w-6xl items-center gap-[min(0.5rem,1.5vw)] px-[min(1rem,4vw)] sm:px-6 lg:px-8">
         <PlainLink
           to="/dex"
           aria-label="Pokédex, start"
+          onClick={settleAddress}
           className={cn(
             '-ml-1 flex size-11 shrink-0 items-center justify-center',
             hasBack && 'max-sm:hidden'
@@ -120,11 +126,11 @@ export function Header() {
           to="/games"
           aria-label={`Reading as ${label}: change game`}
           aria-current={pathname === '/games' ? 'page' : undefined}
-          className="flex h-11 max-w-[38vw] min-w-0 shrink-0 items-center gap-2 key key-accent px-3 t-bar font-bold transition hover:brightness-105 lg:max-w-72 lg:px-4 lg:t-small"
+          className="flex h-11 max-w-[38vw] min-w-0 shrink-0 items-center gap-2 key key-accent px-3 t-bar font-bold transition hover:brightness-105 lg:max-w-72 lg:px-4 lg:t-small xl:max-w-[28rem]"
         >
           <PokeballIcon className="size-5 shrink-0" />
           <span className="shrink-0 max-xl:hidden">Reading as</span>
-          <span className="truncate first-letter:uppercase">{label}</span>
+          <span className="truncate">{label}</span>
           <ChevronDownIcon className="size-4 shrink-0 max-sm:hidden" />
         </Link>
         <LookPicker />
@@ -155,6 +161,7 @@ function Place({
     <PlainLink
       to={to}
       aria-current={current ? 'true' : undefined}
+      onClick={settleAddress}
       className={cn(
         DOCK,
         !wide && 'lg:flex-none',

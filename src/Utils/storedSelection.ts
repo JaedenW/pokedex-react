@@ -1,3 +1,5 @@
+import { VERSION_GROUP_LABELS } from './text';
+
 /**
  * The game everything else is read through. It is remembered between visits and
  * is not tied to any one page.
@@ -13,7 +15,11 @@ export function readSelection(...sources: (string | null)[]): Selection {
     try {
       const stored = JSON.parse(source ?? 'null');
       if (stored && typeof stored === 'object' && 'game' in stored) {
-        return { game: typeof stored.game === 'string' ? stored.game : null };
+        const { game } = stored;
+        // one that isn't a game any more is no choice at all
+        if (game === null || Object.hasOwn(VERSION_GROUP_LABELS, game)) {
+          return { game };
+        }
       }
     } catch {
       // junk; try the next

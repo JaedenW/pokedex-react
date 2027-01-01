@@ -89,7 +89,7 @@ describe('a hit', () => {
       mon(pt, 'heatran')
     )!;
     expect(hit.effect).toBe(4);
-    expect(hit.high).toBeGreaterThan(100);
+    expect(hit.high).toBe(100); // never more than all of it
     expect(
       strike(pt, mon(pt, 'garchomp'), move(pt, 'swords-dance'), mon(pt, 'uxie'))
     ).toBeNull();
@@ -193,4 +193,36 @@ it('weighs a move of varying power by its type', () => {
 
 it('gives Curse no type before the fifth generation', () => {
   expect(move(pt, 'curse').type).toBe('unknown');
+});
+
+describe('moves with rules of their own', () => {
+  const at = (from: string, name: string, to: string) =>
+    strike(pt, mon(pt, from), move(pt, name), mon(pt, to))!;
+
+  it('counts every hit of one that hits more than once', () => {
+    const { low, high, likely } = at('weavile', 'icicle-spear', 'milotic');
+    expect(high).toBeGreaterThan(low * 2);
+    expect(likely).toBeLessThan(high);
+    expect(move(pt, 'double-kick').hits).toEqual([2, 2]);
+    expect(move(pt, 'tackle').hits).toBeUndefined();
+  });
+
+  it('lets only what it is weak to through Wonder Guard', () => {
+    const shedinja = mon(pt, 'shedinja');
+    expect(pt.taken('water', shedinja)).toBe(0);
+    expect(pt.taken('fire', shedinja)).toBe(2);
+    expect(at('infernape', 'flamethrower', 'shedinja').high).toBe(100);
+  });
+
+  it('checks no types for a set amount in the first games', () => {
+    const toss = (game: GameIndex) =>
+      strike(
+        game,
+        mon(game, 'machamp'),
+        move(game, 'seismic-toss'),
+        mon(game, 'gengar')
+      );
+    expect(toss(rb)?.fixed).toBe('set');
+    expect(toss(pt)).toBeNull();
+  });
 });

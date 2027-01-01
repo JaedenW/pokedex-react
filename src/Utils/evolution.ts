@@ -1,5 +1,6 @@
 import type { EvolutionDetail, NamedAPIResource } from '../types/pokeapi';
 import { groupBy } from './groupBy';
+import { formRegion } from './forms';
 import { baseGame } from './games';
 import { compareVersionGroups, formLabel, getDisplayName } from './text';
 
@@ -166,6 +167,12 @@ function inRegions(
   regions: string[]
 ) {
   const here = details.filter((detail) => {
+    // these remakes have no regional forms
+    if (
+      game === 'brilliant-diamond-shining-pearl' &&
+      formRegion(resource(detail.evolved_pokemon_form)?.name ?? '')
+    )
+      return false;
     const region = regionOf(detail);
     return !region || regions.includes(region);
   });
@@ -204,7 +211,15 @@ function applyingIn(details: EvolutionDetail[], game: string | null) {
   if (!sameGeneration.length && current.length) return current;
   const pool = sameGeneration.length ? sameGeneration : released;
   const latest = pool.map(gameOf).sort(compareVersionGroups).at(-1);
-  return pool.filter((d) => gameOf(d) === latest);
+  const own = pool.filter((d) => gameOf(d) === latest);
+  // a new way that is still in use goes on beside an old one brought back
+  const triggers = new Set(own.map((d) => resource(d.trigger)?.name));
+  return [
+    ...own,
+    ...current.filter(
+      (d) => !own.includes(d) && !triggers.has(resource(d.trigger)?.name)
+    ),
+  ];
 }
 
 // PokeAPI chains Phione to Manaphy, though neither ever evolves

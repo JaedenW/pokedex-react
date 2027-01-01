@@ -32,6 +32,7 @@ import {
   compareVersionGroups,
   getDisplayName,
   versionGroupLabel,
+  gameInWords,
 } from '../Utils/text';
 import EvolutionTab from '../Components/pokemon/EvolutionTab';
 import GalleryTab from '../Components/pokemon/GalleryTab';
@@ -39,7 +40,7 @@ import LocationsTab from '../Components/pokemon/LocationsTab';
 import MovesTab from '../Components/pokemon/MovesTab';
 import OverviewTab from '../Components/pokemon/OverviewTab';
 import PokemonHero from '../Components/pokemon/PokemonHero';
-import { LevelMoves } from '../Components/EntryPane';
+import { LevelMoves, useLevelMoves } from '../Components/EntryPane';
 import { PartBoundary } from '../Components/ErrorBoundary';
 import {
   ChevronDownIcon,
@@ -232,7 +233,8 @@ function Extras({
   onOpen: (extra: Extra | null) => void;
   onForm: (name: string) => void;
 }) {
-  const pokemon = usePokemon(formName);
+  // the last form stays until the next has come, and the button keeps focus
+  const pokemon = usePokemon(React.useDeferredValue(formName));
   const { game, chooseGame } = useSelection();
   // a link to one of them is there to be read, so bring it into view; going
   // back to one returns to where the reader was
@@ -245,7 +247,7 @@ function Extras({
   }, []);
 
   return (
-    <div ref={ref} className="grid scroll-mt-4 gap-3">
+    <div ref={ref} className="grid scroll-mt-4 grid-cols-[minmax(0,1fr)] gap-3">
       {EXTRAS.map(({ id, label }) => {
         const isOpen = open === id;
         return (
@@ -329,7 +331,7 @@ function NotHere({ mon, pokemon }: { mon: Mon; pokemon: Pokemon | undefined }) {
         onClick={() => void chooseGame(near ?? null)}
         className={buttonClass('primary', 'sm')}
       >
-        {near ? `Read it in ${versionGroupLabel(near)}` : 'Read every game'}
+        {`Read it in ${gameInWords(near ?? null)}`}
       </button>
     </div>
   );
@@ -451,6 +453,7 @@ function Entry({
           mon={mon}
           species={species}
           pokemon={pokemon}
+          elsewhere={elsewhere}
         />
       </div>
 
@@ -476,12 +479,14 @@ function Entry({
               <TeamNote game={game} mon={shown} />
             </React.Suspense>
           </PartBoundary>
-          <Link
-            to={`/battle/${mon.slug}`}
-            className={buttonClass('secondary', 'md', 'mt-4')}
-          >
-            Find what beats it
-          </Link>
+          {!elsewhere && (
+            <Link
+              to={`/battle/${shown === mon || !formName ? mon.slug : formName}`}
+              className={buttonClass('secondary', 'md', 'mt-4')}
+            >
+              Find what beats it
+            </Link>
+          )}
         </section>
         <section>
           <Heading title="Stats" />
@@ -489,7 +494,7 @@ function Entry({
         </section>
         <section>
           <Heading title="Moves as it levels up" />
-          <Levels mon={mon} />
+          <Levels mon={mon} form={shown === mon ? undefined : pokemon} />
         </section>
       </div>
 
@@ -521,15 +526,23 @@ const Family = ({ game, mon }: { game: GameIndex; mon: Mon }) => (
   />
 );
 
-function Levels({ mon }: { mon: Mon }) {
+function Levels({ mon, form }: { mon: Mon; form: Pokemon | undefined }) {
   const { game } = useSelection();
+  const rows = useLevelMoves(mon, form);
   return (
     <>
-      <LevelMoves mon={mon} className="sm:grid-cols-2" />
-      <p className="mt-3 t-small text-muted">
-        {game
-          ? 'Open one to read it beside this page.'
-          : 'Choose a game to see what it learns at each level.'}
+      {/* as far out as the rows' own padding, so the numbers meet the heading */}
+      {rows && rows.length > 0 && (
+        <LevelMoves rows={rows} className="-mx-2 mb-3 sm:grid-cols-2" />
+      )}
+      <p className="t-small text-muted">
+        {!game
+          ? 'Choose a game to see what it learns at each level.'
+          : !rows
+            ? 'Looking up what it learns…'
+            : rows.length
+              ? 'Open one to read it beside this page.'
+              : `Nothing is recorded for ${versionGroupLabel(game)}.`}
       </p>
       {!game && (
         <Link to="/games" className={buttonClass('secondary', 'md', 'mt-3')}>

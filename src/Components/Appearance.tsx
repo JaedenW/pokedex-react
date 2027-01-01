@@ -1,9 +1,16 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useLocation } from 'react-router';
 import { ACCENTS, MODES, type Accent, type Mode } from '../theme/modern';
 import type { Look } from '../theme/preferences';
 import { useTheme } from '../theme/ThemeProvider';
 import { useSelection } from '../Utils/selection';
-import { versionGroupLabel } from '../Utils/text';
+import { gameLabel } from '../Utils/text';
 import { cn } from '../Utils/cn';
 import {
   CheckIcon,
@@ -121,7 +128,7 @@ function ModernSettings() {
                 onClick={() => update({ mode: name })}
                 className={cn(
                   buttonClass(mode === name ? 'primary' : 'secondary', 'md'),
-                  'px-2'
+                  'px-2!'
                 )}
               >
                 <Icon className="size-5 shrink-0" />
@@ -172,13 +179,11 @@ function GameSettings() {
   const { setOpen } = useAppearanceDialog();
   return (
     <section>
-      <h3 className="mb-2 t-h3">
-        {shownGame ? versionGroupLabel(shownGame) : 'No game chosen'}
-      </h3>
+      <h3 className="mb-2 t-h3">{gameLabel(shownGame)}</h3>
       <p className="mb-3 t-body text-muted">
         {shownGame
           ? `Every game has its own design. This one follows the ${design?.console}.`
-          : 'Every game has its own design. Until you pick one, the site looks like Platinum.'}
+          : 'Every game has its own design. The National Dex belongs to no one game, so it looks like Platinum.'}
       </p>
       <Link
         to="/games"
@@ -194,6 +199,9 @@ function GameSettings() {
 export function AppearanceDialog() {
   const { look, update } = useTheme();
   const { open, setOpen } = useAppearanceDialog();
+  // it belongs to the page it was opened on
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname, setOpen]);
   return (
     <Modal open={open} onClose={() => setOpen(false)} label="Theme">
       <div className="space-y-6">

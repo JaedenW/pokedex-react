@@ -45,4 +45,6 @@ export function textOn(background: string) {
 
 /** The text colour for a type's badge. */
 export const typeTextColour = (type: string) =>
-  textOn(typeColours[type] ?? DEFAULT_TYPE_COLOUR);
+  textOn(
+    Object.hasOwn(typeColours, type) ? typeColours[type] : DEFAULT_TYPE_COLOUR
+  );

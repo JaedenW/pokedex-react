@@ -15,7 +15,7 @@ import { useUrlFilters } from '../Hooks/useUrlFilters';
 import { cn } from '../Utils/cn';
 import { useSelection } from '../Utils/selection';
 import { searchNames } from '../Utils/search';
-import { getDisplayName, versionGroupLabel } from '../Utils/text';
+import { getDisplayName, versionGroupLabel, gameInWords } from '../Utils/text';
 import { SearchIcon, SwordsIcon } from '../Components/Icons';
 import ItemImage from '../Components/ItemImage';
 import { Heading, MonRow, TypeDot } from '../Components/kit';
@@ -140,7 +140,7 @@ function ListAnswer({
     kind === 'moves' ? filterMoves(filters, { game, learnsets }) : [];
   const mons = kind === 'moves' ? [] : filterMons(filters, { game, learnsets });
   const count = moves.length + mons.length;
-  const label = selected ? versionGroupLabel(selected) : 'every game';
+  const label = gameInWords(selected);
   const search = new URLSearchParams({
     ...(kind !== 'pokemon' && { kind }),
     ...filters,

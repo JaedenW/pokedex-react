@@ -29,7 +29,7 @@ import { GUIDE_GROUPS } from '../Utils/guide';
 import { useSelection } from '../Utils/selection';
 import { hasAbilities } from '../Utils/history';
 import { matches } from '../Utils/search';
-import { getDisplayName, versionGroupLabel } from '../Utils/text';
+import { getDisplayName, versionGroupLabel, NATIONAL_DEX } from '../Utils/text';
 import { cn } from '../Utils/cn';
 import { useTheme } from '../theme/ThemeProvider';
 import { CloseIcon, FilterIcon } from '../Components/Icons';
@@ -396,7 +396,7 @@ function Nothing({
   const { chooseGame } = useSelection();
   const tokens = tokensOf(filters, game);
   // each game numbers its own, so there is no list of every game's
-  if (filters.by === 'tm' && !game.name)
+  if (filters.by && !game.name)
     return (
       <EmptyState title="Every game has its own TMs">
         <span className="mt-3 flex flex-wrap justify-center gap-2">
@@ -425,7 +425,7 @@ function Nothing({
             onClick={() => void chooseGame(null)}
             className={buttonClass('primary', 'sm')}
           >
-            Look in every game
+            Look in the {NATIONAL_DEX}
           </button>
         )}
       </span>
@@ -745,6 +745,15 @@ function Dex() {
       <Screen
         name="dex"
         mons={isList && kind === 'pokemon' ? mons : undefined}
+        empty={
+          !(isList && waiting)
+            ? undefined
+            : !missing
+              ? 'Looking…'
+              : selected
+                ? 'Nobody has recorded what they learn here.'
+                : 'Choose a game first.'
+        }
       />
       <div
         ref={rowRef}

@@ -3,7 +3,7 @@ import SelectBox, { type Choice } from './Select';
 import Link from './Link';
 import { useQueries } from '@tanstack/react-query';
 import { apiQuery, idFromUrl, segment } from '../api/pokeapi';
-import { pokemonSpriteUrl } from '../api/sprites';
+import PokemonSprite from './PokemonSprite';
 import { useVersionChoice } from '../Hooks/useVersionChoice';
 import { pokemonHref } from '../Utils/dex';
 import { getDisplayName, versionLabel } from '../Utils/text';
@@ -161,11 +161,9 @@ function Encounters({
                     to={pokemonHref(row.pokemon.name)}
                     className="flex items-center gap-2 px-2 py-1.5 transition hover:bg-accent/20"
                   >
-                    <img
-                      src={pokemonSpriteUrl(idFromUrl(row.pokemon.url))}
-                      alt=""
-                      loading="lazy"
-                      className="size-14 shrink-0 pixels"
+                    <PokemonSprite
+                      id={idFromUrl(row.pokemon.url)}
+                      className="size-14 shrink-0"
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block t-body leading-tight font-bold break-words">

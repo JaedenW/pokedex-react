@@ -23,18 +23,17 @@ import type { NamedAPIResourceList } from '../../types/pokeapi';
 /* ---------- choosing a Pokémon ---------- */
 
 function PokemonResults({
-  game,
   roster,
   inGame,
-  generation,
+  gameForms,
   taken,
   onPick,
 }: {
-  game: string;
   roster: Set<string> | null;
   /** Every species the game has, in its Pokédex or not */
   inGame: Set<string>;
-  generation: number;
+  /** The ids of the forms it has */
+  gameForms: Set<number>;
   taken: string[];
   onPick: (name: string) => void;
 }) {
@@ -52,13 +51,13 @@ function PokemonResults({
     // each followed by the forms of it that play differently
     const offered = forms.results.filter((p) => {
       const id = idFromUrl(p.url);
-      return id >= FIRST_FORM_ID && isFormOffered(p.name, id, game, generation);
+      return id >= FIRST_FORM_ID && isFormOffered(p.name, id, gameForms);
     });
     return species.flatMap((s) => [
       s,
       ...offered.filter((p) => p.name.startsWith(`${s.name}-`)),
     ]);
-  }, [index, forms, roster, limitToRoster, inGame, game, generation]);
+  }, [index, forms, roster, limitToRoster, inGame, gameForms]);
   const results = query.trim()
     ? searchNames(query, available, 24)
     : available.slice(0, 24);
@@ -122,19 +121,18 @@ function PokemonResults({
 export function PokemonPicker({
   open,
   onClose,
-  game,
   roster,
   inGame,
-  generation,
+  gameForms,
   taken,
   onPick,
 }: {
   open: boolean;
   onClose: () => void;
-  game: string;
   roster: Set<string> | null;
   inGame: Set<string>;
-  generation: number;
+  /** The ids of the forms it has */
+  gameForms: Set<number>;
   taken: string[];
   onPick: (name: string) => void;
 }) {
@@ -143,10 +141,9 @@ export function PokemonPicker({
       <PartBoundary>
         <React.Suspense fallback={<Loading />}>
           <PokemonResults
-            game={game}
             roster={roster}
             inGame={inGame}
-            generation={generation}
+            gameForms={gameForms}
             taken={taken}
             onPick={onPick}
           />

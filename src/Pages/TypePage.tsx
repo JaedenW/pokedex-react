@@ -26,6 +26,7 @@ import {
   formatGeneration,
   getDisplayName,
   versionGroupLabel,
+  gameInWords,
 } from '../Utils/text';
 
 const SHOWN = 24;
@@ -165,7 +166,7 @@ function TypeMembers({ name }: { name: string }) {
     <section className="mt-10">
       <Heading
         title={`${members.length} ${label}`}
-        note={selected ? `In ${versionGroupLabel(selected)}` : 'In every game'}
+        note={`In ${gameInWords(selected)}`}
         action={
           members.length > SHOWN && (
             <Link

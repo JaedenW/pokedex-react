@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { percentOf } from '../data/battle';
 import type { Mon } from '../data/decode';
+import { Backdrop } from '../Components/Backdrop';
 import {
   B,
   Glass,
@@ -26,7 +28,7 @@ const W = 240;
 const H = 160;
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { game, up } = useWorld();
+  const { empty, game, up } = useWorld();
   const cursor = useCursor(mons, 7);
   const mon = cursor.item;
   return (
@@ -68,7 +70,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
           ))}
           {!mons.length && (
             <P x={8} y={8} w={100}>
-              Nothing by that name.
+              {empty}
             </P>
           )}
         </B>
@@ -208,10 +210,10 @@ function Skills({ mon }: { mon: Mon }) {
       <B x={98} y={22} w={138} h={64} c="ewn">
         {STATS.map((name, i) => (
           <span key={name}>
-            <T x={6 + (i > 2 ? 73 : 0)} y={4 + (i % 3) * 18}>
+            <T x={i > 2 ? 78 : 5} y={4 + (i % 3) * 18}>
               {name}
             </T>
-            <T r={i > 2 ? 5 : 67} y={4 + (i % 3) * 18}>
+            <T r={i > 2 ? 4 : 65} y={4 + (i % 3) * 18}>
               {mon.stats[i]}
             </T>
           </span>
@@ -260,7 +262,7 @@ export function Team({ mons }: { mons: Mon[] }) {
             h={56}
             c={at ? 'ept' : 'ept on'}
           >
-            <Sprite mon={first} view="icon" x={17} y={30} z={36} />
+            <Sprite mon={first} view="icon" x={17} y={38} z={36} />
             <T x={30} y={3} w={52} c="sm cut">
               {up(first.name)}
             </T>
@@ -292,7 +294,7 @@ export function Team({ mons }: { mons: Mon[] }) {
               {...spot}
               c={at === k + 1 ? 'ept on' : 'ept'}
             >
-              <Sprite mon={one} view="icon" x={16} y={22} z={32} />
+              <Sprite mon={one} view="icon" x={16} y={27.5} z={32} />
               <T x={32} y={-1} w={53} c="cut">
                 {up(one.name)}
               </T>
@@ -339,14 +341,6 @@ export function Team({ mons }: { mons: Mon[] }) {
   );
 }
 
-const Ground = () => (
-  <>
-    <B x={0} y={0} w={W} h={112} c="ebg" />
-    <B x={126} y={46} w={112} h={26} c="epl" />
-    <B x={-20} y={98} w={130} h={20} c="epl" />
-  </>
-);
-
 export function Battle({ fight }: { fight: Fight }) {
   const { game, up } = useWorld();
   const { foe, me, hits, hit, at, left, says, used } = fight;
@@ -354,7 +348,17 @@ export function Battle({ fight }: { fight: Fight }) {
   return (
     <div className="console-duo">
       <Glass w={W} h={H} c="gba">
-        <Ground />
+        <Backdrop
+          type={foe.types[0]}
+          w={W}
+          h={112}
+          horizon={34}
+          stands={[
+            { x: 180, y: 60, r: 56 },
+            { x: 54, y: 112, r: 70 },
+          ]}
+          shades={9}
+        />
         <Sprite mon={foe} x={180} y={66} />
         {me && <Sprite mon={me} view="back" x={58} y={114} />}
         <B x={8} y={12} w={114} h={30} c="ebx">
@@ -449,15 +453,13 @@ export function Battle({ fight }: { fight: Fight }) {
               <T r={8} y={24 + i * 16}>
                 {one.fixed
                   ? one.fixed.toUpperCase()
-                  : `${one.low}-${one.high}%`}
+                  : percentOf(one).replace(' to ', '-')}
               </T>
             </span>
           ))}
           {!hits.length && (
             <P x={8} y={26} w={196}>
-              {me
-                ? 'It has no attack to use.'
-                : 'Start a team to see who could win.'}
+              {fight.none}
             </P>
           )}
         </B>
@@ -471,7 +473,7 @@ export function Battle({ fight }: { fight: Fight }) {
               onPoint={() => fight.point(k)}
               x={4 + (k % 2) * 76}
               y={3 + (k >> 1) * 19}
-              w={75}
+              w={73}
               h={19}
               c="emn cut"
             >
@@ -496,7 +498,7 @@ export function Battle({ fight }: { fight: Fight }) {
           )}
         </B>
         {fight.swap && (
-          <K onPress={fight.swap} x={150} y={88} w={74} h={14} c="ecn sm">
+          <K onPress={fight.swap} x={164} y={11} w={56} h={14} c="ecn sm">
             SWAP
           </K>
         )}

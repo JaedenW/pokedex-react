@@ -22,7 +22,9 @@ export default function StatBars({
   const total = baseStatTotal(stats);
   // earlier games gave out base stats instead of EVs
   const evYield =
-    generation && generation < 3 ? [] : stats.filter((s) => s.effort > 0);
+    !ranges || (generation && generation < 3)
+      ? []
+      : stats.filter((s) => s.effort > 0);
 
   return (
     <div>

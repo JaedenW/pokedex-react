@@ -7,7 +7,13 @@ import PokemonSprite from '../PokemonSprite';
 import { pokemonHref } from '../../Utils/dex';
 import { evolutionWays, isBred } from '../../Utils/evolution';
 import { useGame } from '../../Hooks/useGame';
-import { formatDexNumber, getDisplayName } from '../../Utils/text';
+import { useGameIndex } from '../../data/load';
+import { useSelection } from '../../Utils/selection';
+import {
+  formatDexNumber,
+  getDisplayName,
+  versionGroupLabel,
+} from '../../Utils/text';
 import { cn } from '../../Utils/cn';
 import { ChevronRightIcon } from '../Icons';
 import { Panel } from '../ui';
@@ -25,6 +31,8 @@ function EvolutionCard({
   current: boolean;
 }) {
   const id = idFromUrl(species.url);
+  const { game: selected } = useSelection();
+  const picture = useGameIndex(selected).mon.get(id)?.form ?? id;
   const { look } = useTheme();
   return (
     <Link
@@ -36,10 +44,10 @@ function EvolutionCard({
       )}
     >
       {look === 'game' ? (
-        <PokemonSprite id={id} className="size-24 max-w-full sm:size-28" />
+        <PokemonSprite id={picture} className="size-24 max-w-full sm:size-28" />
       ) : (
         <FallbackImage
-          sources={[officialArtworkUrl(id), pokemonSpriteUrl(id)]}
+          sources={[officialArtworkUrl(picture), pokemonSpriteUrl(picture)]}
           className="size-24 max-w-full object-contain sm:size-28"
         />
       )}
@@ -150,18 +158,46 @@ function Branch({ link, current }: { link: ChainLink; current: string }) {
   );
 }
 
+/** A family without those a game lacks; what they lead to moves up. */
+function kept(link: ChainLink, has: (name: string) => boolean): ChainLink[] {
+  const next = link.evolves_to.flatMap((to) => kept(to, has));
+  return has(link.species.name) ? [{ ...link, evolves_to: next }] : next;
+}
+const namesIn = (link: ChainLink): string[] => [
+  link.species.name,
+  ...link.evolves_to.flatMap(namesIn),
+];
+
 export default function EvolutionTab({ species }: { species: PokemonSpecies }) {
   const { chain } = useEvolutionChain(pathFromUrl(species.evolution_chain.url));
-  const evolves = chain.evolves_to.some((link) => !isBred(link.species.name));
+  const { game: selected } = useSelection();
+  const game = useGameIndex(selected);
+  // a page on one the game lacks shows the family as it is elsewhere
+  const has = (name: string) =>
+    !game.monBySlug.has(species.name) || game.monBySlug.has(name);
+  const roots = kept(chain, has);
+  const absent = namesIn(chain).filter((name) => !has(name));
+  const evolves = roots.some((root) =>
+    root.evolves_to.some((link) => !isBred(link.species.name))
+  );
 
   return (
     <Panel title="Evolution chain">
-      <div className="flex justify-center-safe overflow-x-auto py-2">
-        <Branch link={chain} current={species.name} />
+      <div className="flex flex-wrap justify-center-safe gap-4 overflow-x-auto py-2">
+        {roots.map((root) => (
+          <Branch key={root.species.name} link={root} current={species.name} />
+        ))}
       </div>
       {!evolves && (
         <p className="text-center t-body text-muted">
-          {getDisplayName(species.name)} does not evolve.
+          {getDisplayName(species.name)} does not evolve
+          {absent.length > 0 && ' here'}.
+        </p>
+      )}
+      {absent.length > 0 && selected && (
+        <p className="mt-2 text-center t-small text-muted">
+          Not in {versionGroupLabel(selected)}:{' '}
+          {absent.map((name) => getDisplayName(name)).join(', ')}.
         </p>
       )}
     </Panel>

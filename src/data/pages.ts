@@ -23,7 +23,7 @@ const SECTIONS: Record<string, Section | null> = {
 
 const read = (to: string) => {
   const [path, search] = to.split('?');
-  const [head = '', ...rest] = path.split('/').slice(1);
+  const [head = '', ...rest] = path.split('/').filter(Boolean);
   const last = unescapePart(rest.at(-1) ?? '');
   return { head, last, params: new URLSearchParams(search) };
 };
@@ -54,6 +54,7 @@ export const parentOf = (to: string) => {
   return Object.hasOwn(PARENT, head) ? PARENT[head] : null;
 };
 
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 const TITLES: Record<string, string> = {
   team: 'Team',
   ask: 'Ask',
@@ -74,7 +75,7 @@ export function nameOf(
   if (Object.hasOwn(TITLES, head)) return { label: TITLES[head] };
   if (head === 'battle' && !last) return { label: 'Battle' };
   if (head === 'pokemon' || head === 'battle') {
-    const mon = game?.monBySlug.get(last);
+    const mon = game?.monBySlug.get(last) ?? game?.mon.get(Number(last));
     const name = mon?.name ?? getDisplayName(last);
     return {
       label: head === 'battle' ? `Against ${name}` : name,
@@ -82,7 +83,12 @@ export function nameOf(
     };
   }
   if (head === 'game') return { label: versionGroupLabel(last) };
-  if (head === 'generation') return { label: formatGeneration(last) };
+  if (head === 'generation')
+    return {
+      label: /^\d+$/.test(last)
+        ? `Generation ${ROMAN[Number(last)] ?? last}`
+        : formatGeneration(last),
+    };
   // a list of the reference, by the name its page has
   if (/^\/guide\/[^/?]+\/?(\?|$)/.test(to)) {
     const list = GUIDE_GROUPS.flatMap((g) => g.resources).find(
@@ -92,7 +98,7 @@ export function nameOf(
   }
   const named =
     head === 'move'
-      ? game?.moveBySlug.get(last)
+      ? (game?.moveBySlug.get(last) ?? game?.move.get(Number(last)))
       : head === 'location'
         ? game?.placeBySlug.get(last)
         : undefined;

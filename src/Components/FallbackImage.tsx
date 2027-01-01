@@ -1,6 +1,7 @@
 import React from 'react';
 import { loadImage } from '../Utils/imageLoads';
 import { imagePlan } from '../Utils/imageSteps';
+import { centre } from '../Utils/centre';
 import { cn } from '../Utils/cn';
 import { PokeballOutline } from './Icons';
 
@@ -18,6 +19,7 @@ export default function FallbackImage({
   className,
   style,
   lazy = true,
+  centred = false,
 }: {
   sources: (string | null | undefined)[];
   /** Lighter pictures to show while the real one loads, lightest first */
@@ -26,6 +28,8 @@ export default function FallbackImage({
   className?: string;
   style?: React.CSSProperties;
   lazy?: boolean;
+  /** Puts the drawing, not its frame, in the middle of a square box */
+  centred?: boolean;
 }) {
   const [failed, setFailed] = React.useState(NONE);
   const [shown, setShown] = React.useState<string>();
@@ -36,6 +40,15 @@ export default function FallbackImage({
     failed,
   });
   const fail = (url: string) => setFailed((list) => [...list, url]);
+
+  // what couldn't be fetched may be there once the connection is back
+  const missed = failed.length > 0;
+  React.useEffect(() => {
+    if (!missed) return;
+    const again = () => setFailed(NONE);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [missed]);
 
   React.useEffect(() => {
     if (!next) return;
@@ -63,6 +76,8 @@ export default function FallbackImage({
   }
   return (
     <img
+      // only a picture asked for this way may be measured
+      crossOrigin={centred ? 'anonymous' : undefined}
       src={src}
       alt={alt}
       loading={lazy ? 'lazy' : undefined}
@@ -71,7 +86,10 @@ export default function FallbackImage({
         (previews.includes(src) && src === previews[0]) || undefined
       }
       data-waiting={waiting || undefined}
-      onLoad={() => setShown(src)}
+      onLoad={(event) => {
+        if (centred) centre(event.currentTarget);
+        setShown(src);
+      }}
       onError={() => fail(src)}
       className={className}
       style={style}

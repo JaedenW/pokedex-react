@@ -62,7 +62,7 @@ export function battleStats(stats: number[], generation: number) {
 export interface Hit {
   move: GameMove;
   effect: number;
-  /** Shares of the target's health, in percent */
+  /** Shares of the target's health, in percent: no more than all of it */
   low: number;
   high: number;
   /**
@@ -74,8 +74,15 @@ export interface Hit {
   likely: number;
 }
 
+/** "34 to 41%" */
+export const percentOf = ({ low, high }: Pick<Hit, 'low' | 'high'>) =>
+  low === high ? `${high}%` : `${low} to ${high}%`;
+
 // what Low Kick, Grass Knot, Return and the like come to on a usual day
 const TYPICAL_POWER = 60;
+
+// special moves that a Pokémon's Defense stands up to
+const ON_DEFENSE = new Set(['psyshock', 'psystrike', 'secret-sword']);
 
 /** What one move does; null when it isn't an attack. */
 export function strike(
@@ -85,11 +92,14 @@ export function strike(
   to: Mon
 ): Hit | null {
   if (move.damageClass === 'status') return null;
-  const effect = game.taken(move.type, to);
+  let effect = game.taken(move.type, to);
   if (dealsFixedDamage(move.slug)) {
-    if (!effect) return null;
+    // the first games checked no types for these
+    if (!effect && game.generation > 1) return null;
     return { move, effect: 1, low: 0, high: 0, fixed: 'set', likely: 0 };
   }
+  // it is strong against Water, which ice isn't
+  if (move.slug === 'freeze-dry' && to.types.includes('water')) effect *= 4;
   const physical = move.damageClass === 'physical';
   const mine = battleStats(from.stats, game.generation);
   const theirs = battleStats(to.stats, game.generation);
@@ -97,15 +107,31 @@ export function strike(
     generation: game.generation,
     level: LEVEL,
     power: move.power || TYPICAL_POWER,
-    attack: mine[physical ? 1 : 3],
-    defense: theirs[physical ? 2 : 4],
+    attack:
+      move.slug === 'body-press'
+        ? mine[2]
+        : move.slug === 'foul-play'
+          ? theirs[1]
+          : mine[physical ? 1 : 3],
+    defense: theirs[physical || ON_DEFENSE.has(move.slug) ? 2 : 4],
     sameType: from.types.includes(move.type),
     effect,
   });
-  const share = (hp: number) => Math.round((100 * hp) / theirs[0]);
-  const likely = share(high);
+  const [least, most] = move.hits ?? [1, 1];
+  const share = (hp: number) =>
+    // whatever hurts one with a single HP takes all of it
+    theirs[0] === 1 && hp ? 100 : Math.round((100 * hp) / theirs[0]);
+  // two to five hits are three, more often than not
+  const likely = share(high * Math.min(most, Math.max(least, 3)));
   return move.power
-    ? { move, effect, low: share(low), high: likely, fixed: false, likely }
+    ? {
+        move,
+        effect,
+        low: Math.min(100, share(low * least)),
+        high: Math.min(100, share(high * most)),
+        fixed: false,
+        likely,
+      }
     : { move, effect, low: 0, high: 0, fixed: 'varies', likely };
 }
 
@@ -145,10 +171,19 @@ const COSTLY = new Set([
   'freeze-shock',
   'ice-burn',
   'sky-drop',
+  'fly',
+  'dig',
+  'dive',
+  'bounce',
+  'phantom-force',
+  'shadow-force',
   'fake-out',
   'first-impression',
   'spit-up',
 ]);
+
+/** What it likely takes, when that can be told. */
+const known = (hit: Hit | undefined) => (!hit || hit.fixed ? 0 : hit.likely);
 
 /** What a hit does on average, counting the times it misses. */
 const worth = ({ effect, move }: Hit, amount: number) =>
@@ -172,7 +207,7 @@ export function answerTo(
         );
   // moves it was given are weighed by what is likely; of all it could know,
   // one whose damage can be told comes first
-  const amount = (hit: Hit) => (moves?.length ? hit.likely : hit.high);
+  const amount = (hit: Hit) => (moves?.length ? hit.likely : known(hit));
   return chosen
     .flatMap((move) => strike(game, from, move, to) ?? [])
     .sort(
@@ -253,19 +288,19 @@ export function countersTo(
 ): Counter[] {
   const theirs = learnsets.get(foe.id);
   return game.roster
-    .filter((mon) => mon !== foe && !mon.legendary && !mon.mythical)
+    .filter((mon) => mon.id !== foe.id && !mon.legendary && !mon.mythical)
     .flatMap((mon) => {
       const learnset = learnsets.get(mon.id);
       const hit = learnset && answerTo(game, mon, foe, { learnset })[0];
-      if (!hit?.high) return [];
+      if (!hit || !known(hit)) return [];
       const [back] = answerTo(game, foe, mon, { learnset: theirs });
-      const lead = hitsFor(back?.high ?? 0) - hitsFor(hit.high);
+      const lead = hitsFor(known(back)) - hitsFor(known(hit));
       return [{ mon, hit, lead: Math.min(lead, 4) }];
     })
     .sort(
       (a, b) =>
         b.lead - a.lead ||
-        worth(b.hit, b.hit.high) - worth(a.hit, a.hit.high) ||
+        worth(b.hit, known(b.hit)) - worth(a.hit, known(a.hit)) ||
         b.mon.total - a.mon.total
     )
     .slice(0, limit)

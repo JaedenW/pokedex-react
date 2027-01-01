@@ -352,7 +352,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
       w < 200 ? move.damageClass.slice(0, 4) : getDisplayName(move.damageClass),
     ],
   ] as const;
-  const half = w * (w < 200 ? 0.55 : 0.52);
+  const half = w * (w < 200 ? 0.5 : 0.52);
   return (
     <Pair>
       <Face>
@@ -392,7 +392,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
                 ? 'Nothing is weak to it'
                 : 'Does no set damage'}
           </span>
-          {strong.slice(0, 4).map((type) => (
+          {strong.map((type) => (
             <span key={type} className="cut">
               {up(getDisplayName(type))}
             </span>
@@ -410,7 +410,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
             key={mon.form}
             to={`/pokemon/${mon.slug}`}
             label={mon.name}
-            x={PAD + (k % cols) * cw}
+            x={PAD + 1 + (k % cols) * cw}
             y={kit.bar + 2 + Math.floor(k / cols) * (area / rows)}
             w={cw - 2}
             h={area / rows - 2}
@@ -419,7 +419,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
             <Sprite
               mon={mon}
               view="icon"
-              z={Math.min(cw * 0.95, (area / rows) * 1.25)}
+              z={Math.min(cw * 0.95, (area / rows) * 1.1)}
             />
           </K>
         ))}
@@ -439,7 +439,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
             ...turning(book),
             learners.length
               ? {
-                  name: w2 < 200 ? 'All' : 'All of them',
+                  name: w2 < 256 ? 'All' : 'All of them',
                   to: `/dex?learns=${move.slug}`,
                 }
               : { name: 'All moves', to: '/dex?kind=moves' },
@@ -463,7 +463,7 @@ export function CompareScreen({ mons }: { mons: Mon[] }) {
   const tall = h - kit.bar - kit.row - PAD * 3;
   const quick = mons.toSorted((a, b) => b.stats[5] - a.stats[5]);
   const row = (h2 - kit.bar - kit.key - PAD * 2 - 2) / 6;
-  const name = w2 * 0.3;
+  const name = w2 < 200 ? 44 : w2 * 0.3;
   const cw = (w2 - PAD * 2 - name) / n;
   return (
     <Pair>
@@ -503,15 +503,15 @@ export function CompareScreen({ mons }: { mons: Mon[] }) {
               y={kit.bar + 2 + s * row}
               w={w2 - PAD * 2}
               h={row - 1}
-              c="cm-row"
+              c="cm-row cm-sums"
             >
-              <T x={5} y={0} c="cm-mid">
+              <T x={w2 < 200 ? 2 : 5} y={0} c="cm-mid">
                 {up(
                   w2 < 200
                     ? stat
                         .replace('Attack', 'Atk')
                         .replace('Defense', 'Def')
-                        .replace(' ', '')
+                        .replace(/ (A|D).*/, '$1')
                     : stat
                 )}
               </T>
@@ -520,7 +520,7 @@ export function CompareScreen({ mons }: { mons: Mon[] }) {
                   key={mon.form}
                   x={name + k * cw}
                   y={0}
-                  w={cw - 4}
+                  w={cw - (w2 < 200 ? 1 : 4)}
                   c={`cm-mid mid-text ${mon.stats[s] === most && n > 1 ? 'cm-best' : ''}`}
                 >
                   {mon.stats[s]}

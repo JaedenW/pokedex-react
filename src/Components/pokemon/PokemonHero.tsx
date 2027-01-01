@@ -53,9 +53,13 @@ function CryButton({ url }: { url: string | undefined }) {
   return (
     <button
       type="button"
-      onClick={play}
+      onClick={() => url && play()}
       aria-disabled={!url}
-      className={buttonClass(playing ? 'accent' : 'secondary', 'md')}
+      className={buttonClass(
+        playing ? 'accent' : 'secondary',
+        'md',
+        'aria-disabled:cursor-default aria-disabled:opacity-50'
+      )}
     >
       <SoundIcon className="size-5" />
       Cry
@@ -99,11 +103,14 @@ export default function PokemonHero({
   mon,
   species,
   pokemon,
+  elsewhere,
 }: {
   game: GameIndex;
   mon: Mon;
   species: PokemonSpecies | undefined;
   pokemon: Pokemon | undefined;
+  /** The selected game doesn't have it */
+  elsewhere: boolean;
 }) {
   const [shiny, setShiny] = React.useState(false);
   const shownForm = pokemon && pokemon.id !== mon.form ? pokemon : undefined;
@@ -113,6 +120,7 @@ export default function PokemonHero({
   const name = species ? englishName(species.names, species.name) : mon.name;
   const form =
     pokemon && species ? formLabel(pokemon.name, species.name) : 'Default';
+  const address = shownForm?.name ?? mon.slug;
   const picture = shownForm?.id ?? mon.form;
   // the console above shows it already, but not every form of it
   const pictured = !useDrawn() || shiny || Boolean(shownForm);
@@ -183,20 +191,24 @@ export default function PokemonHero({
           </div>
         )}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap md:self-start">
-          <Link
-            to={`/battle/${mon.slug}`}
-            className={buttonClass('secondary', 'md')}
-          >
-            <SwordsIcon className="size-5" />
-            Battle it
-          </Link>
-          <Link
-            to={`/compare?with=${mon.slug}`}
-            className={buttonClass('secondary', 'md')}
-          >
-            <CompareIcon className="size-5" />
-            Compare
-          </Link>
+          {!elsewhere && (
+            <>
+              <Link
+                to={`/battle/${address}`}
+                className={buttonClass('secondary', 'md')}
+              >
+                <SwordsIcon className="size-5" />
+                Battle it
+              </Link>
+              <Link
+                to={`/compare?with=${address}`}
+                className={buttonClass('secondary', 'md')}
+              >
+                <CompareIcon className="size-5" />
+                Compare
+              </Link>
+            </>
+          )}
           {canPlayOgg && <CryButton url={pokemon?.cries.latest ?? undefined} />}
           <button
             type="button"

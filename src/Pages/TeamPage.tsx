@@ -11,7 +11,7 @@ import { coverFor, effectLabel, typeGaps } from '../data/battle';
 import type { GameIndex, Mon } from '../data/decode';
 import { currentTeam, saveTeam, useTeams } from '../data/teams';
 import { useGameIndex } from '../data/load';
-import { useTeammates } from '../data/team';
+import { isHere, useTeammates } from '../data/team';
 import { useSelection } from '../Utils/selection';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { focusIsLost } from '../Hooks/useDialog';
@@ -188,7 +188,10 @@ function TeamView({
   const copyTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   React.useEffect(() => () => clearTimeout(copyTimer.current), []);
 
-  const mons = useTeammates(game, members).map(({ mon }) => mon);
+  const here = useTeammates(game, members).filter(({ mon }) =>
+    isHere(game, mon)
+  );
+  const mons = here.map(({ mon }) => mon);
   const roster = React.useMemo(
     () =>
       game.dexes.length ? new Set(game.roster.map((mon) => mon.slug)) : null,
@@ -381,7 +384,7 @@ function TeamView({
                           className={buttonClass(
                             'secondary',
                             'md',
-                            'w-12 px-0'
+                            'w-12 px-0!'
                           )}
                         >
                           <PlusIcon className="size-5" />
@@ -484,7 +487,7 @@ function TeamView({
                 >
                   <React.Suspense fallback={<Loading />}>
                     <TeamAnalysis
-                      team={members}
+                      team={here.map(({ member }) => member)}
                       game={selected}
                       generation={game.generation}
                     />
@@ -499,10 +502,9 @@ function TeamView({
       <PokemonPicker
         open={picking}
         onClose={() => setPicking(false)}
-        game={selected}
         roster={roster}
         inGame={inGame}
-        generation={game.generation}
+        gameForms={game.forms}
         taken={members.map((m) => m.name)}
         onPick={(name) => {
           add(name);

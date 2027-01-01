@@ -165,7 +165,15 @@ await Promise.all(
     locations: ['id', 'region_id', 'identifier'],
     location_names: ['location_id', 'local_language_id', 'name'],
     location_areas: ['id', 'location_id'],
-    encounters: ['version_id', 'location_area_id', 'pokemon_id'],
+    encounters: [
+      'version_id',
+      'location_area_id',
+      'pokemon_id',
+      'encounter_slot_id',
+    ],
+    encounter_slots: ['id', 'encounter_method_id'],
+    encounter_methods: ['id', 'identifier'],
+    move_meta: ['move_id', 'min_hits', 'max_hits'],
   }).map(async ([name, columns]) => {
     T[name] = await table(name, ...columns);
   })
@@ -248,6 +256,12 @@ const moves = T.moves.map((m) => [
   moveName.get(m.id) ?? '',
   num(m.generation_id),
 ]);
+// moves that hit more than once in a turn, and how many times
+const hits = Object.fromEntries(
+  T.move_meta
+    .filter((m) => num(m.max_hits) > 1)
+    .map((m) => [m.move_id, [num(m.min_hits), num(m.max_hits)]])
+);
 const abilityName = english(T.ability_names, 'ability_id');
 const abilityText = english(T.ability_prose, 'ability_id', 'short_effect');
 const plain = (text) =>
@@ -320,6 +334,7 @@ const groups = byId(T.version_groups);
 const groupByName = byId(T.version_groups, 'identifier');
 const order = (id) => num(groups.get(id).order);
 
+const speciesById = byId(T.pokemon_species);
 const pokemonOf = group(T.pokemon, 'species_id');
 const speciesOf = new Map(T.pokemon.map((p) => [p.id, num(p.species_id)]));
 const typesNow = group(T.pokemon_types, 'pokemon_id');
@@ -334,6 +349,17 @@ const areaPlace = new Map(T.location_areas.map((a) => [a.id, a.location_id]));
 const versionGroup = new Map(T.versions.map((v) => [v.id, v.version_group_id]));
 const met = group(T.encounters, (e) => versionGroup.get(e.version_id));
 const machines = group(T.machines, 'version_group_id');
+// a Pokémon that is handed over says nothing of what lives there
+const HANDED_OVER = /gift|trade|only-one/;
+const methods = byId(T.encounter_methods);
+const wildSlots = new Set(
+  T.encounter_slots
+    .filter(
+      (s) =>
+        !HANDED_OVER.test(methods.get(s.encounter_method_id)?.identifier ?? '')
+    )
+    .map((s) => s.id)
+);
 const itemIds = byId(T.items);
 
 const inForce = (rows, generation) => {
@@ -430,6 +456,19 @@ function moveIn(m, game, generation) {
 const PASSING =
   /-(mega|gmax|primal|eternamax|totem|zen|starter|cap|cosplay|star|belle|phd|libre)(-|$)/;
 
+// where a game is set, if the region has forms of its own
+const FORMS_FROM = {
+  'sun-moon': 'alola',
+  'ultra-sun-ultra-moon': 'alola',
+  'sword-shield': 'galar',
+  'the-isle-of-armor': 'galar',
+  'the-crown-tundra': 'galar',
+  'legends-arceus': 'hisui',
+  'scarlet-violet': 'paldea',
+  'the-teal-mask': 'paldea',
+  'the-indigo-disk': 'paldea',
+};
+
 function buildGame(name) {
   const vg = groupByName.get(name);
   const generation = num(vg.generation_id);
@@ -469,12 +508,42 @@ function buildGame(name) {
     .filter((s) => s && s < REAL)
     .sort((a, b) => a - b);
 
+  const wild = new Set(
+    [vg.id, base].flatMap((id) =>
+      (met.get(id) ?? [])
+        .filter((e) => wildSlots.has(e.encounter_slot_id))
+        .map((e) => e.pokemon_id)
+    )
+  );
+  const region = FORMS_FROM[name];
+  const locals = new Map();
+  const formsOf = (s) =>
+    (pokemonOf.get(String(s)) ?? []).filter((p) => !PASSING.test(p.identifier));
+  const usual = (s) => {
+    const forms = formsOf(s);
+    return forms.find((p) => p.is_default === '1') ?? forms[0];
+  };
+  // the region's own form: what lives there, or comes of what does
+  function localForm(s) {
+    if (!region) return undefined;
+    if (locals.has(s)) return locals.get(s);
+    const local = formsOf(s).find(
+      (p) => p.identifier.split('-').includes(region) && learn[p.id]
+    );
+    const from = num(speciesById.get(String(s)).evolves_from_species_id);
+    const is =
+      local &&
+      (wild.has(local.id) ||
+        !wild.has(usual(s).id) ||
+        (from && localForm(from)));
+    locals.set(s, is ? local : undefined);
+    return locals.get(s);
+  }
   const mons = all.map((s) => {
-    const forms = pokemonOf
-      .get(String(s))
-      .filter((p) => !PASSING.test(p.identifier));
-    const own = forms.find((p) => p.is_default === '1') ?? forms[0];
-    const form = learn[own.id] ? own : (forms.find((p) => learn[p.id]) ?? own);
+    const own = usual(s);
+    const form =
+      localForm(s) ??
+      (learn[own.id] ? own : (formsOf(s).find((p) => learn[p.id]) ?? own));
     return [
       s,
       num(form.id),
@@ -537,6 +606,11 @@ function buildGame(name) {
       // each species and its number in the first of them that lists it
       roster: [...roster].flat(),
       mons,
+      // the forms this game has moves for; the rest aren't in it
+      forms: Object.keys(learn)
+        .map(Number)
+        .filter((id) => id >= REAL)
+        .sort((a, b) => a - b),
       moves: gameMoves,
       tms,
       places: [...places].map(([id, set]) => [
@@ -574,6 +648,7 @@ files.set('games/all.json', {
       abilitiesIn(own, 99, ''),
     ];
   }),
+  forms: [],
   moves: T.moves
     .filter((m) => num(m.id) < REAL)
     .map((m) => moveIn(m, null, 99)),
@@ -586,6 +661,7 @@ files.set('core.json', {
   charts,
   species,
   moves,
+  hits,
   abilities,
   eggGroups: [...eggNames.values()].map((e) => e.identifier),
   places: T.locations

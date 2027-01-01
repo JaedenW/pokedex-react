@@ -1,7 +1,9 @@
 import type React from 'react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { percentOf } from '../data/battle';
 import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
+import { Backdrop } from '../Components/Backdrop';
 import { Chip, Hp, K, Sprite, colourOf, useCursor, useWorld } from './draw';
 import {
   AMOUNT,
@@ -34,9 +36,19 @@ export const Stats = ({ mon }: { mon: Mon }) => (
   </div>
 );
 
+/** Two rows of books on a phone, three of four where there is room. */
+const wide = () => matchMedia('(min-width: 1024px)');
+const booksThatFit = () => (wide().matches ? 12 : 6);
+const watchWidth = (onChange: () => void) => {
+  const query = wide();
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { label } = useWorld();
-  const cursor = useCursor(mons, 12);
+  const { label, empty } = useWorld();
+  const fits = useSyncExternalStore(watchWidth, booksThatFit);
+  const cursor = useCursor(mons, fits);
   return (
     <div className="sv ph" {...cursor.keys}>
       <div className="phb">
@@ -45,10 +57,10 @@ export function Dex({ mons }: { mons: Mon[] }) {
           {label}, {mons.length} Pokémon
         </span>
         <span className="turn">
-          <K label="Earlier in the Pokédex" onPress={() => cursor.step(-12)}>
+          <K label="Earlier in the Pokédex" onPress={() => cursor.step(-fits)}>
             ◀
           </K>
-          <K label="Later in the Pokédex" onPress={() => cursor.step(12)}>
+          <K label="Later in the Pokédex" onPress={() => cursor.step(fits)}>
             ▶
           </K>
         </span>
@@ -68,7 +80,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
               <span className="nm">{item.name}</span>
             </K>
           ))}
-          {!mons.length && <p>Nothing by that name.</p>}
+          {!mons.length && <p>{empty}</p>}
         </div>
         {cursor.item && <Cover mon={cursor.item} />}
       </div>
@@ -156,7 +168,7 @@ export function Team({ mons }: { mons: Mon[] }) {
           </K>
         )}
       </div>
-      <div className="mid">
+      <div className="stand">
         {mon && <Sprite mon={mon} view="model" z={380} />}
       </div>
       {mon && (
@@ -196,6 +208,7 @@ export function Battle({
   const { foe, me, hits, at, left, says } = fight;
   return (
     <div className={className}>
+      <Backdrop type={foe.types[0]} w={1200} h={820} horizon={300} c="all" />
       <div className="foe">
         <b>{foe.name}</b>
         <span>Lv. 50</span>
@@ -216,7 +229,7 @@ export function Battle({
         {says.join(' ')}
       </p>
       <div className="mvs">
-        {hits.map(({ move, effect, fixed, low, high }, k) => (
+        {hits.map(({ move, effect, fixed, ...share }, k) => (
           <K
             key={move.id}
             row={k}
@@ -231,7 +244,7 @@ export function Battle({
               <small>
                 {fixed
                   ? `Takes ${AMOUNT[fixed]}`
-                  : `${EFFECT[effect]}, ${low} to ${high}%`}
+                  : `${EFFECT[effect]}, ${percentOf(share)}`}
               </small>
             </span>
             <span>
@@ -239,7 +252,7 @@ export function Battle({
             </span>
           </K>
         ))}
-        {me && !hits.length && <p>It has no attack to use.</p>}
+        {me && !hits.length && <p>{fight.none}</p>}
         {fight.swap ? (
           <K onPress={fight.swap} c="mv alt">
             <b>Send in another</b>

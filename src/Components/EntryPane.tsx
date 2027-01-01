@@ -1,8 +1,10 @@
 import React, { type ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import type { Mon } from '../data/decode';
+import type { GameIndex, GameMove, Mon } from '../data/decode';
 import { useGameIndex, useLearnsets } from '../data/load';
+import type { Pokemon } from '../types/pokeapi';
 import { cn } from '../Utils/cn';
+import { baseGame } from '../Utils/games';
 import { useSelection } from '../Utils/selection';
 import ErrorBoundary from './ErrorBoundary';
 import Link from './Link';
@@ -10,36 +12,54 @@ import { Art, TypeDot, typeStyle } from './kit';
 import { usePageBefore } from './Shell';
 import TypeBadge from './TypeBadge';
 
-/** The moves a Pokémon learns by level, with the one being read marked. */
-export function LevelMoves({
-  mon,
-  className,
-}: {
-  mon: Mon;
-  className?: string;
-}) {
+const levelsOf = (form: Pokemon, game: string) =>
+  form.moves.flatMap(({ move, version_group_details }) => {
+    const levels = version_group_details
+      .filter(
+        (d) =>
+          d.version_group.name === baseGame(game) &&
+          d.move_learn_method.name === 'level-up'
+      )
+      .map((d) => d.level_learned_at);
+    return levels.length ? [[move.name, Math.min(...levels)] as const] : [];
+  });
+
+/** What a Pokémon learns by level; undefined until that is known. */
+export function useLevelMoves(
+  mon: Mon,
+  /** A form that isn't the game's usual one, with a list of its own */
+  form?: Pokemon
+) {
   const { game: selected } = useSelection();
   const game = useGameIndex(selected);
-  const { learnsets } = useLearnsets(selected);
+  const { learnsets, missing } = useLearnsets(selected);
+  const learnt = learnsets?.get(mon.id);
+  if (!learnsets && !missing) return undefined;
+  const own = form && selected ? levelsOf(form, selected) : [];
+  const levels = own.length
+    ? own.flatMap(([slug, level]) => {
+        const move = game.moveBySlug.get(slug);
+        return move ? [{ move, level }] : [];
+      })
+    : [...(learnt?.level ?? [])].flatMap(([id, level]) => {
+        const move = game.move.get(id);
+        return move ? [{ move, level }] : [];
+      });
+  return levels
+    .sort((a, b) => a.level - b.level)
+    .map(({ move, level }) => ({ move, at: level ? `${level}` : '–' }));
+}
+
+/** Moves with the level of each, and the one being read marked. */
+export function LevelMoves({
+  rows,
+  className,
+}: {
+  rows: { move: GameMove; at: string }[];
+  className?: string;
+}) {
   const { pathname } = useLocation();
   const open = /^\/move\/([^/]+)/.exec(pathname)?.[1];
-  const learnt = learnsets?.get(mon.id);
-  if (!learnt) return null;
-
-  const rows = [...learnt.level]
-    .flatMap(([id, level]) => {
-      const move = game.move.get(id);
-      return move ? [{ move, at: level ? `${level}` : '–' }] : [];
-    })
-    .sort((a, b) => Number(a.at) - Number(b.at) || 0);
-  const current = open && game.moveBySlug.get(open);
-  if (
-    current &&
-    learnt.all.has(current.id) &&
-    !rows.some((r) => r.move === current)
-  ) {
-    rows.push({ move: current, at: current.tm ?? '' });
-  }
   return (
     <ul className={cn('grid gap-1', className)}>
       {rows.map(({ move, at }) => (
@@ -48,16 +68,18 @@ export function LevelMoves({
             to={`/move/${move.slug}`}
             // from the pane, the next move takes the place of the last
             beside={Boolean(open)}
-            aria-current={move === current ? 'page' : undefined}
+            aria-current={move.slug === open ? 'page' : undefined}
             className={cn(
               'flex min-h-11 items-center gap-3 rounded-row px-2 transition',
-              move === current ? 'bg-strong text-on-strong' : 'hover:bg-sunken'
+              move.slug === open
+                ? 'bg-strong text-on-strong'
+                : 'hover:bg-sunken'
             )}
           >
             <span
               className={cn(
-                'w-10 shrink-0 text-right t-small',
-                move !== current && 'text-muted'
+                'min-w-7 shrink-0 t-small tabular-nums',
+                move.slug !== open && 'text-muted'
               )}
             >
               {at}
@@ -75,7 +97,24 @@ function Pane({ name, to }: { name: string; to: string }) {
   const { game: selected } = useSelection();
   const game = useGameIndex(selected);
   const mon = game.monBySlug.get(name);
-  if (!mon) return null;
+  return mon ? <PaneOf game={game} mon={mon} to={to} /> : null;
+}
+
+function PaneOf({ game, mon, to }: { game: GameIndex; mon: Mon; to: string }) {
+  const { game: selected } = useSelection();
+  const { learnsets } = useLearnsets(selected);
+  const { pathname } = useLocation();
+  const rows = useLevelMoves(mon) ?? [];
+  // the move being read, when it is learnt in some other way
+  const open = /^\/move\/([^/]+)/.exec(pathname)?.[1];
+  const current = open ? game.moveBySlug.get(open) : undefined;
+  if (
+    current &&
+    learnsets?.get(mon.id)?.all.has(current.id) &&
+    !rows.some((row) => row.move === current)
+  ) {
+    rows.push({ move: current, at: current.tm ?? '' });
+  }
   return (
     <aside
       aria-label={mon.name}
@@ -95,8 +134,12 @@ function Pane({ name, to }: { name: string; to: string }) {
         </span>
         <Art mon={mon} className="mx-auto mt-1 -mb-4 size-48" />
       </Link>
-      <h2 className="mt-5 mb-2 px-2 t-h3">Moves as it levels up</h2>
-      <LevelMoves mon={mon} />
+      {rows.length > 0 && (
+        <>
+          <h2 className="mt-5 mb-2 px-2 t-h3">Moves as it levels up</h2>
+          <LevelMoves rows={rows} />
+        </>
+      )}
     </aside>
   );
 }

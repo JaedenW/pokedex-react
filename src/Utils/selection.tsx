@@ -14,7 +14,7 @@ import { apiQuery, segment } from '../api/pokeapi';
 import { fetchGame } from '../data/load';
 import type { VersionGroup } from '../types/pokeapi';
 import { readSelection, type Selection } from './storedSelection';
-import { versionGroupLabel } from './text';
+import { gameLabel } from './text';
 
 const STORAGE_KEY = 'pokedex.selection';
 
@@ -82,7 +82,7 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
         if (choice !== latestChoice.current) return false;
         setWanted(undefined);
         setProblem(
-          `${game ? versionGroupLabel(game) : 'All games'} couldn’t be loaded, so the game hasn’t changed.`
+          `${game ? gameLabel(game) : `The ${gameLabel(null)}`} couldn’t be loaded, so the game hasn’t changed.`
         );
         return false;
       }

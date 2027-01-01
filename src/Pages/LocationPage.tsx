@@ -1,6 +1,6 @@
 import { unescapePart } from '../Utils/unescape';
 import React from 'react';
-import { useLocation, useParams } from 'react-router';
+import { useLocation, useNavigationType, useParams } from 'react-router';
 import { useGameIndex } from '../data/load';
 import { useSelection } from '../Utils/selection';
 import { PartBoundary } from '../Components/ErrorBoundary';
@@ -8,6 +8,7 @@ import { Heading, MonRow } from '../Components/kit';
 import Link from '../Components/Link';
 import { segment, useApi } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
+import { hasPosition } from '../Hooks/useScrollRestoration';
 import AreaEncounters from '../Components/AreaEncounters';
 import Screen from '../console/Screen';
 import DetailBanner from '../Components/DetailBanner';
@@ -68,14 +69,31 @@ export default function LocationPage() {
   const region = location.region?.name;
   useDocumentTitle(title);
 
-  // a link to one area opens there
-  const { hash } = useLocation();
+  // a link to one area opens there, and stays there while what is above it
+  // loads, unless the reader moves on; going back returns to where they were
+  const { hash, key } = useLocation();
+  const returning = useNavigationType() === 'POP' && hasPosition(key);
   React.useEffect(() => {
-    if (!hash) return;
-    document
-      .getElementById(unescapePart(hash.slice(1)))
-      ?.scrollIntoView({ block: 'start' });
-  }, [hash]);
+    if (!hash || returning) return;
+    const align = () =>
+      document
+        .getElementById(unescapePart(hash.slice(1)))
+        ?.scrollIntoView({ block: 'start' });
+    align();
+    const page = new ResizeObserver(align);
+    page.observe(document.querySelector('main') ?? document.body);
+    const moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+    const stop = () => {
+      page.disconnect();
+      clearTimeout(timer);
+      moves.forEach((type) => window.removeEventListener(type, stop));
+    };
+    moves.forEach((type) =>
+      window.addEventListener(type, stop, { passive: true })
+    );
+    const timer = setTimeout(stop, 8000);
+    return stop;
+  }, [hash, returning]);
 
   return (
     <Page>

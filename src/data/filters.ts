@@ -36,7 +36,7 @@ export const STATS = [
 
 /* ---------- numbers ---------- */
 
-const range = (value: string) => {
+export const range = (value: string) => {
   const [, low, dots, high] = /^(\d*)(\.\.)?(\d*)$/.exec(value) ?? [];
   if (!low && !high) return null;
   return {
@@ -50,6 +50,8 @@ export function inRange(value: string, number: number) {
   const wanted = range(value);
   return !wanted || (number >= wanted.low && number <= wanted.high);
 }
+const isRange = (value: string | undefined) =>
+  value !== undefined && range(value) !== null;
 
 function rangeLabel(value: string, unit = '') {
   const wanted = range(value);
@@ -81,12 +83,17 @@ export function sortOf(kind: Kind, filters: Filters) {
   }
   if (kind === 'pokemon') {
     return (
-      STAT_IDS.find((id) => filters[id]) ?? (filters.q ? 'match' : 'number')
+      STAT_IDS.find((id) => isRange(filters[id])) ??
+      (filters.q ? 'match' : 'number')
     );
   }
   if (kind === 'moves') {
-    if (filters.by === 'tm') return 'tm';
-    return filters.q ? 'match' : filters.accuracy ? 'accuracy' : 'power';
+    if (own(MACHINE_LABEL, filters.by)) return 'tm';
+    return filters.q
+      ? 'match'
+      : isRange(filters.accuracy)
+        ? 'accuracy'
+        : 'power';
   }
   return 'name';
 }
@@ -124,9 +131,7 @@ export function filterMons(
         (matchesNumber(q, mon.number || mon.id) ??
           matches(q, mon.name, mon.slug))) &&
       types.every((type) => mon.types.includes(type)) &&
-      STAT_IDS.every(
-        (id) => !filters[id] || inRange(filters[id], statOf(mon, id))
-      ) &&
+      STAT_IDS.every((id) => inRange(filters[id], statOf(mon, id))) &&
       learns.every((move) => learnsets?.get(mon.id)?.all.has(move)) &&
       listed(filters.resists).every((t) => {
         const taken = game.taken(t, mon);
@@ -137,7 +142,7 @@ export function filterMons(
       (!filters.ability ||
         mon.abilities.some((a) => a.slug === filters.ability)) &&
       (!filters.egg || mon.eggs.includes(filters.egg)) &&
-      (!filters.gen || inRange(filters.gen, mon.generation)) &&
+      inRange(filters.gen, mon.generation) &&
       (!own(RANK_LABEL, filters.rank) ||
         (filters.rank === 'legendary' && mon.legendary) ||
         (filters.rank === 'mythical' && mon.mythical) ||
@@ -190,13 +195,16 @@ export function filterMoves(
       (!types.length || types.includes(move.type)) &&
       (!own(CLASS_LABEL, filters.class) ||
         move.damageClass === filters.class) &&
-      (!filters.power ||
+      (!isRange(filters.power) ||
         (move.power > 0 && inRange(filters.power, move.power))) &&
       // a move that can't miss is as accurate as can be
-      (!filters.accuracy || inRange(filters.accuracy, move.accuracy || 100)) &&
-      (!filters.pp || inRange(filters.pp, move.pp)) &&
-      (!filters.gen || inRange(filters.gen, move.generation)) &&
-      (filters.by !== 'tm' || Boolean(move.tm)) &&
+      inRange(filters.accuracy, move.accuracy || 100) &&
+      inRange(filters.pp, move.pp) &&
+      inRange(filters.gen, move.generation) &&
+      (!own(MACHINE_LABEL, filters.by) ||
+        (filters.by === 'tm'
+          ? Boolean(move.tm)
+          : move.tm?.toLowerCase().startsWith(filters.by))) &&
       (filters.priority !== 'first' || move.priority > 0) &&
       (!filters.learner || (known?.has(move.id) ?? false))
   );
@@ -208,7 +216,8 @@ export function filterMoves(
     pp: (a, b) => b.pp - a.pp,
     power: (a, b) => b.power - a.power,
   };
-  const order = by[sortOf('moves', filters)] ?? by.power;
+  const sort = sortOf('moves', filters);
+  const order = Object.hasOwn(by, sort) ? by[sort] : by.power;
   return found.sort((a, b) => order(a, b) || a.name.localeCompare(b.name));
 }
 
@@ -225,6 +234,11 @@ const CLASS_LABEL: Record<string, string> = {
   physical: 'Physical',
   special: 'Special',
   status: 'Status',
+};
+const MACHINE_LABEL: Record<string, string> = {
+  tm: 'Taught by a TM',
+  hm: 'Taught by an HM',
+  tr: 'Taught by a TR',
 };
 const RANK_LABEL: Record<string, string> = {
   legendary: 'Legendary',
@@ -287,7 +301,7 @@ function labelOf(key: string, value: string, game: GameIndex): string | null {
     case 'priority':
       return 'Goes first';
     case 'by':
-      return value === 'tm' ? 'Taught by a TM' : null;
+      return own(MACHINE_LABEL, value) ?? null;
     case 'category':
       return name;
     case 'up':

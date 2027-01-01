@@ -315,4 +315,34 @@ describe('evolutions tied to a region or a form', () => {
       evolutionWays(magnezone, 'magnezone', 'magneton', 'legends-arceus').ways
     ).toEqual([{ form: null, text: 'Use Thunder Stone' }]);
   });
+
+  it('keeps the new way beside an old one a remake brings back', () => {
+    const at = (game: string, rest: object, is_default = false) => ({
+      version_group: named(game),
+      is_default,
+      ...rest,
+    });
+    const feebas = [
+      at('ruby-sapphire', { trigger: named('level-up'), min_beauty: 170 }),
+      at(
+        'black-white',
+        { trigger: named('trade'), held_item: named('prism-scale') },
+        true
+      ),
+      at('omega-ruby-alpha-sapphire', {
+        trigger: named('level-up'),
+        min_beauty: 170,
+      }),
+    ];
+    const ways = (game: string) =>
+      evolutionWays(feebas as never, 'milotic', 'feebas', game).ways.map(
+        (way) => way.text
+      );
+    expect(ways('omega-ruby-alpha-sapphire')).toEqual([
+      'Level up, beauty 170+',
+      'Trade, holding Prism Scale',
+    ]);
+    expect(ways('emerald')).toEqual(['Level up, beauty 170+']);
+    expect(ways('x-y')).toEqual(['Trade, holding Prism Scale']);
+  });
 });

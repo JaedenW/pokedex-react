@@ -1,7 +1,9 @@
 import type React from 'react';
 import { useState } from 'react';
+import { percentOf } from '../data/battle';
 import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
+import { Backdrop } from '../Components/Backdrop';
 import {
   B,
   Chip,
@@ -73,7 +75,7 @@ const Foot = ({ children }: { children: React.ReactNode }) => (
 );
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { label } = useWorld();
+  const { empty, label } = useWorld();
   const cursor = useCursor(mons, 5);
   const mon = cursor.item;
   return (
@@ -100,7 +102,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
         ))}
         {!mons.length && (
           <P x={20} y={44} w={280}>
-            Nothing by that name.
+            {empty}
           </P>
         )}
         <Foot>
@@ -216,7 +218,7 @@ function Status({ mon }: { mon: Mon }) {
         ))}
         <B x={10} y={150} w={180} h={1} c="rule" />
         <T x={12} y={160} w={90} c="cut">
-          {getDisplayName(mon.abilities[0]?.name ?? 'No ability')}
+          {mon.abilities[0]?.name ?? 'No ability'}
         </T>
         <T r={10} y={160}>
           {worst ? `${getDisplayName(worst.type)} ${worst.by}×` : 'No weakness'}
@@ -240,7 +242,11 @@ export function Entry({ mon }: { mon: Mon }) {
     ['Moves', 'All it can learn', `/dex?kind=moves&learner=${mon.slug}`],
     [
       'Family',
-      from ? `Evolves from ${from.name}` : 'The first of its line',
+      from
+        ? `Evolves from ${from.name}`
+        : mon.from
+          ? 'Not in this game'
+          : 'The first of its line',
       `/pokemon/${mon.slug}?tab=evolution`,
     ],
     [
@@ -313,7 +319,7 @@ export function Team({ mons }: { mons: Mon[] }) {
               {...spot}
               c={k === at ? 'yps on' : 'yps'}
             >
-              <Sprite mon={one} view="icon" x={27} y={46} z={42} />
+              <Sprite mon={one} view="icon" x={27} y={48} z={42} />
               <T x={52} y={3} w={94} c="cut">
                 {one.name}
               </T>
@@ -347,7 +353,16 @@ export function Battle({ fight }: { fight: Fight }) {
   return (
     <div className="console-duo" data-family="3ds">
       <Upper>
-        <B x={0} y={0} w={400} h={240} c="ybg" />
+        <Backdrop
+          type={foe.types[0]}
+          w={400}
+          h={240}
+          horizon={108}
+          stands={[
+            { x: 296, y: 160, r: 74 },
+            { x: 104, y: 214, r: 104 },
+          ]}
+        />
         <Sprite mon={foe} view="model" x={296} y={164} z={136} />
         {me && (
           <Sprite mon={me} view="model" x={104} y={222} z={150} c="flip" />
@@ -386,7 +401,7 @@ export function Battle({ fight }: { fight: Fight }) {
           {foe.name} is{' '}
           {foe.types.map((type) => getDisplayName(type)).join(' and ')}
         </T>
-        {hits.map(({ move, fixed, low, high }, k) => (
+        {hits.map(({ move, fixed, ...share }, k) => (
           <K
             key={move.id}
             row={k}
@@ -412,15 +427,13 @@ export function Battle({ fight }: { fight: Fight }) {
                 ? fixed === 'set'
                   ? 'A set amount'
                   : 'It varies'
-                : `${low} to ${high}%`}
+                : percentOf(share)}
             </T>
           </K>
         ))}
         {!hits.length && (
           <P x={14} y={40} w={290} c="w">
-            {me
-              ? 'It has no attack to use.'
-              : 'Start a team to see who could win.'}
+            {fight.none}
           </P>
         )}
         {fight.swap ? (

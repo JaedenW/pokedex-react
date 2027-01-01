@@ -1,5 +1,6 @@
 import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
+import { Backdrop } from '../Components/Backdrop';
 import {
   B,
   Ball,
@@ -93,7 +94,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
           s={{ transform: `rotate(${cursor.at * 12}deg)` }}
         />
         <B x={82} y={50} w={92} h={92} c="whc" />
-        <T x={82} y={76} w={92} c="big mid-text">
+        <T x={82} y={83} w={92} c="big mid-text">
           {mon ? number(mon) : '–'}
         </T>
         <K
@@ -242,7 +243,11 @@ export function Entry({ mon }: { mon: Mon }) {
         >
           <b>FAMILY</b>
           <span className="cut">
-            {from ? `From ${from.name}` : 'The first of it'}
+            {from
+              ? `From ${from.name}`
+              : mon.from
+                ? 'Not in this game'
+                : 'The first of it'}
           </span>
         </K>
         <K
@@ -313,7 +318,7 @@ export function Team({ mons }: { mons: Mon[] }) {
               c={k ? 'pty' : 'pty on'}
             >
               <Ball x={5} y={8} w={14} h={14} />
-              <Sprite mon={mon} view="icon" x={34} y={33} z={40} />
+              <Sprite mon={mon} view="icon" x={37} y={38} z={36} />
               <T x={54} y={2} w={64} c="cut">
                 {mon.name.toUpperCase()}
               </T>
@@ -349,7 +354,7 @@ export function Team({ mons }: { mons: Mon[] }) {
               label={mon.name}
               c={k ? 'pbtn' : 'pbtn on'}
             >
-              <Sprite mon={mon} view="icon" x={46} y={39} z={40} />
+              <Sprite mon={mon} view="icon" x={46} y={40} z={40} />
             </K>
           ) : (
             <B key={k} {...spot} c="pbtn none" />
@@ -373,9 +378,17 @@ export function Battle({ fight }: { fight: Fight }) {
   return (
     <div className="console-duo">
       <Glass w={W} h={H} c="dsx">
-        <B x={0} y={0} w={W} h={146} c="btl" />
-        <B x={140} y={66} w={110} h={28} c="plat" />
-        <B x={-24} y={122} w={150} h={34} c="plat" />
+        <Backdrop
+          type={foe.types[0]}
+          w={W}
+          h={146}
+          horizon={56}
+          stands={[
+            { x: 194, y: 80, r: 56 },
+            { x: 58, y: 142, r: 80 },
+          ]}
+          shades={16}
+        />
         <Sprite mon={foe} x={194} y={86} />
         {me && <Sprite mon={me} view="back" x={62} y={146} />}
         <B x={0} y={22} w={118} h={34} c="hbx foe">
@@ -417,9 +430,7 @@ export function Battle({ fight }: { fight: Fight }) {
       </Glass>
       <Glass w={W} h={H} c="dsx tchbg">
         <T x={8} y={4} c="w">
-          {hits.length
-            ? 'Best move first. Tap one to use it.'
-            : 'No attack to use'}
+          {hits.length ? 'Best move first. Tap one to use it.' : fight.none}
         </T>
         {hits.map(({ move }, k) => (
           <K

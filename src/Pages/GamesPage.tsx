@@ -9,7 +9,8 @@ import { useSelection } from '../Utils/selection';
 import {
   VERSION_GROUP_LABELS,
   getDisplayName,
-  versionGroupLabel,
+  gameInWords,
+  NATIONAL_DEX,
 } from '../Utils/text';
 import { TYPES } from '../Utils/typeChart';
 import { GAME_DESIGNS } from '../theme/games';
@@ -38,7 +39,9 @@ function facts(game: GameIndex): [string, string][] {
   return [
     [
       'Pokémon',
-      `${game.roster.length} in its Pokédex${game.mons.length > game.roster.length ? `, and ${game.mons.length} in all` : ''}`,
+      !game.name
+        ? `All ${game.mons.length.toLocaleString('en')}, by their National numbers`
+        : `${game.roster.length} in its Pokédex${game.mons.length > game.roster.length ? `, and ${game.mons.length} in all` : ''}`,
     ],
     [
       'Types',
@@ -51,15 +54,19 @@ function facts(game: GameIndex): [string, string][] {
     ],
     [
       'Moves',
-      gen < 4
-        ? `${game.moves.length}, physical or special by type`
-        : `${game.moves.length}, each physical, special or status`,
+      !game.name
+        ? `${game.moves.length}, as they are in the newest games`
+        : gen < 4
+          ? `${game.moves.length}, physical or special by type`
+          : `${game.moves.length}, each physical, special or status`,
     ],
     [
       'Places',
-      game.places.length
-        ? `${game.places.length} with wild Pokémon recorded`
-        : 'Nobody has recorded where anything lives',
+      !game.name
+        ? 'Each game has its own: choose one to see where Pokémon live'
+        : game.places.length
+          ? `${game.places.length} with wild Pokémon recorded`
+          : 'Nobody has recorded where anything lives',
     ],
   ];
 }
@@ -70,6 +77,7 @@ function Tile({
   game,
   chosen,
   onChoose,
+  children,
 }: {
   name: string;
   about?: string;
@@ -77,6 +85,7 @@ function Tile({
   game?: string;
   chosen: boolean;
   onChoose: () => void;
+  children?: React.ReactNode;
 }) {
   const colours =
     game && GAME_DESIGNS[game as keyof typeof GAME_DESIGNS].tokens;
@@ -104,6 +113,7 @@ function Tile({
         {name}
         {about && <span className="block font-normal opacity-80">{about}</span>}
       </span>
+      {children}
       {chosen && <CheckIcon className="size-5 shrink-0" />}
     </button>
   );
@@ -148,14 +158,20 @@ export default function GamesPage() {
       <Heading
         as="h1"
         title="Which game are you playing?"
-        note="Every page then reads as it was in that game: types, moves, places and pictures. Changing it keeps you where you are."
+        note="Every page then reads as it was in that game: types, moves, places and pictures. Or take the National Dex for all of them at once. Changing it keeps you where you are."
       />
       <Tile
-        name="Every game together"
-        about="Everything there is, as it is in the newest games"
+        name={NATIONAL_DEX}
+        about="Every Pokémon from every game, as they are in the newest"
         chosen={shownGame === null}
         onChoose={() => void choose(null)}
-      />
+      >
+        <span aria-hidden="true" className="flex max-md:hidden">
+          {STARTERS.map((id) => (
+            <PokemonSprite key={id} id={id} className="-ml-1 size-12" />
+          ))}
+        </span>
+      </Tile>
       {/* on a phone the list is long: this goes straight to a generation */}
       <nav
         aria-label="Generations"
@@ -228,29 +244,29 @@ export default function GamesPage() {
           </section>
         ))}
       </div>
-      {selected && (
-        <section className="mt-10">
-          <Heading
-            title={`Reading as ${versionGroupLabel(selected)}`}
-            action={
+      <section className="mt-10">
+        <Heading
+          title={`Reading as ${gameInWords(selected)}`}
+          action={
+            selected && (
               <Link
                 to={`/game/${selected}`}
                 className={buttonClass('secondary', 'md')}
               >
                 More about it
               </Link>
-            }
-          />
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {facts(game).map(([name, text]) => (
-              <div key={name} className="row p-5">
-                <dt className="t-small text-muted">{name}</dt>
-                <dd className="mt-1 t-h3">{text}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+            )
+          }
+        />
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {facts(game).map(([name, text]) => (
+            <div key={name} className="row p-5">
+              <dt className="t-small text-muted">{name}</dt>
+              <dd className="mt-1 t-h3">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </Page>
   );
 }

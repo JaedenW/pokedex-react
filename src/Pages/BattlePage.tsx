@@ -3,11 +3,12 @@ import { useParams } from 'react-router';
 import { bestAnswer, countersTo, effectLabel, type Hit } from '../data/battle';
 import type { GameIndex, Learnsets, Mon } from '../data/decode';
 import { useGameIndex, useLearnsets } from '../data/load';
-import { useMyTeam } from '../data/team';
+import { isHere, useMyTeam, useTeammates } from '../data/team';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useSelection } from '../Utils/selection';
-import { getDisplayName, versionGroupLabel } from '../Utils/text';
+import { getDisplayName, versionGroupLabel, gameInWords } from '../Utils/text';
 import { bestAt } from '../Components/pokemon/PokemonHero';
+import Arena, { shareOf } from '../Components/Arena';
 import { Art, Heading, Meter, TypeDot, typeStyle } from '../Components/kit';
 import Link from '../Components/Link';
 import PickOne from '../Components/PickOne';
@@ -23,15 +24,6 @@ interface Fighter {
   /** The moves it was given */
   moves?: string[];
 }
-
-const share = (hit: Hit) =>
-  hit.fixed
-    ? hit.fixed === 'set'
-      ? 'a set amount'
-      : 'a varying amount'
-    : hit.low === hit.high
-      ? `${hit.high}%`
-      : `${hit.low} to ${hit.high}%`;
 
 const FighterRow = ({ mon, hit }: Fighter) => (
   <li>
@@ -61,7 +53,7 @@ const FighterRow = ({ mon, hit }: Fighter) => (
               <Meter share={hit.high / 100} className="h-3" />
             </span>
             <span className="min-w-28 text-right t-body font-bold whitespace-nowrap">
-              {share(hit)}
+              {shareOf(hit)}
             </span>
           </span>
         )}
@@ -102,7 +94,7 @@ function Back({
               <span className="block t-body font-bold">{mon.name}</span>
               <span className="t-small text-muted">
                 {hit
-                  ? `${hit.move.name} takes ${share(hit)}`
+                  ? `${hit.move.name} takes ${shareOf(hit)}`
                   : 'Nothing it knows can hurt'}
               </span>
             </span>
@@ -117,7 +109,7 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
   const { game: selected } = useSelection();
   const { learnsets, missing } = useLearnsets(selected);
   const team = useMyTeam(game);
-  const label = selected ? versionGroupLabel(selected) : 'every game';
+  const label = gameInWords(selected);
   const fighters: Fighter[] = team
     .map(({ member, mon }) => ({
       mon,
@@ -136,6 +128,15 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
   const best = mine ?? counters[0];
   const praise = bestAt(game, foe);
   const drawn = useDrawn();
+  // whoever can answer it: the team, or those who could stand in for it
+  const sides: Fighter[] = mine || !counters.length ? fighters : counters;
+  const lead = mine
+    ? 'Send in'
+    : !fighters.length
+      ? 'Nothing does it better than'
+      : counters.length
+        ? 'Nothing on your team can hurt it, but this can'
+        : 'On your team';
 
   return (
     <>
@@ -144,85 +145,90 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
         mon={foe}
         fighters={fighters.length ? fighters : counters}
       />
-      <div className="grid gap-3 lg:grid-cols-2">
-        <section
-          style={typeStyle(foe.types[0])}
-          className="on-colour flex items-end justify-between gap-2 overflow-hidden rounded-frame bg-(--type-deep) p-6 pr-0 text-white sm:p-8 sm:pr-2"
-        >
-          <div className="min-w-0 self-start">
-            <p className="t-body">You are facing</p>
-            <h1 className="mt-1 t-h1 text-balance break-words lg:max-xl:t-h2">
-              {foe.name}
-            </h1>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {foe.types.map((type) => (
-                <TypeBadge key={type} name={type} />
-              ))}
-            </div>
-            {praise && <p className="mt-4 max-w-56 t-small">{praise}</p>}
-            <Link
-              to="/battle"
-              className={buttonClass('secondary', 'md', 'mt-5')}
-            >
-              Change opponent
-            </Link>
-          </div>
-          {!drawn && (
-            <Art
-              mon={foe}
-              lazy={false}
-              className="-mr-2 -mb-6 size-36 shrink-0 sm:-mb-8 sm:size-56 lg:size-48 xl:size-56"
-            />
-          )}
-        </section>
-        <section
-          style={typeStyle(best?.mon.types[0] ?? 'normal')}
-          className="type-tile flex items-end justify-between overflow-hidden rounded-frame p-6 pr-0 sm:p-8 sm:pr-2"
-        >
-          <div className="min-w-0 self-start" aria-live="polite">
-            {best?.hit ? (
-              <>
-                <p className="t-body">
-                  {mine
-                    ? 'Send in'
-                    : fighters.length
-                      ? 'Nothing on your team can hurt it, but this can'
-                      : 'Nothing does it better than'}
-                </p>
-                <h2 className="mt-1 t-h1 break-words">{best.mon.name}</h2>
-                <p className="mt-3 max-w-60 t-h3">
-                  {best.hit.move.name} takes {share(best.hit)} of its health
-                </p>
-              </>
-            ) : (
-              <p className="max-w-72 t-h3">
-                {missing
-                  ? selected
-                    ? `Nobody has recorded what anything learns in ${label}, so give your team its moves to see how they do.`
-                    : 'Choose a game to see what beats it: moves differ from one to the next.'
-                  : learnsets
-                    ? 'Nothing on your team can hurt it.'
-                    : 'Working it out…'}
-              </p>
-            )}
-            {!selected && (
+      {!drawn && sides.length > 0 ? (
+        <Arena
+          key={sides === counters ? 'others' : 'team'}
+          game={game}
+          foe={foe}
+          fighters={sides}
+          lead={lead}
+          waiting={!learnsets && !missing}
+        />
+      ) : (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <section
+            style={typeStyle(foe.types[0])}
+            className="on-colour flex items-end justify-between gap-2 overflow-hidden rounded-frame bg-(--type-deep) p-6 pr-0 text-white sm:p-8 sm:pr-2"
+          >
+            <div className="min-w-0 self-start">
+              <p className="t-body">You are facing</p>
+              <h1 className="mt-1 t-h1 text-balance break-words lg:max-xl:t-h2">
+                {foe.name}
+              </h1>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {foe.types.map((type) => (
+                  <TypeBadge key={type} name={type} />
+                ))}
+              </div>
+              {praise && <p className="mt-4 max-w-56 t-small">{praise}</p>}
               <Link
-                to="/games"
-                className={buttonClass('primary', 'md', 'mt-5')}
+                to="/battle"
+                className={buttonClass('secondary', 'md', 'mt-5')}
               >
-                Choose a game
+                Change opponent
               </Link>
+            </div>
+            {!drawn && (
+              <Art
+                mon={foe}
+                lazy={false}
+                className="-mr-2 -mb-6 size-36 shrink-0 sm:-mb-8 sm:size-56 lg:size-48 xl:size-56"
+              />
             )}
-          </div>
-          {best && !drawn && (
-            <Art
-              mon={best.mon}
-              lazy={false}
-              className="-mr-2 -mb-6 size-36 shrink-0 sm:-mb-8 sm:size-56 lg:size-48 xl:size-56"
-            />
-          )}
-        </section>
-      </div>
+          </section>
+          <section
+            style={typeStyle(best?.mon.types[0] ?? 'normal')}
+            className="type-tile flex items-end justify-between overflow-hidden rounded-frame p-6 pr-0 sm:p-8 sm:pr-2"
+          >
+            <div className="min-w-0 self-start" aria-live="polite">
+              {best?.hit ? (
+                <>
+                  <p className="t-body">{lead}</p>
+                  <h2 className="mt-1 t-h1 break-words">{best.mon.name}</h2>
+                  <p className="mt-3 max-w-60 t-h3">
+                    {best.hit.move.name} takes {shareOf(best.hit)} of its health
+                  </p>
+                </>
+              ) : (
+                <p className="max-w-72 t-h3">
+                  {missing
+                    ? selected
+                      ? `Nobody has recorded what anything learns in ${label}, so give your team its moves to see how they do.`
+                      : 'Choose a game to see what beats it: moves differ from one to the next.'
+                    : learnsets
+                      ? 'Nothing on your team can hurt it.'
+                      : 'Working it out…'}
+                </p>
+              )}
+              {!selected && (
+                <Link
+                  to="/games"
+                  className={buttonClass('primary', 'md', 'mt-5')}
+                >
+                  Choose a game
+                </Link>
+              )}
+            </div>
+            {best && !drawn && (
+              <Art
+                mon={best.mon}
+                lazy={false}
+                className="-mr-2 -mb-6 size-36 shrink-0 sm:-mb-8 sm:size-56 lg:size-48 xl:size-56"
+              />
+            )}
+          </section>
+        </div>
+      )}
 
       {fighters.length > 0 && (
         <section className="mt-10">
@@ -280,13 +286,21 @@ export default function BattlePage() {
   const { foe: name } = useParams();
   const { game: selected } = useSelection();
   const game = useGameIndex(selected);
-  const foe = name ? game.monBySlug.get(name) : undefined;
+  // a name, a number, or a form by its own name
+  const usual = name
+    ? (game.monBySlug.get(name) ?? game.mon.get(Number(name)))
+    : undefined;
+  const [form] = useTeammates(
+    game,
+    name && !usual ? [{ name, moves: [] }] : []
+  );
+  const foe = usual ?? (form && isHere(game, form.mon) ? form.mon : undefined);
   useDocumentTitle(foe ? `What beats ${foe.name}` : 'Battle');
 
   return (
     <Page>
       {foe ? (
-        <Against key={foe.id} game={game} foe={foe} />
+        <Against key={foe.form} game={game} foe={foe} />
       ) : (
         <>
           <Heading

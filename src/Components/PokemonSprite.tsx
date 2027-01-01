@@ -15,6 +15,7 @@ export default function PokemonSprite({
   const { design } = useTheme();
   return (
     <FallbackImage
+      centred
       key={id}
       sources={[...listSprites(design, id), officialArtworkUrl(id)]}
       className={cn('sprite object-contain pixels', className)}

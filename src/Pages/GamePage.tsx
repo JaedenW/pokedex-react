@@ -2,7 +2,7 @@ import { useParams } from 'react-router';
 import Link from '../Components/Link';
 import { useVersionGroup } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
-import { useGameRoster } from '../Hooks/useGame';
+import { useGameIndex } from '../data/load';
 import { CheckIcon } from '../Components/Icons';
 import DetailBanner from '../Components/DetailBanner';
 import LinkChips from '../Components/LinkChips';
@@ -28,7 +28,7 @@ export default function GamePage() {
     ? group.move_learn_methods
     : base.move_learn_methods;
   const { shownGame: game, chooseGame } = useSelection();
-  const roster = useGameRoster(group.pokedexes.map((p) => p.name));
+  const index = useGameIndex(name);
   const label = versionGroupLabel(name);
   const generation = generationNumber(group.generation.name);
   useDocumentTitle(label);
@@ -71,7 +71,10 @@ export default function GamePage() {
       />
 
       <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile label="Regional dex" value={roster?.size ?? '—'} />
+        <StatTile
+          label="Regional dex"
+          value={index.dexes.length ? index.roster.length : '—'}
+        />
         <StatTile label="Types" value={typesInGeneration(generation).length} />
         <StatTile label="Pokédexes" value={group.pokedexes.length} />
         <StatTile label="Regions" value={regions.length} />
@@ -108,7 +111,7 @@ export default function GamePage() {
         <Panel title="In this game">
           <div className="flex flex-wrap gap-2">
             {/* the Dex lists those of the game being read as */}
-            {selected && (
+            {selected && index.moves.some((move) => move.tm) && (
               <Link
                 to="/dex?kind=moves&by=tm"
                 className={buttonClass('secondary', 'sm')}

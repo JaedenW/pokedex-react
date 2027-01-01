@@ -65,9 +65,9 @@ export default function TypeChart({ game }: { game: GameIndex }) {
       key={type}
       scope={scope}
       className={cn(
-        'bg-surface p-1.5',
+        'p-1.5',
         scope === 'row' ? 'sticky left-0 z-10' : 'sticky top-0 z-10',
-        on && 'bg-accent'
+        on ? 'bg-accent' : 'bg-surface'
       )}
     >
       <Link to={`/type/${type}`} aria-label={getDisplayName(type)}>

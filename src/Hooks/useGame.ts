@@ -1,14 +1,7 @@
-import React from 'react';
-import { useSuspenseQueries } from '@tanstack/react-query';
-import { apiQuery, useOptionalApi } from '../api/pokeapi';
+import { useOptionalApi } from '../api/pokeapi';
 import { baseGame, generationNumber } from '../Utils/games';
 import { useSelection } from '../Utils/selection';
-import type { Pokedex, VersionGroup } from '../types/pokeapi';
-
-/*
-  API data never changes once loaded, so the memos below depend on what was
-  asked for rather than on the query results.
-*/
+import type { VersionGroup } from '../types/pokeapi';
 
 /** The selected game's details; empty while no game is selected. */
 export function useGame() {
@@ -31,20 +24,4 @@ export function useGame() {
     wantedVersions: group ? [names(group), names(baseGroup)] : [],
     regions: group?.regions.map((r) => r.name) ?? [],
   };
-}
-
-/** The Pokémon a game offers, from its Pokédexes; null when it has none. */
-export function useGameRoster(pokedexNames: string[]) {
-  const dexes = useSuspenseQueries({
-    queries: pokedexNames.map((name) => apiQuery<Pokedex>(`pokedex/${name}`)),
-  });
-  const key = pokedexNames.join(',');
-  return React.useMemo(() => {
-    if (!dexes.length) return null;
-    return new Set(
-      dexes.flatMap((d) =>
-        d.data.pokemon_entries.map((e) => e.pokemon_species.name)
-      )
-    );
-  }, [key]);
 }

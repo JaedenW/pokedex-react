@@ -3,7 +3,7 @@ import type { GameIndex, Learnsets, Mon } from '../data/decode';
 import { STATS } from '../data/filters';
 import { currentTeam, saveTeam, useTeams } from '../data/teams';
 import { useGameIndex, useLearnsets } from '../data/load';
-import { speciesOf } from '../data/team';
+import { isHere, speciesOf, useTeammates } from '../data/team';
 import { alongside } from '../data/trail';
 import { effectLabel } from '../data/battle';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
@@ -66,7 +66,7 @@ function MoveFacts({
       </p>
       {mons.map((mon, index) => (
         <Link
-          key={mon.id}
+          key={mon.form}
           to={`/dex?kind=moves&learner=${mon.slug}`}
           className="block row row-hover p-5 transition"
         >
@@ -91,16 +91,23 @@ const MOST = 4;
 /** The address with other Pokémon in it, still led to by the same pages. */
 function useLinkTo() {
   const { pathname, search } = useLocation();
-  return (mons: { slug: string }[]) =>
+  return (names: string[]) =>
     alongside(
-      mons.length
-        ? `/compare?with=${mons.map((mon) => mon.slug).join(',')}`
-        : '/compare',
+      names.length ? `/compare?with=${names.join(',')}` : '/compare',
       pathname + search
     );
 }
 
-function Compare({ mons, game }: { mons: Mon[]; game: GameIndex }) {
+function Compare({
+  mons,
+  names,
+  game,
+}: {
+  mons: Mon[];
+  /** What each is called in the address, which says which form it is */
+  names: string[];
+  game: GameIndex;
+}) {
   const { game: selected } = useSelection();
   const { learnsets } = useLearnsets(selected);
   const linkTo = useLinkTo();
@@ -127,14 +134,14 @@ function Compare({ mons, game }: { mons: Mon[]; game: GameIndex }) {
         }
       />
       <ul className="mt-6 grid gap-3 sm:gap-4" style={columns}>
-        {mons.map((mon) => (
+        {mons.map((mon, index) => (
           <li
-            key={mon.id}
+            key={mon.form}
             style={typeStyle(mon.types[0])}
             className="type-tile relative flex flex-col items-center rounded-frame px-2 pt-5 pb-5 text-center"
           >
             <PlainLink
-              to={linkTo(mons.filter((other) => other !== mon))}
+              to={linkTo(names.filter((_, other) => other !== index))}
               replace
               aria-label={`Take ${mon.name} out`}
               className="absolute top-1 right-1 z-10 flex size-11 items-center justify-center rounded-full hover:bg-black/10"
@@ -173,7 +180,7 @@ function Compare({ mons, game }: { mons: Mon[]; game: GameIndex }) {
               <dd className="grid gap-2 sm:gap-4" style={columns}>
                 {values.map((value, index) => (
                   <span
-                    key={mons[index].id}
+                    key={mons[index].form}
                     className="grid gap-1.5 text-center"
                   >
                     <span className="sr-only">{mons[index].name}: </span>
@@ -213,7 +220,7 @@ function Compare({ mons, game }: { mons: Mon[]; game: GameIndex }) {
                 </th>
                 {mons.map((mon) => (
                   <th
-                    key={mon.id}
+                    key={mon.form}
                     scope="col"
                     className="px-1 py-2 t-small break-words"
                   >
@@ -231,7 +238,7 @@ function Compare({ mons, game }: { mons: Mon[]; game: GameIndex }) {
                       <TypeBadge name={type} size="sm" />
                     </th>
                     {mons.map((mon) => (
-                      <td key={mon.id} className="p-2 t-small">
+                      <td key={mon.form} className="p-2 t-small">
                         <Effect value={game.taken(type, mon)} />
                       </td>
                     ))}
@@ -241,26 +248,30 @@ function Compare({ mons, game }: { mons: Mon[]; game: GameIndex }) {
           </table>
         </div>
       </section>
-      {learnsets && mons.length > 1 && (
-        <section className="mt-10 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
-          <MoveFacts mons={mons} game={game} learnsets={learnsets} />
-        </section>
-      )}
+      {/* what a form of its own learns isn't in the index */}
+      {learnsets &&
+        mons.length > 1 &&
+        mons.every((mon) => game.mon.get(mon.id) === mon) && (
+          <section className="mt-10 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+            <MoveFacts mons={mons} game={game} learnsets={learnsets} />
+          </section>
+        )}
       <div className="mt-8 flex flex-wrap gap-2">
         {selected &&
           members.length < MAX_TEAM &&
           mons
-            .filter((mon) => !members.some((m) => m.name === mon.slug))
-            .map((mon) => (
+            .map((mon, index) => ({ mon, name: names[index] }))
+            .filter(({ name }) => !members.some((m) => m.name === name))
+            .map(({ mon, name }) => (
               <button
-                key={mon.id}
+                key={mon.form}
                 type="button"
                 onClick={() => {
                   // read afresh: two may be added before this is drawn again
                   const now = parseTeam(currentTeam(selected));
                   saveTeam(
                     selected,
-                    serializeTeam([...now, { name: mon.slug, moves: [] }])
+                    serializeTeam([...now, { name, moves: [] }])
                   );
                   announce(`${mon.name} is on your team`);
                 }}
@@ -301,11 +312,22 @@ export default function ComparePage() {
   const slugs = [
     ...new Set(params.get('with')?.split(',').filter(Boolean)),
   ].slice(0, MOST);
-  // two forms are one species, and stand here once
-  const mons = [
-    ...new Set(slugs.flatMap((slug) => speciesOf(game, slug) ?? [])),
-  ];
-  const absent = slugs.filter((slug) => !speciesOf(game, slug));
+  const found = useTeammates(
+    game,
+    slugs.map((name) => ({ name, moves: [] }))
+  ).filter(
+    ({ mon }, index, all) =>
+      isHere(game, mon) &&
+      // a form can be the one the game has anyway
+      all.findIndex((other) => other.mon.form === mon.form) === index
+  );
+  const mons = found.map(({ mon }) => mon);
+  const names = found.map(({ member }) => member.name);
+  const absent = slugs.filter(
+    (slug) =>
+      !names.includes(slug) &&
+      !mons.some((mon) => mon === speciesOf(game, slug))
+  );
   useDocumentTitle('Compare');
 
   return (
@@ -316,7 +338,7 @@ export default function ComparePage() {
           {absent.map((slug) => getDisplayName(slug)).join(', ')}.
         </p>
       )}
-      {mons.length > 0 && <Compare mons={mons} game={game} />}
+      {mons.length > 0 && <Compare mons={mons} names={names} game={game} />}
       {mons.length < MOST && (
         <section className={cn(mons.length > 0 && 'mt-10')}>
           <Heading
@@ -331,7 +353,7 @@ export default function ComparePage() {
           <PickOne
             mons={game.roster.filter((mon) => !mons.includes(mon))}
             all={game.mons.filter((mon) => !mons.includes(mon))}
-            to={(mon) => linkTo([...mons, mon])}
+            to={(mon) => linkTo([...names, mon.slug])}
             replace
           />
         </section>

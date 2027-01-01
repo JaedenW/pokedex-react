@@ -13,7 +13,8 @@ const BASE_GAMES: Record<string, string> = {
 };
 
 /** The game a DLC belongs to, or the game itself. */
-export const baseGame = (game: string) => BASE_GAMES[game] ?? game;
+export const baseGame = (game: string) =>
+  Object.hasOwn(BASE_GAMES, game) ? BASE_GAMES[game] : game;
 
 /** "generation-viii" -> 8 */
 export function generationNumber(name: string) {

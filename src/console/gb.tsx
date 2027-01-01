@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useState } from 'react';
-import { LEVEL } from '../data/battle';
+import { LEVEL, percentOf } from '../data/battle';
 import type { Mon } from '../data/decode';
 import {
   B,
@@ -311,7 +311,7 @@ function Party({
               mon={mon}
               view={view}
               x={15}
-              y={16}
+              y={view === 'icon' ? 18 : 16}
               z={view === 'icon' ? 20 : 17}
             />
             <T x={24} y={0} w={88} c="cut">
@@ -465,10 +465,10 @@ export function Battle({ fight }: { fight: Fight }) {
           {!me
             ? 'Nobody is with you yet.'
             : !hit
-              ? `${up(me.name)} can't hurt it.`
+              ? fight.none
               : hit.fixed
                 ? `It takes ${AMOUNT[hit.fixed]}.`
-                : `It would take ${hit.low} to ${hit.high}%.`}
+                : `It would take ${percentOf(hit)}.`}
         </P>
         <Win x={colour ? 4 : 0} y={5} w={colour ? 16 : 20} h={8}>
           {hits.map(({ move }, k) => (

@@ -212,7 +212,19 @@ export const compareVersionGroups = (a: string, b: string) =>
   (VERSION_GROUP_ORDER.indexOf(b) + 1 || 999);
 
 export const versionGroupLabel = (name: string) =>
-  VERSION_GROUP_LABELS[name] ?? getDisplayName(name);
+  Object.hasOwn(VERSION_GROUP_LABELS, name)
+    ? VERSION_GROUP_LABELS[name]
+    : getDisplayName(name);
+
+/** Every Pokémon from every game, for when no one game is chosen. */
+export const NATIONAL_DEX = 'National Dex';
+
+/** What is being read, by name: a game, or all of them. */
+export const gameLabel = (game: string | null) =>
+  game ? versionGroupLabel(game) : NATIONAL_DEX;
+/** The same inside a sentence: "in Platinum", "in the National Dex" */
+export const gameInWords = (game: string | null) =>
+  game ? versionGroupLabel(game) : `the ${NATIONAL_DEX}`;
 
 const VERSION_LABELS: Record<string, string> = {
   firered: 'FireRed',
@@ -301,7 +313,9 @@ export function versionLabel(name: string) {
   const [, dlc, base] =
     /^(the-.+)-(sword|shield|scarlet|violet)$/.exec(name) ?? [];
   if (dlc) return `${versionGroupLabel(dlc)} (${getDisplayName(base)})`;
-  return VERSION_LABELS[name] ?? getDisplayName(name);
+  return Object.hasOwn(VERSION_LABELS, name)
+    ? VERSION_LABELS[name]
+    : getDisplayName(name);
 }
 
 /** A type by name; what had none before generation 5 was written as ???. */

@@ -262,7 +262,12 @@ const isBlank = (entry: GuideEntry) =>
       !['names', 'descriptions', 'effect_entries'].includes(key) &&
       (Array.isArray(value)
         ? value.length > 0
-        : value && typeof value === 'object' && 'increase' in value)
+        : value &&
+          typeof value === 'object' &&
+          'increase' in value &&
+          [value.increase, (value as { decrease?: unknown }).decrease].some(
+            (list) => Array.isArray(list) && list.length > 0
+          ))
   );
 
 /** Reads whichever of the shared fields a resource has. */

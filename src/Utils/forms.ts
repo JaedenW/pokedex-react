@@ -1,5 +1,3 @@
-import { baseGame } from './games';
-
 /*
   Alternate forms have ids past the species range. Those that differ in stats,
   types or moves can be put in a team; the rest are costumes, colours, or only
@@ -29,28 +27,17 @@ const FORM_GENERATIONS = [
 
 /** The generation a form with this id arrived in. */
 export const formGeneration = (id: number) =>
-  FORM_GENERATIONS.find(([last]) => id <= last)?.[1] ?? 9;
+  // Zygarde's 10% form was given a new id later on
+  id === 10181 ? 7 : (FORM_GENERATIONS.find(([last]) => id <= last)?.[1] ?? 9);
 
 const REGION = /-(alola|galar|hisui|paldea)(-|$)/;
 
 /** The region a regional form is from, e.g. "alola". */
 export const formRegion = (name: string) => REGION.exec(name)?.[1];
 
-/** Whether to offer a form for a team in a game. */
-export function isFormOffered(
-  name: string,
-  id: number,
-  game: string,
-  generation: number
-) {
-  if (!isTeamForm(name) || formGeneration(id) > generation) return false;
-  const region = formRegion(name);
-  const base = baseGame(game);
-  if (region && base === 'brilliant-diamond-shining-pearl') return false;
-  if (region === 'hisui' && base === 'sword-shield') return false;
-  if (region === 'galar' && base === 'legends-arceus') return false;
-  return true;
-}
+/** Whether to offer a form for a team, in a game that has these forms. */
+export const isFormOffered = (name: string, id: number, forms: Set<number>) =>
+  isTeamForm(name) && forms.has(id);
 
 // species that only ever evolve from a particular form
 const EVOLVES_FROM_FORM: Record<string, string> = {

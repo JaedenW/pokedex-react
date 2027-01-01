@@ -21,6 +21,8 @@ export interface Core {
   charts: string[];
   species: SpeciesRow[];
   moves: NamedRow[];
+  /** Moves that hit more than once a turn: the fewest and most times */
+  hits?: Record<string, [least: number, most: number]>;
   abilities: NamedRow[];
   eggGroups: string[];
   places: PlaceRow[];
@@ -38,6 +40,8 @@ export interface RawGame {
     stats: number[],
     abilities: number[],
   ][];
+  /** Alternate forms this game has moves for */
+  forms?: number[];
   moves: [
     id: number,
     type: number,
@@ -99,6 +103,8 @@ export interface GameMove {
   pp: number;
   priority: number;
   generation: number;
+  /** The fewest and most times it hits in a turn, when that isn't once */
+  hits?: [least: number, most: number];
   /** "TM26" where the game has one */
   tm?: string;
 }
@@ -120,6 +126,8 @@ export interface GameIndex {
   /** The Pokémon to find: the game's Pokédex, or everything it has */
   roster: Mon[];
   mon: Map<number, Mon>;
+  /** The ids of the alternate forms it has */
+  forms: Set<number>;
   monBySlug: Map<string, Mon>;
   moves: GameMove[];
   move: Map<number, GameMove>;
@@ -149,6 +157,11 @@ const SHIELDS: Record<string, string> = {
 export const isShielded = (type: string, mon: Pick<Mon, 'abilities'>) =>
   mon.abilities.length > 0 &&
   mon.abilities.every((ability) => SHIELDS[ability.slug] === type);
+
+// only what it is weak to gets through
+const isGuarded = (mon: Mon) =>
+  mon.abilities.length > 0 &&
+  mon.abilities.every((ability) => ability.slug === 'wonder-guard');
 
 const CLASSES = ['status', 'physical', 'special'] as const;
 const FACTOR: Record<string, number> = { 0: 0, 1: 0.5, 2: 1, 4: 2 };
@@ -246,6 +259,7 @@ export function decodeGame(
           pp,
           priority,
           generation: row[3],
+          hits: core.hits?.[id],
           tm: raw.tms[id],
         },
       ];
@@ -274,6 +288,7 @@ export function decodeGame(
     mons,
     roster: roster.length ? roster : mons,
     mon,
+    forms: new Set(raw.forms),
     monBySlug: new Map(mons.map((m) => [m.slug, m])),
     moves,
     move: new Map(moves.map((m) => [m.id, m])),
@@ -287,8 +302,11 @@ export function decodeGame(
         !((type === 'dark' || type === 'steel') && generation < 2)
     ),
     effect,
-    taken: (attacker, target) =>
-      isShielded(attacker, target) ? 0 : effect(attacker, target.types),
+    taken: (attacker, target) => {
+      if (isShielded(attacker, target)) return 0;
+      const by = effect(attacker, target.types);
+      return by <= 1 && attacker !== 'shadow' && isGuarded(target) ? 0 : by;
+    },
   };
 }
 
@@ -302,8 +320,15 @@ export interface Learnset {
 }
 export type Learnsets = Map<number, Learnset>;
 
-export function decodeLearnsets(raw: RawLearnsets): Learnsets {
-  return new Map(
+// PokéAPI says Manaphy comes from Phione, though neither ever evolves
+const MANAPHY = 490;
+
+/** `from` is what each species evolves from: it keeps what that knew. */
+export function decodeLearnsets(
+  raw: RawLearnsets,
+  from?: Map<number, number>
+): Learnsets {
+  const sets: Learnsets = new Map(
     Object.entries(raw).map(([id, [levels, machine, egg, other]]) => {
       const level = new Map<number, number>();
       for (let i = 0; i < levels.length; i += 2) {
@@ -320,4 +345,13 @@ export function decodeLearnsets(raw: RawLearnsets): Learnsets {
       ];
     })
   );
+  const pass = (id: number): Set<number> | undefined => {
+    const before = id === MANAPHY ? 0 : (from?.get(id) ?? 0);
+    const all = sets.get(id)?.all;
+    const earlier = before && pass(before);
+    if (all && earlier) for (const move of earlier) all.add(move);
+    return all ?? (earlier || undefined);
+  };
+  for (const id of sets.keys()) pass(id);
+  return sets;
 }

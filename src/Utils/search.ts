@@ -24,8 +24,7 @@ export function rankMatch(query: string, name: string) {
 
 /** Whether any of the names match; a blank query filters nothing out. */
 export const matches = (query: string, ...names: string[]) =>
-  !normalise(query) ||
-  names.some((name) => rankMatch(query, name) !== Infinity);
+  !query.trim() || names.some((name) => rankMatch(query, name) !== Infinity);
 
 /**
  * Whether a Pokédex number starts with what was typed, as "25", "025" or

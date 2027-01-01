@@ -73,9 +73,12 @@ export function Panel({
 export function Prose({ children }: { children: string }) {
   return (
     <div className="space-y-3 t-body">
-      {children.split('\n\n').map((paragraph, index) => (
-        <p key={index}>{paragraph}</p>
-      ))}
+      {children
+        .trim()
+        .split(/\n\s*\n/)
+        .map((paragraph, index) => (
+          <p key={index}>{paragraph}</p>
+        ))}
     </div>
   );
 }
@@ -437,7 +440,7 @@ export function StatTile({
   value: ReactNode;
 }) {
   return (
-    <div className="row p-3 text-center">
+    <div className="flex flex-col justify-center row p-3 text-center">
       <dt className="t-label text-muted">{label}</dt>
       <dd className="mt-1.5 t-h3 text-ink">{value}</dd>
     </div>

@@ -2,11 +2,23 @@ import React, { type ReactNode } from 'react';
 import { PartBoundary } from '../Components/ErrorBoundary';
 import type { GameMove, Mon, Place } from '../data/decode';
 import { useTheme } from '../theme/ThemeProvider';
-import type { Family } from '../theme/games';
+import type { Family, GameDesign } from '../theme/games';
 import { isFamily, loadFamily } from './families';
 
-const loadConsole = () => import('./Console');
-const Console = React.lazy(loadConsole);
+let loading: Promise<typeof import('./Console')> | undefined;
+
+/** What draws the screens, fetched once; a failed fetch can be tried again. */
+function loadConsole() {
+  if (!loading) {
+    loading = import('./Console');
+    loading.catch(() => (loading = undefined));
+  }
+  return loading;
+}
+function Console(props: ScreenProps & { design: GameDesign }) {
+  const { default: Drawn } = React.use(loadConsole());
+  return <Drawn {...props} />;
+}
 
 // index.html has already put the last look back, so there's no need to wait
 // for a page to ask
@@ -24,7 +36,7 @@ export interface Answer {
   type?: string;
 }
 export type ScreenProps =
-  | { name: 'dex'; mons?: Mon[] }
+  | { name: 'dex'; mons?: Mon[]; empty?: string }
   | { name: 'entry'; mon: Mon }
   | { name: 'team'; mons: Mon[] }
   | {

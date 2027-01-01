@@ -2,6 +2,7 @@ import type React from 'react';
 import { useState } from 'react';
 import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
+import { Backdrop } from '../Components/Backdrop';
 import {
   B,
   Chip,
@@ -41,7 +42,7 @@ const Foot = ({ children }: { children?: React.ReactNode }) => (
 );
 
 export function Dex({ mons }: { mons: Mon[] }) {
-  const { label } = useWorld();
+  const { empty, label } = useWorld();
   const cursor = useCursor(mons, 7);
   const mon = cursor.item;
   return (
@@ -67,7 +68,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
         ))}
         {!mons.length && (
           <P x={140} y={60} w={160}>
-            Nothing by that name.
+            {empty}
           </P>
         )}
         {mon && <Sprite mon={mon} view="model" x={64} y={196} z={120} />}
@@ -140,8 +141,8 @@ function Data({ mon, text = false }: { mon: Mon | undefined; text?: boolean }) {
       <B x={14} y={193} w={142} h={24} c="xpn">
         <T x={10} y={3}>
           {text
-            ? `${entry.height}, ${entry.weight}`
-            : getDisplayName(mon.abilities[0]?.name ?? 'No ability')}
+            ? entry.height && `${entry.height}, ${entry.weight}`
+            : (mon.abilities[0]?.name ?? 'No ability')}
         </T>
       </B>
       <Foot>
@@ -258,7 +259,16 @@ export function Battle({ fight }: { fight: Fight }) {
   return (
     <div className="console-duo">
       <Glass w={W} h={H} c="xd">
-        <B x={0} y={0} w={W} h={H} c="xar" />
+        <Backdrop
+          type={foe.types[0]}
+          w={W}
+          h={H}
+          horizon={104}
+          stands={[
+            { x: 222, y: 146, r: 70 },
+            { x: 84, y: 208, r: 90 },
+          ]}
+        />
         <Sprite mon={foe} view="model" x={222} y={152} z={138} />
         {me && <Sprite mon={me} view="model" x={84} y={218} z={118} c="flip" />}
         <B x={14} y={14} w={132} h={36} c="xhp sd">
@@ -291,7 +301,17 @@ export function Battle({ fight }: { fight: Fight }) {
         </B>
       </Glass>
       <Glass w={W} h={H} c="xd">
-        <B x={0} y={0} w={W} h={H} c="xar dk" />
+        <Backdrop
+          type={foe.types[0]}
+          w={W}
+          h={H}
+          horizon={104}
+          stands={[
+            { x: 222, y: 146, r: 70 },
+            { x: 84, y: 208, r: 90 },
+          ]}
+          c="dk"
+        />
         <B x={20} y={18} w={280} h={34} c="xpn">
           <T x={14} y={7}>
             {foe.name} is{' '}
@@ -325,9 +345,7 @@ export function Battle({ fight }: { fight: Fight }) {
         ))}
         {!hits.length && (
           <P x={34} y={70} w={250}>
-            {me
-              ? 'It has no attack to use.'
-              : 'Start a team to see who could win.'}
+            {fight.none}
           </P>
         )}
         <Foot>

@@ -13,7 +13,9 @@ export const varietyOf = (species: PokemonSpecies, id: number) =>
   species.varieties.find((v) => idFromUrl(v.pokemon.url) === id) ??
   getDefaultVariety(species);
 
-/** Whether the species comes from eggs: Legendaries and the like don't. */
+/** Whether the species comes from eggs: Legendaries and Ditto don't. */
 export const hatches = (species: PokemonSpecies) =>
   species.is_baby ||
-  !species.egg_groups.some((group) => group.name === 'no-eggs');
+  !species.egg_groups.some(
+    ({ name }) => name === 'no-eggs' || name === 'ditto'
+  );

@@ -39,27 +39,20 @@ describe('formGeneration', () => {
     expect(formGeneration(10001)).toBe(3); // Deoxys Attack
     expect(formGeneration(10009)).toBe(4); // Rotom Wash
     expect(formGeneration(10100)).toBe(7); // Alolan Raichu
+    expect(formGeneration(10181)).toBe(7); // Zygarde 10%
     expect(formGeneration(10229)).toBe(8); // Hisuian Growlithe
     expect(formGeneration(10253)).toBe(9); // Paldean Wooper
   });
 });
 
 describe('isFormOffered', () => {
-  it('goes by when a form arrived', () => {
-    expect(isFormOffered('rotom-wash', 10009, 'platinum', 4)).toBe(true);
-    expect(isFormOffered('raichu-alola', 10100, 'platinum', 4)).toBe(false);
-    expect(isFormOffered('raichu-alola', 10100, 'sun-moon', 7)).toBe(true);
+  const forms = new Set([10009, 10100, 10034]);
+  it('goes by the forms a game has', () => {
+    expect(isFormOffered('rotom-wash', 10009, forms)).toBe(true);
+    expect(isFormOffered('ponyta-galar', 10162, forms)).toBe(false);
   });
-
-  it('knows the games of a generation that lack its regional forms', () => {
-    const hisui = ['growlithe-hisui', 10229] as const;
-    expect(isFormOffered(...hisui, 'the-crown-tundra', 8)).toBe(false);
-    expect(isFormOffered(...hisui, 'legends-arceus', 8)).toBe(true);
-    const galar = ['ponyta-galar', 10162] as const;
-    expect(isFormOffered(...galar, 'legends-arceus', 8)).toBe(false);
-    expect(isFormOffered(...galar, 'brilliant-diamond-shining-pearl', 8)).toBe(
-      false
-    );
+  it('leaves out what only appears in battle', () => {
+    expect(isFormOffered('charizard-mega-x', 10034, forms)).toBe(false);
   });
 });
 

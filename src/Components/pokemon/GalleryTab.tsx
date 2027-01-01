@@ -72,11 +72,11 @@ function SpriteTile({
   if (!src) return null;
   return (
     <figure className="flex flex-col items-center row p-3 text-center">
-      <img
-        src={src}
+      <FallbackImage
+        key={src}
+        sources={[src]}
         alt={label}
-        loading="lazy"
-        decoding="async"
+        centred={pixel}
         className={cn(
           large ? 'size-40' : 'size-24',
           'object-contain',
@@ -166,11 +166,11 @@ function RetroSprites({ pokemon }: { pokemon: Pokemon }) {
                     {(['front_default', 'front_shiny'] as const).map((key) => {
                       const src = (tree as SpriteTree)[key];
                       return typeof src === 'string' ? (
-                        <img
-                          key={key}
-                          src={src}
+                        <FallbackImage
+                          key={src}
+                          sources={[src]}
                           alt={`${versionGroupLabel(game)} ${key === 'front_shiny' ? 'shiny ' : ''}sprite`}
-                          loading="lazy"
+                          centred
                           className="size-20 object-contain pixels"
                         />
                       ) : null;

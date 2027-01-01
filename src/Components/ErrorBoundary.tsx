@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import Link from './Link';
 import { QueryErrorResetBoundary } from '@tanstack/react-query';
+import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { HttpError } from '../Utils/fetchJson';
 import { Page, buttonClass } from './ui';
 
@@ -12,13 +13,13 @@ const isChunkError = (error: Error) =>
 
 function ErrorView({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const notFound = error instanceof HttpError && error.status === 404;
+  const title = notFound ? 'Nothing found here' : 'Something went wrong';
+  useDocumentTitle(title);
 
   return (
     <Page>
       <div className="frame px-5 py-14 text-center">
-        <h1 className="t-h1 text-ink">
-          {notFound ? 'Nothing found here' : 'Something went wrong'}
-        </h1>
+        <h1 className="t-h1 text-ink">{title}</h1>
         <p className="mx-auto mt-2 max-w-md t-body text-muted">
           {notFound
             ? "That page doesn't exist in the Pokédex."

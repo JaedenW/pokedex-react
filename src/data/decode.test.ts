@@ -5,6 +5,7 @@ import redBlue from './index/games/red-blue.json';
 import scarlet from './index/games/scarlet-violet.json';
 import arceus from './index/games/legends-arceus.json';
 import colosseum from './index/games/colosseum.json';
+import ultraSun from './index/games/ultra-sun-ultra-moon.json';
 import learn from './index/learn/platinum.json';
 import { decodeGame, decodeLearnsets, type Core, type RawGame } from './decode';
 
@@ -40,6 +41,14 @@ describe('a game’s index', () => {
     expect(
       read('legends-arceus', arceus).monBySlug.get('zorua')?.types
     ).toEqual(['normal', 'ghost']);
+  });
+
+  it('has the forms a region has of its own', () => {
+    const usum = read('ultra-sun-ultra-moon', ultraSun);
+    expect(usum.monBySlug.get('sandslash')?.types).toEqual(['ice', 'steel']);
+    expect(usum.monBySlug.get('pikachu')?.types).toEqual(['electric']);
+    expect(pt.forms.has(10009)).toBe(true); // Rotom Wash
+    expect(pt.forms.has(10100)).toBe(false); // Alolan Raichu
   });
 
   it('has moves as they were', () => {
@@ -81,5 +90,17 @@ describe('learnsets', () => {
     expect(chomp.machine.has(89)).toBe(true); // Earthquake
     expect(chomp.level.get(337)).toBe(33); // Dragon Claw
     expect(chomp.all.has(89)).toBe(true);
+  });
+
+  it('counts what earlier stages can pass on', () => {
+    const from = new Map(
+      (core as unknown as Core).species.map(([id, , , , before]) => [
+        id,
+        before,
+      ])
+    );
+    const passed = decodeLearnsets(learn as never, from);
+    for (const id of passed.get(443)!.all)
+      expect(passed.get(445)!.all.has(id)).toBe(true);
   });
 });

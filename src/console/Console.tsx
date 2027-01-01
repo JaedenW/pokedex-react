@@ -2,10 +2,10 @@ import { use, useMemo } from 'react';
 import { useGameIndex } from '../data/load';
 import type { GameDesign } from '../theme/games';
 import { useSelection } from '../Utils/selection';
-import { versionGroupLabel } from '../Utils/text';
+import { gameLabel } from '../Utils/text';
 import { AskScreen, MoveScreen, PlaceScreen, CompareScreen } from './common';
-import { WorldProvider, type World } from './draw';
-import { useFight } from './facts';
+import { useFight } from '../Hooks/useFight';
+import { WorldProvider, useWorld, type World } from './draw';
 import { loadFamily, type Own } from './families';
 import type { ScreenProps } from './Screen';
 import './console.css';
@@ -17,7 +17,8 @@ function Battle({
 }: Omit<Extract<ScreenProps, { name: 'battle' }>, 'name'> & {
   Drawn: Own['Battle'];
 }) {
-  return <Drawn fight={useFight(mon, fighters)} />;
+  const { game, up } = useWorld();
+  return <Drawn fight={useFight(mon, fighters, game, up)} />;
 }
 
 function Drawn({ world, ...props }: ScreenProps & { world: World }) {
@@ -59,7 +60,9 @@ export default function Console({
 }: ScreenProps & { design: GameDesign }) {
   const { game: selected } = useSelection();
   const game = useGameIndex(selected);
-  const label = selected ? versionGroupLabel(selected) : 'Every game';
+  const label = gameLabel(selected);
+  const empty =
+    (props.name === 'dex' && props.empty) || 'Nothing by that name.';
   const world = useMemo(
     (): World => ({
       game,
@@ -67,8 +70,9 @@ export default function Console({
       design,
       label,
       up: LOUD.has(design.family) ? shout : (words) => words,
+      empty,
     }),
-    [game, selected, design, label]
+    [game, selected, design, label, empty]
   );
   return (
     <section

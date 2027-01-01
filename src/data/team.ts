@@ -10,7 +10,8 @@ import {
   parseTeam,
   type TeamMember,
 } from '../Utils/teamPlan';
-import { formLabel } from '../Utils/text';
+import { FIRST_FORM_ID } from '../Utils/forms';
+import { formLabel, getDisplayName } from '../Utils/text';
 import { useSelection } from '../Utils/selection';
 import type { Pokemon } from '../types/pokeapi';
 import type { GameIndex, Mon } from './decode';
@@ -51,7 +52,7 @@ export function asForm(game: GameIndex, mon: Mon, form: Pokemon): Mon {
             {
               id: 0,
               slug: a.ability.name,
-              name: a.ability.name,
+              name: getDisplayName(a.ability.name),
               hidden: a.is_hidden,
             },
           ]
@@ -59,6 +60,12 @@ export function asForm(game: GameIndex, mon: Mon, form: Pokemon): Mon {
     ),
   };
 }
+
+/** Whether a game has a Pokémon in the form given. */
+export const isHere = (game: GameIndex, mon: Mon) =>
+  mon.form < FIRST_FORM_ID ||
+  game.forms.has(mon.form) ||
+  game.mon.get(mon.id)?.form === mon.form;
 
 /** A team as the game has it; forms bring their own types and stats. */
 export function useTeammates(game: GameIndex, members: TeamMember[]) {
@@ -83,5 +90,6 @@ export function useTeammates(game: GameIndex, members: TeamMember[]) {
 export function useMyTeam(game: GameIndex) {
   const { game: selected } = useSelection();
   const teams = useTeams();
-  return useTeammates(game, parseTeam(teams[selected ?? ''] ?? null));
+  const mates = useTeammates(game, parseTeam(teams[selected ?? ''] ?? null));
+  return mates.filter(({ mon }) => isHere(game, mon));
 }

@@ -25,7 +25,8 @@ lives, what it is weak to.
 
 - A Pokémon: how to get one in your game, its matchups, stats, moves, family,
   forms, Pokédex entries and how it has changed over the generations
-- A battle: who on your team should face a Pokémon, and with which move
+- A battle: who on your team should face a Pokémon, and with which move,
+  and a simulator to try them out in, somewhere the opponent would live
 - A comparison of up to four Pokémon: stats, weaknesses and the moves they share
 - Places, moves, abilities, items, berries, natures, games, regions,
   generations and the rest of the reference, all linked to each other

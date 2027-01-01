@@ -34,6 +34,21 @@ describe('ranges', () => {
   });
 });
 
+describe('links with something odd in them', () => {
+  it('sorts as usual by an order nobody knows', () => {
+    expect(moves({ sort: '__proto__' })).toEqual(moves({}));
+  });
+  it('lets a range it can’t read change nothing', () => {
+    expect(moves({ power: 'fast' })).toEqual(moves({}));
+    expect(mons({ speed: 'fast' })).toEqual(mons({}));
+  });
+  it('tells HMs from TMs', () => {
+    expect(moves({ by: 'hm' })).toContain('Surf');
+    expect(moves({ by: 'hm' })).not.toContain('Earthquake');
+    expect(moves({ by: 'tm' })).toContain('Surf');
+  });
+});
+
 describe('Pokémon', () => {
   it('finds nothing for a place or learner the game doesn’t have', () => {
     expect(mons({ place: 'galar-mine' })).toEqual([]);
