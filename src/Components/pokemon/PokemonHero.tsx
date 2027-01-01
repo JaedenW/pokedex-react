@@ -41,11 +41,13 @@ function CryButton({ url }: { url: string | undefined }) {
     audio.current?.pause();
     const next = new Audio(url);
     next.volume = 0.5;
-    next.onended = () => setPlaying(false);
-    next.onerror = () => setPlaying(false);
+    // one cut short by another has nothing more to say
+    const done = () => audio.current === next && setPlaying(false);
+    next.onended = done;
+    next.onerror = done;
     audio.current = next;
     setPlaying(true);
-    next.play().catch(() => setPlaying(false));
+    next.play().catch(done);
   }
 
   return (

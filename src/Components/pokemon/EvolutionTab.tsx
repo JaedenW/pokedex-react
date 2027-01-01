@@ -5,7 +5,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import FallbackImage from '../FallbackImage';
 import PokemonSprite from '../PokemonSprite';
 import { pokemonHref } from '../../Utils/dex';
-import { evolutionWays } from '../../Utils/evolution';
+import { evolutionWays, isBred } from '../../Utils/evolution';
 import { useGame } from '../../Hooks/useGame';
 import { formatDexNumber, getDisplayName } from '../../Utils/text';
 import { cn } from '../../Utils/cn';
@@ -51,9 +51,6 @@ function EvolutionCard({
   );
 }
 
-// PokeAPI chains Phione to Manaphy, though neither ever evolves
-const isBred = (link: ChainLink) => link.species.name === 'manaphy';
-
 function Requirement({
   link,
   from,
@@ -78,7 +75,7 @@ function Requirement({
       <ChevronRightIcon
         className={cn(
           'size-6 shrink-0 rotate-90 text-danger',
-          isBred(link) && 'invisible',
+          isBred(link.species.name) && 'invisible',
           !down && 'sm:rotate-0'
         )}
       />
@@ -93,7 +90,7 @@ function Requirement({
         </ul>
       ) : (
         <span>
-          {isBred(link)
+          {isBred(link.species.name)
             ? `Not an evolution: hatches from ${getDisplayName(link.species.name)}’s eggs`
             : 'Evolves'}
         </span>
@@ -155,7 +152,7 @@ function Branch({ link, current }: { link: ChainLink; current: string }) {
 
 export default function EvolutionTab({ species }: { species: PokemonSpecies }) {
   const { chain } = useEvolutionChain(pathFromUrl(species.evolution_chain.url));
-  const evolves = chain.evolves_to.some((link) => !isBred(link));
+  const evolves = chain.evolves_to.some((link) => !isBred(link.species.name));
 
   return (
     <Panel title="Evolution chain">

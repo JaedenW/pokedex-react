@@ -56,6 +56,13 @@ describe('Pokémon', () => {
     );
   });
 
+  it('keeps a search in the order of the game’s Pokédex', () => {
+    const found = filterMons({ q: 'a', sort: 'number' }, { game });
+    const numbers = found.map((mon) => mon.number || 9999);
+    expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+    expect(numbers.at(-1)).toBe(9999);
+  });
+
   it('searches inside a Pokédex asked for by name', () => {
     const roster = game.roster.slice(0, 3);
     const found = (q: string, named: boolean) =>

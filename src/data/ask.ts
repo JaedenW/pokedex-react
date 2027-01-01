@@ -71,6 +71,19 @@ const MOVE_ONLY = new Set([
   'priority',
 ]);
 
+// and what only a list of Pokémon can be narrowed by
+const MON_ONLY = new Set([
+  ...STATS.map((s) => s.id),
+  'total',
+  'rank',
+  'resists',
+  'immune',
+  'weak',
+  'learns',
+  'ability',
+  'place',
+]);
+
 /** Ways to put a limit on a number, and the range each stands for. */
 const LIMITS: [RegExp, (n: number) => string][] = [
   [
@@ -113,6 +126,12 @@ const SAYINGS: [RegExp, Filters, Kind?][] = [
     'moves',
   ],
   [/\b(?:tms?|hms?|trs?|machines?)\b/, { by: 'tm' }, 'moves'],
+];
+
+// the same words, said of moves
+const OF_MOVES: typeof SAYINGS = [
+  [/\b(?:very )?fast\b/, { priority: 'first' }, 'moves'],
+  [/\b(?:strong|powerful)\b/, { power: '80..' }, 'moves'],
 ];
 
 const TYPE_WORD = `(${TYPES.join('|')})`;
@@ -231,8 +250,12 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
   const moves = pick('move').filter(
     (m) => !mons.some((p) => p.words === m.words)
   );
-  const [ability] = pick('ability');
-  const [place] = pick('location');
+  // a name is taken as one thing, the likeliest it could be
+  const taken = new Set([...mons, ...moves].map((name) => name.words));
+  const free = (name: Name) => !taken.has(name.words);
+  const abilities = pick('ability').filter(free);
+  abilities.forEach((name) => taken.add(name.words));
+  const places = pick('location').filter(free);
   const only = (pattern: RegExp) => pattern.test(left.replace(/ +/g, ' '));
 
   if (
@@ -267,14 +290,17 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
     return { type: 'compare', mons: [...new Set(mons.map((m) => m.slug))] };
   }
 
-  for (const [pattern, means, about] of SAYINGS) {
+  const asksForMoves = /\b(?:moves?|attacks|tms?)\b/.test(text);
+  const onlyMoves = asksForMoves && !/\b(?:pokemon|mons?)\b/.test(text);
+  for (const [pattern, means, about] of onlyMoves
+    ? [...OF_MOVES, ...SAYINGS]
+    : SAYINGS) {
     take(pattern, () => {
       // a number that was given says it better
       for (const [key, value] of Object.entries(means)) filters[key] ??= value;
       kind ??= about;
     });
   }
-  const asksForMoves = /\b(?:moves?|attacks|tms?)\b/.test(text);
   take(/\b(?:moves?|attacks)\b/, () => (kind = 'moves'));
   take(/\b(?:pokemon|mons?)\b/, () => (kind ??= 'pokemon'));
   take(new RegExp(`\\b${TYPE_WORD}s?\\b`), ([, type]) => {
@@ -285,20 +311,23 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
 
   if (mons.length) {
     // the moves of one Pokémon
-    if (mons.length > 1 || !asksForMoves) return { type: 'none' };
+    if (mons.length > 1 || moves.length || !asksForMoves)
+      return { type: 'none' };
     kind = 'moves';
     filters.learner = mons[0].slug;
   } else if (moves.length) {
     kind = 'pokemon';
     filters.learns = moves.map((m) => m.slug).join(',');
   }
-  if (!moves.length && ability && !mons.length) {
+  // there is room for one of each
+  if (abilities.length > 1 || places.length > 1) return { type: 'none' };
+  if (abilities.length) {
     kind ??= 'pokemon';
-    filters.ability = ability.slug;
+    filters.ability = abilities[0].slug;
   }
-  if (place) {
+  if (places.length) {
     kind ??= 'pokemon';
-    filters.place = place.slug;
+    filters.place = places[0].slug;
   }
   if (Object.keys(filters).some((key) => MOVE_ONLY.has(key))) kind = 'moves';
   kind ??=
@@ -309,6 +338,10 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
     /\b(?:learns?|knows?|teach(?:es)?|lives?|found|at|yet|having|damage)\b/,
     () => undefined
   );
+  // part of the question would go unanswered
+  if (kind === 'moves' && Object.keys(filters).some((k) => MON_ONLY.has(k))) {
+    return { type: 'none' };
+  }
   const strange = left.split(' ').filter((word) => word && !FILLER.has(word));
   if (strange.length || !kind || !Object.keys(filters).length) {
     return { type: 'none' };

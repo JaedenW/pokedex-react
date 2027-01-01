@@ -27,6 +27,7 @@ import { useUrlFilters } from '../Hooks/useUrlFilters';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
 import { GUIDE_GROUPS } from '../Utils/guide';
 import { useSelection } from '../Utils/selection';
+import { hasAbilities } from '../Utils/history';
 import { matches } from '../Utils/search';
 import { getDisplayName, versionGroupLabel } from '../Utils/text';
 import { cn } from '../Utils/cn';
@@ -34,7 +35,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { CloseIcon, FilterIcon } from '../Components/Icons';
 import ItemImage from '../Components/ItemImage';
 import Link from '../Components/Link';
-import { Art, TypeDot, typeStyle } from '../Components/kit';
+import { Art, Heading, TypeDot, typeStyle } from '../Components/kit';
 import PokemonSprite from '../Components/PokemonSprite';
 import TypeBadge from '../Components/TypeBadge';
 import TypeChart from '../Components/TypeChart';
@@ -538,10 +539,14 @@ function OtherKind({
       );
   }, [kind, abilities, more, game, q, filters]);
 
-  if (kind === 'abilities' && game.generation < 3) {
-    return (
+  if (kind === 'abilities' && !hasAbilities(game.name, game.generation)) {
+    return game.generation < 3 ? (
       <EmptyState title="No abilities yet">
         They arrived in Generation III.
+      </EmptyState>
+    ) : (
+      <EmptyState title="No abilities here">
+        Pokémon do without them in this game.
       </EmptyState>
     );
   }
@@ -632,6 +637,23 @@ function useRoster(game: GameIndex, name: string | undefined) {
 }
 
 export default function DexPage() {
+  const { pokedex } = useParams();
+  return useOneDex(pokedex) || !pokedex ? <Dex /> : <NoSuchDex />;
+}
+
+function NoSuchDex() {
+  useDocumentTitle('No such Pokédex');
+  return (
+    <Page>
+      <Heading as="h1" title="There is no Pokédex by that name" />
+      <Link to="/dex" className={buttonClass('primary', 'md')}>
+        Open the Dex
+      </Link>
+    </Page>
+  );
+}
+
+function Dex() {
   const { pokedex } = useParams();
   const { game: selected } = useSelection();
   const whole = useGameIndex(selected);

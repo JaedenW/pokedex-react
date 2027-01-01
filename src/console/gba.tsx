@@ -349,7 +349,7 @@ const Ground = () => (
 
 export function Battle({ fight }: { fight: Fight }) {
   const { game, up } = useWorld();
-  const { foe, me, hits, hit, at, left, says } = fight;
+  const { foe, me, hits, hit, at, left, says, used } = fight;
   const mine = me && levelled(game, me);
   return (
     <div className="console-duo">
@@ -391,25 +391,37 @@ export function Battle({ fight }: { fight: Fight }) {
           </B>
         )}
         <B x={0} y={112} w={W} h={48} c="etx">
-          <P x={12} y={5} w={left < 1 ? 216 : 104} lines={2} c="w">
-            {says[0]}
-            <br />
-            {says[1]}
-          </P>
+          {!used && (
+            <P x={12} y={5} w={104} lines={2} c="w">
+              {says[0]}
+              <br />
+              {says[1]}
+            </P>
+          )}
         </B>
-        {left === 1 && (
+        {/* one button for both, so the keyboard stays where it is */}
+        <K
+          key="fight"
+          onPress={() => (used ? fight.again() : fight.attack(at))}
+          disabled={!hit}
+          x={used ? 12 : 129}
+          y={used ? 120 : 119}
+          w={used ? 216 : 48}
+          h={used ? 34 : 18}
+          c={used ? 'emn gsay w' : 'emn top'}
+        >
+          {used ? (
+            <span>
+              {says[0]}
+              <br />
+              {says[1]} ▼
+            </span>
+          ) : (
+            '▶FIGHT'
+          )}
+        </K>
+        {!used && (
           <B x={120} y={112} w={120} h={48} c="ewn sq">
-            <K
-              onPress={() => fight.attack(at)}
-              disabled={!hit}
-              x={6}
-              y={4}
-              w={48}
-              h={18}
-              c="emn"
-            >
-              ▶FIGHT
-            </K>
             <K to="/dex?kind=items" x={64} y={4} w={48} h={18} c="emn">
               BAG
             </K>

@@ -11,7 +11,7 @@ import type { GameIndex, GameMove, Mon } from '../data/decode';
 import { useLearnsets } from '../data/load';
 import { useGame } from '../Hooks/useGame';
 import { defaultVersion } from '../Utils/games';
-import { getDefaultVariety } from '../Utils/species';
+import { varietyOf } from '../Utils/species';
 import { english, englishFlavorText, getDisplayName } from '../Utils/text';
 import type { Pokemon, PokemonSpecies } from '../types/pokeapi';
 import { useWorld } from './draw';
@@ -45,7 +45,7 @@ export function useEntry(mon: Mon | undefined): Entry {
     `pokemon-species/${segment(slug ?? '')}`,
     Boolean(slug)
   ).data;
-  const variety = species && getDefaultVariety(species).pokemon.name;
+  const variety = species && varietyOf(species, mon?.form ?? 0).pokemon.name;
   const pokemon = useApiQuery<Pokemon>(
     `pokemon/${segment(variety ?? '')}`,
     Boolean(variety)

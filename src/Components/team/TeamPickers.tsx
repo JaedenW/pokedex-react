@@ -17,7 +17,6 @@ import FallbackImage from '../FallbackImage';
 import { DamageClassPill } from '../MoveRow';
 import TypeBadge from '../TypeBadge';
 import { CloseIcon } from '../Icons';
-import { useIntroducedBy } from '../../Hooks/useGame';
 import { Chip, EmptyState, Loading, Modal, SearchInput, ShowMore } from '../ui';
 import type { NamedAPIResourceList } from '../../types/pokeapi';
 
@@ -26,12 +25,15 @@ import type { NamedAPIResourceList } from '../../types/pokeapi';
 function PokemonResults({
   game,
   roster,
+  inGame,
   generation,
   taken,
   onPick,
 }: {
   game: string;
   roster: Set<string> | null;
+  /** Every species the game has, in its Pokédex or not */
+  inGame: Set<string>;
   generation: number;
   taken: string[];
   onPick: (name: string) => void;
@@ -42,14 +44,10 @@ function PokemonResults({
   // regional Pokédexes leave out Pokémon a game has, so offer the rest too
   const [regional, setRegional] = React.useState(true);
   const limitToRoster = roster && regional;
-  const introduced = useIntroducedBy(
-    limitToRoster ? 0 : generation,
-    'pokemon_species'
-  );
 
   const available = React.useMemo(() => {
     const species = index.results.filter((s) =>
-      limitToRoster ? roster.has(s.name) : !introduced || introduced.has(s.name)
+      (limitToRoster ? roster : inGame).has(s.name)
     );
     // each followed by the forms of it that play differently
     const offered = forms.results.filter((p) => {
@@ -60,7 +58,7 @@ function PokemonResults({
       s,
       ...offered.filter((p) => p.name.startsWith(`${s.name}-`)),
     ]);
-  }, [index, forms, roster, limitToRoster, introduced, game, generation]);
+  }, [index, forms, roster, limitToRoster, inGame, game, generation]);
   const results = query.trim()
     ? searchNames(query, available, 24)
     : available.slice(0, 24);
@@ -126,6 +124,7 @@ export function PokemonPicker({
   onClose,
   game,
   roster,
+  inGame,
   generation,
   taken,
   onPick,
@@ -134,6 +133,7 @@ export function PokemonPicker({
   onClose: () => void;
   game: string;
   roster: Set<string> | null;
+  inGame: Set<string>;
   generation: number;
   taken: string[];
   onPick: (name: string) => void;
@@ -145,6 +145,7 @@ export function PokemonPicker({
           <PokemonResults
             game={game}
             roster={roster}
+            inGame={inGame}
             generation={generation}
             taken={taken}
             onPick={onPick}

@@ -30,9 +30,38 @@ export interface Teammate {
   mon: Mon;
 }
 
+/** A species in one of its other forms, as the game has it. */
+export function asForm(game: GameIndex, mon: Mon, form: Pokemon): Mon {
+  const stats = statsInGeneration(form, game.generation).map(
+    (s) => s.base_stat
+  );
+  return {
+    ...mon,
+    form: form.id,
+    name: `${mon.name} (${formLabel(form.name, mon.slug)})`,
+    types: memberTypesInGeneration(form, game.generation),
+    stats,
+    total: stats.reduce((a, b) => a + b, 0),
+    abilities: (hasAbilities(game.name, game.generation)
+      ? abilitiesInGeneration(form, game.generation)
+      : []
+    ).flatMap((a) =>
+      a.ability
+        ? [
+            {
+              id: 0,
+              slug: a.ability.name,
+              name: a.ability.name,
+              hidden: a.is_hidden,
+            },
+          ]
+        : []
+    ),
+  };
+}
+
 /** A team as the game has it; forms bring their own types and stats. */
 export function useTeammates(game: GameIndex, members: TeamMember[]) {
-  const selected = game.name;
   const known = members.flatMap((member) => {
     const mon = speciesOf(game, member.name);
     return mon ? [{ member, mon }] : [];
@@ -46,36 +75,7 @@ export function useTeammates(game: GameIndex, members: TeamMember[]) {
   return known.map(({ member, mon }): Teammate => {
     const at = forms.findIndex((form) => form.member === member);
     if (at < 0) return { member, mon };
-    const { data } = loaded[at];
-    const stats = statsInGeneration(data, game.generation).map(
-      (s) => s.base_stat
-    );
-    return {
-      member,
-      mon: {
-        ...mon,
-        form: data.id,
-        name: `${mon.name} (${formLabel(data.name, mon.slug)})`,
-        types: memberTypesInGeneration(data, game.generation),
-        stats,
-        total: stats.reduce((a, b) => a + b, 0),
-        abilities: (hasAbilities(selected, game.generation)
-          ? abilitiesInGeneration(data, game.generation)
-          : []
-        ).flatMap((a) =>
-          a.ability
-            ? [
-                {
-                  id: 0,
-                  slug: a.ability.name,
-                  name: a.ability.name,
-                  hidden: a.is_hidden,
-                },
-              ]
-            : []
-        ),
-      },
-    };
+    return { member, mon: asForm(game, mon, loaded[at].data) };
   });
 }
 

@@ -1,9 +1,9 @@
 import React from 'react';
 import { useSuspenseQueries } from '@tanstack/react-query';
-import { apiQuery, idFromUrl, useOptionalApi } from '../api/pokeapi';
+import { apiQuery, useOptionalApi } from '../api/pokeapi';
 import { baseGame, generationNumber } from '../Utils/games';
 import { useSelection } from '../Utils/selection';
-import type { Generation, Pokedex, VersionGroup } from '../types/pokeapi';
+import type { Pokedex, VersionGroup } from '../types/pokeapi';
 
 /*
   API data never changes once loaded, so the memos below depend on what was
@@ -47,36 +47,4 @@ export function useGameRoster(pokedexNames: string[]) {
       )
     );
   }, [key]);
-}
-
-// Shadow moves are generation 3 data, but only exist in Colosseum and XD
-const GAMECUBE_ONLY_ID = 10000;
-
-/**
- * Everything of a kind introduced up to a generation, so long lists can hide
- * later additions; null when `generation` is 0.
- */
-export function useIntroducedBy(
-  generation: number,
-  field: 'moves' | 'abilities' | 'pokemon_species',
-  gameCube = false
-) {
-  const results = useSuspenseQueries({
-    queries: Array.from({ length: generation }, (_, index) =>
-      apiQuery<Generation>(`generation/${index + 1}`)
-    ),
-  });
-  return React.useMemo(
-    () =>
-      generation
-        ? new Set(
-            results.flatMap((r) =>
-              r.data[field]
-                .filter((x) => gameCube || idFromUrl(x.url) < GAMECUBE_ONLY_ID)
-                .map((x) => x.name)
-            )
-          )
-        : null,
-    [generation, field, gameCube]
-  );
 }

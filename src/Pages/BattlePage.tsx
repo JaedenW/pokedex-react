@@ -301,7 +301,11 @@ export default function BattlePage() {
               />
             </div>
           )}
-          <PickOne mons={game.roster} to={(mon) => `/battle/${mon.slug}`} />
+          <PickOne
+            mons={game.roster}
+            all={game.mons}
+            to={(mon) => `/battle/${mon.slug}`}
+          />
         </>
       )}
     </Page>

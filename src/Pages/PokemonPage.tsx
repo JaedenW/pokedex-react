@@ -1,5 +1,10 @@
 import React from 'react';
-import { Navigate, useLocation, useParams } from 'react-router';
+import {
+  Navigate,
+  useLocation,
+  useNavigationType,
+  useParams,
+} from 'react-router';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
   pathFromUrl,
@@ -12,16 +17,17 @@ import {
 import type { GameIndex, Mon } from '../data/decode';
 import { useGameIndex } from '../data/load';
 import { neighbours } from '../data/neighbours';
-import { useMyTeam } from '../data/team';
+import { asForm, useMyTeam } from '../data/team';
 import { STATS } from '../data/filters';
 import { useGame } from '../Hooks/useGame';
 import { dialogOpen } from '../Hooks/useDialog';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
+import { hasPosition } from '../Hooks/useScrollRestoration';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
-import { evolutionWays } from '../Utils/evolution';
+import { evolutionWays, isBred } from '../Utils/evolution';
 import { resolveQuery } from '../Utils/prefetchPokemon';
 import { useSelection } from '../Utils/selection';
-import { getDefaultVariety } from '../Utils/species';
+import { getDefaultVariety, varietyOf } from '../Utils/species';
 import {
   compareVersionGroups,
   getDisplayName,
@@ -56,7 +62,7 @@ function lineTo(link: ChainLink, name: string): ChainLink[] | null {
   if (link.species.name === name) return [link];
   for (const next of link.evolves_to) {
     const rest = lineTo(next, name);
-    if (rest) return [link, ...rest];
+    if (rest) return isBred(next.species.name) ? rest : [link, ...rest];
   }
   return null;
 }
@@ -90,7 +96,7 @@ function GetOne({
           before,
           selected,
           regions
-        ).ways.map((way) => way.text)
+        ).ways.map((way) => (way.form ? `${way.text} (${way.form})` : way.text))
       : [];
     return [{ step, places, from, ways }];
   });
@@ -228,9 +234,12 @@ function Extras({
 }) {
   const pokemon = usePokemon(formName);
   const { game, chooseGame } = useSelection();
-  // a link to one of them is there to be read, so bring it into view
+  // a link to one of them is there to be read, so bring it into view; going
+  // back to one returns to where the reader was
   const ref = React.useRef<HTMLDivElement>(null);
-  const linked = React.useRef(open);
+  const returning =
+    useNavigationType() === 'POP' && hasPosition(useLocation().key);
+  const linked = React.useRef(open && !returning);
   React.useEffect(() => {
     if (linked.current) ref.current?.scrollIntoView({ block: 'start' });
   }, []);
@@ -360,18 +369,16 @@ function Entry({
     `pokemon-species/${segment(mon.slug)}`
   ).data;
   const varieties = species?.varieties.map((v) => v.pokemon.name) ?? [];
-  const defaultForm = species && getDefaultVariety(species).pokemon.name;
   const wanted = params.get('form');
   // the form the game has, as Legends: Arceus has Hisui's
-  const own =
-    species?.varieties.find(
-      (v) => Number(v.pokemon.url.split('/').at(-2)) === mon.form
-    )?.pokemon.name ?? defaultForm;
+  const own = species && varietyOf(species, mon.form).pokemon.name;
   const formName = wanted && varieties.includes(wanted) ? wanted : own;
   const pokemon = useApiQuery<Pokemon>(
     `pokemon/${segment(formName ?? mon.slug)}`,
     Boolean(formName)
   ).data;
+  // what the page is about: the game's own form, or the one chosen
+  const shown = pokemon && formName !== own ? asForm(game, mon, pokemon) : mon;
   const tab = EXTRAS.find((t) => t.id === params.get('tab'))?.id ?? null;
   useDocumentTitle(mon.name);
 
@@ -463,10 +470,10 @@ function Entry({
         </section>
         <section>
           <Heading title="In battle" note="What each type of move does to it" />
-          <Matchups game={game} types={mon.types} />
+          <Matchups game={game} types={shown.types} />
           <PartBoundary resetKey={mon.slug}>
             <React.Suspense fallback={null}>
-              <TeamNote game={game} mon={mon} />
+              <TeamNote game={game} mon={shown} />
             </React.Suspense>
           </PartBoundary>
           <Link
@@ -478,7 +485,7 @@ function Entry({
         </section>
         <section>
           <Heading title="Stats" />
-          <StatList mon={mon} />
+          <StatList mon={shown} />
         </section>
         <section>
           <Heading title="Moves as it levels up" />

@@ -146,6 +146,12 @@ export function filterMons(
       (!lives || lives.has(mon.id))
   );
 
+  // the game's own Pokédex first, then whoever it leaves out
+  const places = new Map(game.roster.map((mon, index) => [mon.id, index]));
+  const byNumber = (a: Mon, b: Mon) =>
+    (places.get(a.id) ?? Infinity) - (places.get(b.id) ?? Infinity) ||
+    a.id - b.id;
+
   const sort = sortOf('pokemon', filters);
   if (sort === 'name')
     return found.sort((a, b) => a.name.localeCompare(b.name));
@@ -156,13 +162,10 @@ export function filterMons(
   }
   if (q && sort === 'match') {
     return found.sort(
-      (a, b) =>
-        rankMatch(q, a.name) - rankMatch(q, b.name) ||
-        (a.number || 9999) - (b.number || 9999) ||
-        a.id - b.id
+      (a, b) => rankMatch(q, a.name) - rankMatch(q, b.name) || byNumber(a, b)
     );
   }
-  return found;
+  return found.sort(byNumber);
 }
 
 /* ---------- moves ---------- */

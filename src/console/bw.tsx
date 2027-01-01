@@ -281,7 +281,7 @@ export function Team({ mons }: { mons: Mon[] }) {
 
 export function Battle({ fight }: { fight: Fight }) {
   const { game } = useWorld();
-  const { foe, me, hits, hit, at, left, says } = fight;
+  const { foe, me, hits, hit, at, left, says, used } = fight;
   const mine = me && levelled(game, me);
   return (
     <div className="console-duo">
@@ -314,9 +314,9 @@ export function Battle({ fight }: { fight: Fight }) {
             </T>
           </B>
         )}
-        <B x={0} y={left < 1 ? 150 : 166} w={W} h={left < 1 ? 42 : 26} c="nbar">
-          <P x={10} y={4} w={238} lines={2} c="w">
-            {left < 1 ? (
+        <B x={0} y={used ? 158 : 166} w={W} h={used ? 34 : 26} c="nbar">
+          <P x={10} y={used ? 1 : 4} w={238} lines={2} c="w">
+            {used ? (
               <>
                 {says[0]}
                 <br />

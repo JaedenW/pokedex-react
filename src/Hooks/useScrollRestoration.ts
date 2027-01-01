@@ -3,6 +3,8 @@ import { useLocation, useNavigationType } from 'react-router';
 
 // Scroll positions by history entry, so Back returns to where you were
 const positions = new Map<string, number>();
+/** Whether the reader has been at this entry since the site was opened. */
+export const hasPosition = (key: string) => positions.has(key);
 
 // how long a page may take to become tall enough again
 const PATIENCE_MS = 10_000;

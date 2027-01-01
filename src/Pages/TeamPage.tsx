@@ -76,7 +76,15 @@ function verdict(game: GameIndex, mons: Mon[]) {
   };
 }
 
-function Tiles({ mons, onAdd }: { mons: Mon[]; onAdd: () => void }) {
+function Tiles({
+  mons,
+  full,
+  onAdd,
+}: {
+  mons: Mon[];
+  full: boolean;
+  onAdd: () => void;
+}) {
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
       {mons.map((mon) => (
@@ -100,7 +108,7 @@ function Tiles({ mons, onAdd }: { mons: Mon[]; onAdd: () => void }) {
           </Link>
         </li>
       ))}
-      {mons.length < MAX_TEAM && (
+      {!full && (
         <li>
           <button
             type="button"
@@ -184,6 +192,10 @@ function TeamView({
   const roster = React.useMemo(
     () =>
       game.dexes.length ? new Set(game.roster.map((mon) => mon.slug)) : null,
+    [game]
+  );
+  const inGame = React.useMemo(
+    () => new Set(game.mons.map((mon) => mon.slug)),
     [game]
   );
   const { title, note, worst } = verdict(game, mons);
@@ -278,7 +290,13 @@ function TeamView({
       <Screen name="team" mons={mons} />
       <Heading
         as="h1"
-        title={mons.length ? title : 'Who is on your team?'}
+        title={
+          mons.length
+            ? title
+            : members.length
+              ? `Nobody here is in ${label}`
+              : 'Who is on your team?'
+        }
         note={
           mons.length
             ? note
@@ -321,7 +339,11 @@ function TeamView({
       )}
 
       <div className="mt-6">
-        <Tiles mons={mons} onAdd={() => setPicking(true)} />
+        <Tiles
+          mons={mons}
+          full={members.length >= MAX_TEAM}
+          onAdd={() => setPicking(true)}
+        />
       </div>
 
       {mons.length > 0 && (
@@ -380,60 +402,67 @@ function TeamView({
               <HitTable game={game} mons={mons} />
             </section>
           </div>
+        </>
+      )}
 
-          <section className="mt-10">
-            <Heading
-              title="Moves and order"
-              note="Give each up to four moves, and battles use those."
-            />
-            <ul
-              id={TEAM_LIST}
-              aria-label="Your team"
-              tabIndex={-1}
-              className="grid grid-cols-1 gap-3 outline-none md:grid-cols-2 xl:grid-cols-3"
-            >
-              {members.map((member, index) => (
-                <ErrorBoundary
-                  key={member.name}
-                  resetKey={selected}
-                  fallback={(_, retry) => (
-                    <FailedMember
-                      name={member.name}
-                      onRetry={retry}
-                      onRemove={() => remove(member.name)}
-                    />
-                  )}
+      {/* whoever the game lacks is here too, to be taken off */}
+      {members.length > 0 && (
+        <section className="mt-10">
+          <Heading
+            title="Moves and order"
+            note="Give each up to four moves, and battles use those."
+          />
+          <ul
+            id={TEAM_LIST}
+            aria-label="Your team"
+            tabIndex={-1}
+            className="grid grid-cols-1 gap-3 outline-none md:grid-cols-2 xl:grid-cols-3"
+          >
+            {members.map((member, index) => (
+              <ErrorBoundary
+                key={member.name}
+                resetKey={selected}
+                fallback={(_, retry) => (
+                  <FailedMember
+                    name={member.name}
+                    onRetry={retry}
+                    onRemove={() => remove(member.name)}
+                  />
+                )}
+              >
+                <React.Suspense
+                  fallback={
+                    <li className="h-72 animate-pulse rounded-row bg-line/50" />
+                  }
                 >
-                  <React.Suspense
-                    fallback={
-                      <li className="h-72 animate-pulse rounded-row bg-line/50" />
-                    }
-                  >
-                    <MemberCard
-                      member={member}
-                      index={index}
-                      count={members.length}
-                      game={selected}
-                      generation={game.generation}
-                      roster={roster}
-                      onMoves={(next) =>
-                        update((current) =>
-                          current.map((m) =>
-                            m.name === member.name
-                              ? { ...m, moves: next(m.moves) }
-                              : m
-                          )
+                  <MemberCard
+                    member={member}
+                    index={index}
+                    count={members.length}
+                    game={selected}
+                    generation={game.generation}
+                    roster={roster}
+                    onMoves={(next) =>
+                      update((current) =>
+                        current.map((m) =>
+                          m.name === member.name
+                            ? { ...m, moves: next(m.moves) }
+                            : m
                         )
-                      }
-                      onRemove={() => remove(member.name)}
-                      onShift={(direction) => shift(member.name, direction)}
-                    />
-                  </React.Suspense>
-                </ErrorBoundary>
-              ))}
-            </ul>
-          </section>
+                      )
+                    }
+                    onRemove={() => remove(member.name)}
+                    onShift={(direction) => shift(member.name, direction)}
+                  />
+                </React.Suspense>
+              </ErrorBoundary>
+            ))}
+          </ul>
+        </section>
+      )}
 
+      {mons.length > 0 && (
+        <>
           <section className="mt-10">
             <h2>
               <button
@@ -472,6 +501,7 @@ function TeamView({
         onClose={() => setPicking(false)}
         game={selected}
         roster={roster}
+        inGame={inGame}
         generation={game.generation}
         taken={members.map((m) => m.name)}
         onPick={(name) => {

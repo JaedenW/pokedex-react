@@ -239,6 +239,7 @@ export function Battle({
             </span>
           </K>
         ))}
+        {me && !hits.length && <p>It has no attack to use.</p>}
         {fight.swap ? (
           <K onPress={fight.swap} c="mv alt">
             <b>Send in another</b>

@@ -75,11 +75,13 @@ export const useMore = () => useSuspenseQuery(moreQuery).data;
 /** The same without waiting for it. */
 export const usePeekMore = () => useQuery(moreQuery).data;
 /** One regional Pokédex by name, fetched only when a page is about one. */
-export const useOneDex = (name: string | undefined) =>
-  useSuspenseQuery({
+export function useOneDex(name: string | undefined) {
+  const { data } = useSuspenseQuery({
     ...fileQuery<Dexes>('dexes'),
     ...(!name && { queryKey: ['index', 'no dexes'], initialData: {} }),
-  }).data[name ?? ''];
+  });
+  return name && Object.hasOwn(data, name) ? data[name] : undefined;
+}
 
 // one decoded copy per file, whichever component asks first
 const decoded = new WeakMap<RawGame, GameIndex>();

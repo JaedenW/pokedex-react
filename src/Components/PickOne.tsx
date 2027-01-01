@@ -11,16 +11,22 @@ import { EmptyState, SearchInput, ShowMore } from './ui';
 /** Any Pokémon in the game, to open something about it. */
 export default function PickOne({
   mons,
+  all = mons,
   to,
   replace = false,
 }: {
+  /** Shown to begin with */
   mons: Mon[];
+  /** What a search looks through */
+  all?: Mon[];
   to: (mon: Mon) => string;
   /** It only changes this page, and is no step on the trail */
   replace?: boolean;
 }) {
   const [query, setQuery] = React.useState('');
-  const found = mons.filter((mon) => matches(query, mon.name));
+  const found = query.trim()
+    ? all.filter((mon) => matches(query, mon.name))
+    : mons;
   const Way = replace ? PlainLink : Link;
   const [count, more] = useVisibleCount(48, query);
   return (

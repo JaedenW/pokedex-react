@@ -330,6 +330,7 @@ export default function ComparePage() {
           />
           <PickOne
             mons={game.roster.filter((mon) => !mons.includes(mon))}
+            all={game.mons.filter((mon) => !mons.includes(mon))}
             to={(mon) => linkTo([...mons, mon])}
             replace
           />

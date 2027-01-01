@@ -734,6 +734,9 @@
   .emn {
     white-space: nowrap;
   }
+  .emn.top {
+    z-index: 1;
+  }
   .edx {
     background: repeating-linear-gradient(
       135deg,

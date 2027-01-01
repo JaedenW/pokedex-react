@@ -207,6 +207,9 @@ function applyingIn(details: EvolutionDetail[], game: string | null) {
   return pool.filter((d) => gameOf(d) === latest);
 }
 
+// PokeAPI chains Phione to Manaphy, though neither ever evolves
+export const isBred = (species: string) => species === 'manaphy';
+
 /**
  * How a species evolves: one entry per form that evolves differently, for the
  * chosen game or, without one, as it works in current games.
