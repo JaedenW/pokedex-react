@@ -4,13 +4,17 @@ import type { Mon } from '../data/decode';
 import { useMedia } from '../Hooks/useMedia';
 import { Backdrop } from '../Components/Backdrop';
 import {
+  Arrow,
   B,
   Glass,
   Hp,
   K,
+  Name,
   P,
   Sprite,
   T,
+  fitted,
+  longestOf,
   number,
   useCursor,
   useWorld,
@@ -177,7 +181,7 @@ function Info({ mon }: { mon: Mon | undefined }) {
   );
 }
 
-const STATS = ['HP', 'ATTACK', 'DEFENSE', 'SP. ATK', 'SP. DEF', 'SPEED'];
+const STATS = ['HP', 'ATTACK', 'DEFENSE', 'SP.ATK', 'SP.DEF', 'SPEED'];
 
 function Skills({ mon }: { mon: Mon }) {
   const { game, up } = useWorld();
@@ -197,36 +201,36 @@ function Skills({ mon }: { mon: Mon }) {
           Lv{level}
         </T>
         <B x={10} y={22} w={70} h={70} c="edp" />
-        <T x={8} y={96} w={82} c="w cut">
+        <Name x={8} y={96} w={80} c="w">
           {up(mon.name)}
-        </T>
-        <T x={8} y={112} c="w">
-          /{mon.types.map(up).join('/')}
-        </T>
+        </Name>
+        <Name x={8} y={112} w={80} c="w">
+          {`/${mon.types.map(up).join('/')}`}
+        </Name>
         <T x={8} y={127} c="w">
           {mon.total} IN ALL
         </T>
       </B>
       <Sprite mon={mon} x={45} y={105} />
-      <B x={98} y={22} w={138} h={64} c="ewn">
+      <B x={96} y={22} w={140} h={64} c="ewn">
         {STATS.map((name, i) => (
           <span key={name}>
-            <T x={i > 2 ? 78 : 5} y={4 + (i % 3) * 18}>
+            <T x={i > 2 ? 76 : 6} y={5 + (i % 3) * 18} c="sm">
               {name}
             </T>
-            <T r={i > 2 ? 4 : 65} y={4 + (i % 3) * 18}>
+            <T r={i > 2 ? 6 : 68} y={5 + (i % 3) * 18} c="sm">
               {mon.stats[i]}
             </T>
           </span>
         ))}
       </B>
-      <B x={98} y={92} w={138} h={62} c="ewn">
+      <B x={96} y={92} w={140} h={62} c="ewn">
         <T x={6} y={3}>
           {mon.abilities.length ? 'ABILITY' : 'TYPE'}
         </T>
-        <T x={54} y={3} w={80} c="cut">
+        <Name x={54} y={3} w={78}>
           {up(mon.abilities[0]?.name.replaceAll('-', ' ') ?? mon.types[0])}
-        </T>
+        </Name>
         <P x={6} y={20} w={126} lines={2}>
           {worst
             ? `${up(worst.type)} moves do ${worst.by}× to it.`
@@ -264,10 +268,10 @@ export function Team({ mons }: { mons: Mon[] }) {
             c={at ? 'ept' : 'ept on'}
           >
             <Sprite mon={first} view="icon" x={17} y={38} z={36} />
-            <T x={30} y={3} w={52} c="sm cut">
+            <Name x={30} y={3} w={50} size={14} c="sm">
               {up(first.name)}
-            </T>
-            <T x={38} y={17}>
+            </Name>
+            <T x={30} y={17}>
               Lv{levelled(game, first).level}
             </T>
             <T x={7} y={31} c="ehp">
@@ -283,7 +287,7 @@ export function Team({ mons }: { mons: Mon[] }) {
         )}
         {Array.from({ length: 5 }, (_, k) => {
           const one = rest[k] as Mon | undefined;
-          const spot = { x: 94, y: 6 + k * 25, w: 142, h: 23 };
+          const spot = { x: 94, y: 5 + k * 25.4, w: 142, h: 24 };
           if (!one) return <B key={k} {...spot} c="ept none" />;
           const { level, hp } = levelled(game, one);
           return (
@@ -296,17 +300,17 @@ export function Team({ mons }: { mons: Mon[] }) {
               c={at === k + 1 ? 'ept on' : 'ept'}
             >
               <Sprite mon={one} view="icon" x={16} y={27.5} z={32} />
-              <T x={32} y={-1} w={53} c="cut">
+              <Name x={32} y={-1} w={52} size={14} c="sm">
                 {up(one.name)}
-              </T>
-              <T x={38} y={9}>
+              </Name>
+              <T x={32} y={8.6} c="sm">
                 Lv{level}
               </T>
-              <T x={86} y={0} c="ehp">
+              <T x={86} y={-1.5} c="ehp">
                 HP
               </T>
-              <Hp x={100} y={5} w={37} h={4} />
-              <T r={4} y={9}>
+              <Hp x={100} y={4.5} w={36} h={4} />
+              <T r={5} y={8.6} c="sm">
                 {hp}/{hp}
               </T>
             </K>
@@ -343,9 +347,13 @@ export function Team({ mons }: { mons: Mon[] }) {
 }
 
 export function Battle({ fight }: { fight: Fight }) {
-  const { game, up } = useWorld();
+  const { design, game, up } = useWorld();
   const { foe, me, hits, hit, at, left, says, used } = fight;
   const mine = me && levelled(game, me);
+  const longest = longestOf(
+    hits.map(({ move }) => up(move.name)),
+    design.family
+  );
   // on a phone the menus are as tall as a finger needs, and the rest moves over
   const phone = useMedia('(max-width: 639px)');
   const row = phone ? 34 : 18;
@@ -368,9 +376,9 @@ export function Battle({ fight }: { fight: Fight }) {
         <Sprite mon={foe} x={180} y={66} />
         {me && <Sprite mon={me} view="back" x={58} y={114} />}
         <B x={8} y={12} w={114} h={30} c="ebx">
-          <T x={7} y={1} w={76} c="cut">
+          <Name x={7} y={1} w={74}>
             {up(foe.name)}
-          </T>
+          </Name>
           <T r={6} y={1}>
             Lv50
           </T>
@@ -383,9 +391,9 @@ export function Battle({ fight }: { fight: Fight }) {
         </B>
         {me && mine && (
           <B x={122} y={70} w={114} h={39} c="ebx">
-            <T x={7} y={1} w={76} c="cut">
+            <Name x={7} y={1} w={74}>
               {up(me.name)}
-            </T>
+            </Name>
             <T r={6} y={1}>
               Lv{mine.level}
             </T>
@@ -395,7 +403,7 @@ export function Battle({ fight }: { fight: Fight }) {
               </T>
               <Hp x={15} y={2} w={48} h={4} />
             </B>
-            <T r={6} y={20}>
+            <T r={6} y={21.5}>
               {mine.hp}/{mine.hp}
             </T>
           </B>
@@ -416,7 +424,7 @@ export function Battle({ fight }: { fight: Fight }) {
           disabled={!hit}
           x={used ? 12 : 129}
           y={used ? 120 : 119}
-          w={used ? 216 : 48}
+          w={used ? 216 : 58}
           h={used ? menu - 14 : row}
           c={used ? 'emn gsay w' : 'emn top'}
         >
@@ -427,18 +435,24 @@ export function Battle({ fight }: { fight: Fight }) {
               {says[1]} ▼
             </span>
           ) : (
-            '▶FIGHT'
+            <>
+              <Arrow />
+              FIGHT
+            </>
           )}
         </K>
         {!used && (
           <B x={120} y={112} w={120} h={menu} c="ewn sq">
-            <K to="/dex?kind=items" x={64} y={4} w={48} h={row} c="emn">
+            <K to="/dex?kind=items" x={66} y={4} w={46} h={row} c="emn">
+              <Arrow on={false} />
               BAG
             </K>
-            <K to="/team" x={6} y={4 + row} w={56} h={row} c="emn">
+            <K to="/team" x={6} y={4 + row} w={60} h={row} c="emn">
+              <Arrow on={false} />
               POKéMON
             </K>
-            <K to="/battle" x={64} y={4 + row} w={48} h={row} c="emn">
+            <K to="/battle" x={66} y={4 + row} w={46} h={row} c="emn">
+              <Arrow on={false} />
               RUN
             </K>
           </B>
@@ -479,12 +493,14 @@ export function Battle({ fight }: { fight: Fight }) {
               onPoint={() => fight.point(k)}
               x={4 + (k % 2) * 76}
               y={3 + (k >> 1) * (row + 1)}
-              w={73}
+              w={75}
               h={row + 1}
               c="emn cut"
             >
-              {k === at ? '▶' : ' '}
-              {up(move.name)}
+              <Arrow on={k === at} />
+              <span style={fitted(longest, 66, design.family)}>
+                {up(move.name)}
+              </span>
             </K>
           ))}
         </B>

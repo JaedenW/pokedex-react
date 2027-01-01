@@ -345,12 +345,15 @@ const Neighbour = ({ mon, by }: { mon: Mon | undefined; by: -1 | 1 }) =>
       className={buttonClass(
         'secondary',
         'md',
-        `max-w-[calc(50%-0.25rem)]! min-w-0 px-3! ${by > 0 ? 'ml-auto' : ''}`
+        `max-w-[calc(50%-0.25rem)]! min-w-0 px-3! max-sm:gap-1 max-sm:px-2! ${by > 0 ? 'ml-auto' : ''}`
       )}
     >
       {by < 0 && <ChevronLeftIcon className="size-5 shrink-0" />}
       <span className="sr-only">{by < 0 ? 'Previous:' : 'Next:'}</span>
-      <PokemonSprite id={mon.form} className="size-9 shrink-0" />
+      <PokemonSprite
+        id={mon.form}
+        className="size-9 shrink-0 max-[22.5rem]:hidden"
+      />
       <span className="truncate">{mon.name}</span>
       {by > 0 && <ChevronRightIcon className="size-5 shrink-0" />}
     </Link>

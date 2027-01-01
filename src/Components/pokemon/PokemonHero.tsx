@@ -195,14 +195,14 @@ export default function PokemonHero({
             <>
               <Link
                 to={`/battle/${address}`}
-                className={buttonClass('secondary', 'md')}
+                className={buttonClass('secondary', 'md', 'max-sm:px-3!')}
               >
                 <SwordsIcon className="size-5" />
                 Battle it
               </Link>
               <Link
                 to={`/compare?with=${address}`}
-                className={buttonClass('secondary', 'md')}
+                className={buttonClass('secondary', 'md', 'max-sm:px-3!')}
               >
                 <CompareIcon className="size-5" />
                 Compare
@@ -214,7 +214,11 @@ export default function PokemonHero({
             type="button"
             aria-pressed={shiny}
             onClick={() => setShiny((value) => !value)}
-            className={buttonClass(shiny ? 'accent' : 'secondary', 'md')}
+            className={buttonClass(
+              shiny ? 'accent' : 'secondary',
+              'md',
+              'max-sm:px-3!'
+            )}
           >
             <SparkleIcon className="size-5" />
             Shiny

@@ -41,8 +41,11 @@ export function Matchups({
   return (
     <dl className="grid gap-3">
       {groups.map(({ effect, those }) => (
-        <div key={effect} className="flex flex-wrap items-center gap-2">
-          <dt className="w-28 t-small text-muted">{label[effect]}</dt>
+        <div
+          key={effect}
+          className="grid grid-cols-[6.5rem_1fr] items-baseline gap-2"
+        >
+          <dt className="t-small text-muted">{label[effect]}</dt>
           <dd className="flex flex-wrap gap-1.5">
             {those.map((type) => (
               <TypeBadge key={type} name={type} size="sm" />
@@ -70,7 +73,11 @@ export default function TypeChart({ game }: { game: GameIndex }) {
         on ? 'bg-accent' : 'bg-surface'
       )}
     >
-      <Link to={`/type/${type}`} aria-label={getDisplayName(type)}>
+      <Link
+        to={`/type/${type}`}
+        aria-label={getDisplayName(type)}
+        className="flex justify-center"
+      >
         <TypeIcon name={type} className="size-8" />
       </Link>
     </th>
@@ -117,7 +124,7 @@ export default function TypeChart({ game }: { game: GameIndex }) {
           <table className="w-full border-separate border-spacing-0 text-center">
             <thead>
               <tr>
-                <th className="sticky top-0 left-0 z-20 bg-surface p-1.5 t-label leading-tight text-muted">
+                <th className="sticky top-0 left-0 z-20 bg-surface p-1.5 t-label leading-tight whitespace-nowrap text-muted">
                   Attack ↓<br />
                   Defend →
                 </th>

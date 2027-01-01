@@ -148,7 +148,7 @@ function ListAnswer({
 
   return (
     <>
-      <p className="mt-3 flex flex-wrap items-center gap-2 px-2">
+      <p className="mt-3 flex flex-wrap items-center gap-2">
         <span className="t-small text-muted">Read as</span>
         {[
           kind === 'moves' ? 'Moves' : 'Pokémon',

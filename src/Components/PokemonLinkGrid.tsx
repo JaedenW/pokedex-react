@@ -39,7 +39,7 @@ export default function PokemonLinkGrid({
               className="flex h-full flex-col items-center row row-hover px-1 pt-1.5 pb-2 text-center transition"
             >
               <PokemonSprite id={idFromUrl(pokemon.url)} className="size-20" />
-              <span className="w-full t-small leading-tight font-bold break-words">
+              <span className="mt-1 w-full t-small leading-tight font-bold break-words">
                 {getDisplayName(pokemon.name)}
               </span>
               {badge && (

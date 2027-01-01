@@ -92,9 +92,11 @@ function Tiles({
           <Link
             to={`/pokemon/${mon.slug}`}
             style={typeStyle(mon.types[0])}
-            className="type-tile flex h-full min-h-52 flex-col rounded-frame p-4 transition hover:brightness-105"
+            className="type-tile flex h-full min-h-52 flex-col rounded-frame p-4 transition hover:brightness-105 max-[25rem]:px-3"
           >
-            <span className="t-h3 break-words">{mon.name}</span>
+            <span className="t-h3 break-words max-[22.5rem]:t-body max-[22.5rem]:font-bold">
+              {mon.name}
+            </span>
             <span className="mt-1 flex gap-1.5">
               {mon.types.map((type) => (
                 <TypeDot key={type} type={type} className="size-4" />

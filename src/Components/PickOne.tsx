@@ -45,13 +45,13 @@ export default function PickOne({
               <Way
                 to={to(mon)}
                 replace={replace}
-                className="flex min-h-16 items-center gap-2 row row-hover px-2 transition"
+                className="flex min-h-16 items-center gap-2 row row-hover px-2 transition max-[22.5rem]:gap-1 max-[22.5rem]:pr-1"
               >
                 <PokemonSprite
                   id={mon.form}
-                  className="size-11 shrink-0 sm:size-14"
+                  className="size-11 shrink-0 max-[25rem]:-mx-1 sm:size-14"
                 />
-                <span className="min-w-0 flex-1 t-body font-bold break-words">
+                <span className="min-w-0 flex-1 t-body font-bold break-words max-[25rem]:t-small">
                   {mon.name}
                 </span>
                 <span className="flex gap-1 max-sm:hidden">

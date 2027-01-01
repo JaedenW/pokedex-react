@@ -79,14 +79,14 @@ export default function MoveRow({
 
   return (
     <li className="row">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 sm:px-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2.5 sm:gap-x-3 sm:px-4">
         {label ? (
           <span className="w-14 shrink-0 t-body font-bold text-accent-text uppercase">
             {label}
           </span>
         ) : (
           level !== undefined && (
-            <span className="w-10 shrink-0 t-body font-bold text-accent-text">
+            <span className="w-7 shrink-0 t-body font-bold text-accent-text sm:w-10">
               {level || 'Evo'}
             </span>
           )
@@ -103,7 +103,7 @@ export default function MoveRow({
           aria-expanded={open}
           aria-label={`${open ? 'Hide' : 'Show'} what ${title} does`}
           onClick={() => setOpen((value) => !value)}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full transition hover:bg-accent hover:text-on-accent sm:order-last"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full transition hover:bg-accent hover:text-on-accent max-sm:-mr-2 sm:order-last"
         >
           <ChevronRightIcon
             className={cn('size-5 transition-transform', open && 'rotate-90')}

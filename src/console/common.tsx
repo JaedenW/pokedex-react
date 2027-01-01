@@ -12,6 +12,9 @@ import {
   P,
   Sprite,
   T,
+  fitted,
+  lengthOf,
+  longestOf,
   number,
   useCursor,
   useWorld,
@@ -124,6 +127,19 @@ const useKit = () => {
   return { ...KITS[design.family], family: design.family };
 };
 
+/** How much room a row leaves its name, beside a picture or a type and a note. */
+const INSET: Partial<Record<Family, [number, number]>> = {
+  gb: [6, 7],
+  gbc: [6, 7],
+  bw: [14, 5],
+  gamecube: [16, 5],
+  switch: [22, 5],
+};
+function roomFor(family: Family, wide: number, note: string, beside = 0) {
+  const [pad, gap] = INSET[family] ?? [12, 5];
+  return wide - pad - gap * (beside ? 2 : 1) - beside - lengthOf(note, family);
+}
+
 const Pair = ({ children }: { children: React.ReactNode }) => {
   const { family } = useKit();
   return (
@@ -208,7 +224,15 @@ const Say = ({ children }: { children: React.ReactNode }) => {
 };
 const Sign = ({ children }: { children: string }) => {
   const { up } = useWorld();
-  return <div className="ab cm-sign">{up(children)}</div>;
+  const { family, top } = useKit();
+  return (
+    <div
+      className="ab cm-sign"
+      style={fitted(children, top[0] - (top[0] < 200 ? 16 : 30), family)}
+    >
+      {up(children)}
+    </div>
+  );
 };
 
 /** Grass, a path and trees, with whoever lives in the grass. */
@@ -276,7 +300,7 @@ export function PlaceScreen({ place }: { place: Place }) {
   const { up } = useWorld();
   const kit = useKit();
   const [w2, h2] = kit.low;
-  const down = Math.floor((h2 - kit.bar - kit.key - PAD * 2 - 2) / kit.row);
+  const down = Math.floor((h2 - kit.bar - kit.key - PAD * 3 + 1) / kit.row);
   // the Game Boy's lines are too short for two side by side
   const across = w2 < 200 ? 1 : 2;
   const book = usePages(place.mons, down * across);
@@ -298,13 +322,22 @@ export function PlaceScreen({ place }: { place: Place }) {
             key={mon.form}
             to={`/pokemon/${mon.slug}`}
             x={PAD + (k % across) * (wide + PAD)}
-            y={kit.bar + 2 + Math.floor(k / across) * kit.row}
+            y={kit.bar + PAD + Math.floor(k / across) * kit.row}
             w={wide}
             h={kit.row - 1}
             c="cm-row"
           >
             <Sprite mon={mon} view="icon" z={kit.row} />
-            <span className="cut">{up(mon.name)}</span>
+            <span
+              className="cut"
+              style={fitted(
+                up(mon.name),
+                roomFor(kit.family, wide, number(mon), kit.row),
+                kit.family
+              )}
+            >
+              {up(mon.name)}
+            </span>
             <span>{number(mon)}</span>
           </K>
         ))}
@@ -336,7 +369,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
   );
   const cols = 5;
   const cw = (w2 - PAD * 2) / cols;
-  const area = h2 - kit.bar - kit.key - PAD * 2 - 2;
+  const area = h2 - kit.bar - kit.key - PAD * 3 + 1;
   const rows = 3;
   const book = usePages(learners, cols * rows);
   const strong =
@@ -411,7 +444,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
             to={`/pokemon/${mon.slug}`}
             label={mon.name}
             x={PAD + 1 + (k % cols) * cw}
-            y={kit.bar + 2 + Math.floor(k / cols) * (area / rows)}
+            y={kit.bar + PAD + Math.floor(k / cols) * (area / rows)}
             w={cw - 2}
             h={area / rows - 2}
             c="cm-row cm-cell"
@@ -419,7 +452,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
             <Sprite
               mon={mon}
               view="icon"
-              z={Math.min(cw * 0.95, (area / rows) * 1.1)}
+              z={Math.min(cw * 0.95, area / rows)}
             />
           </K>
         ))}
@@ -461,29 +494,62 @@ export function CompareScreen({ mons }: { mons: Mon[] }) {
   const n = mons.length;
   const each = (w - PAD * (n + 1)) / n;
   const tall = h - kit.bar - kit.row - PAD * 3;
+  const longest = longestOf(
+    mons.map((mon) => up(mon.name)),
+    kit.family
+  );
   const quick = mons.toSorted((a, b) => b.stats[5] - a.stats[5]);
-  const row = (h2 - kit.bar - kit.key - PAD * 2 - 2) / 6;
+  const row = (h2 - kit.bar - kit.key - PAD * 3 + 1) / 6;
   const name = w2 < 200 ? 44 : w2 * 0.3;
   const cw = (w2 - PAD * 2 - name) / n;
   return (
     <Pair>
       <Face>
         <Bar title="Compare" note="Speed" />
-        {mons.map((mon, k) => (
-          <K
-            key={mon.form}
-            to={`/pokemon/${mon.slug}`}
-            x={PAD + k * (each + PAD)}
-            y={kit.bar + PAD}
-            w={each}
-            h={tall}
-            c={`cm-win cm-stand ${n > 1 && mon === quick[0] && mon.stats[5] > quick[1].stats[5] ? 'on' : ''}`}
-          >
-            <Sprite mon={mon} z={Math.min(each - 6, tall - kit.row * 2 - 8)} />
-            <span className="cut">{up(mon.name)}</span>
-            <b>{mon.stats[5]}</b>
-          </K>
-        ))}
+        {mons.map((mon, k) => {
+          const on =
+            n > 1 && mon === quick[0] && mon.stats[5] > quick[1].stats[5]
+              ? 'on'
+              : '';
+          // four names side by side would not fit on a Game Boy
+          return w < 200 ? (
+            <K
+              key={mon.form}
+              to={`/pokemon/${mon.slug}`}
+              x={PAD}
+              y={kit.bar + PAD + k * (tall / 4)}
+              w={w - PAD * 2}
+              h={tall / 4 - 1}
+              c={`cm-row ${on}`}
+            >
+              <Sprite mon={mon} z={tall / 4 - 3} />
+              <span className="cut">{up(mon.name)}</span>
+              <span>{mon.stats[5]}</span>
+            </K>
+          ) : (
+            <K
+              key={mon.form}
+              to={`/pokemon/${mon.slug}`}
+              x={PAD + k * (each + PAD)}
+              y={kit.bar + PAD}
+              w={each}
+              h={tall}
+              c={`cm-win cm-stand ${on}`}
+            >
+              <Sprite
+                mon={mon}
+                z={Math.min(each - 6, tall - kit.row * 2 - 8)}
+              />
+              <span
+                className="cut"
+                style={fitted(longest, each - 11, kit.family)}
+              >
+                {up(mon.name)}
+              </span>
+              <b>{mon.stats[5]}</b>
+            </K>
+          );
+        })}
         <T x={PAD * 2} y={h - kit.row} w={w - PAD * 4} c="cm-ink cut">
           {n < 2
             ? 'Add another to compare.'
@@ -500,7 +566,7 @@ export function CompareScreen({ mons }: { mons: Mon[] }) {
             <B
               key={stat}
               x={PAD}
-              y={kit.bar + 2 + s * row}
+              y={kit.bar + PAD + s * row}
               w={w2 - PAD * 2}
               h={row - 1}
               c="cm-row cm-sums"
@@ -585,7 +651,21 @@ export function AskScreen({
               c={`cm-row ${index === cursor.at ? 'on' : ''}`}
             >
               {item.type && w > 200 && <Chip type={item.type} />}
-              <span className="cut">{up(item.name)}</span>
+              <span
+                className="cut"
+                style={fitted(
+                  up(item.name),
+                  roomFor(
+                    kit.family,
+                    w - PAD * 2,
+                    item.note ?? '',
+                    item.type && w > 200 ? 50 : 0
+                  ),
+                  kit.family
+                )}
+              >
+                {up(item.name)}
+              </span>
               <span>{item.note}</span>
             </K>
           ))}

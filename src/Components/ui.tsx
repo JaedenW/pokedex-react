@@ -53,7 +53,7 @@ export function Panel({
             </h2>
           )}
           {/* Taller than a title, so it must not push the title down */}
-          {actions && <div className="sm:-my-2">{actions}</div>}
+          {actions && <div className="sm:-my-3">{actions}</div>}
         </div>
       )}
       <div
@@ -179,7 +179,7 @@ export function EmptyState({
 /* ---------- controls ---------- */
 
 const BUTTON_BASE =
-  'inline-flex shrink-0 items-center justify-center gap-2 font-bold whitespace-nowrap transition max-w-full motion-safe:active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-40';
+  'inline-flex shrink-0 items-center justify-center gap-2 font-bold whitespace-nowrap transition max-w-full [&>svg]:shrink-0 motion-safe:active:translate-y-0.5 disabled:pointer-events-none disabled:opacity-40';
 const BUTTON_VARIANT = {
   primary: 'key-primary key hover:brightness-110',
   accent: 'key-accent key hover:brightness-105',

@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { LEVEL, percentOf } from '../data/battle';
 import type { Mon } from '../data/decode';
 import {
+  Arrow,
   B,
   Glass,
   Hp,
   K,
+  Name,
   P,
   Sprite,
   T,
@@ -77,15 +79,12 @@ const G = ({
     {children}
   </T>
 );
-const Arrow = ({ on }: { on: boolean }) => (
-  <span aria-hidden="true">{on ? '▶' : ' '}</span>
-);
 
 /* ---------- Red, Blue and Yellow ---------- */
 
 export function Dex({ mons }: { mons: Mon[] }) {
   const { game, up } = useWorld();
-  const cursor = useCursor(mons, 7);
+  const cursor = useCursor(mons, 6);
   const mon = cursor.item;
   return (
     <div className="console-duo" {...cursor.keys}>
@@ -100,18 +99,18 @@ export function Dex({ mons }: { mons: Mon[] }) {
             to={`/pokemon/${item.slug}`}
             onPoint={() => cursor.point(index)}
             x={0}
-            y={20 + k * 17}
+            y={22 + k * 20}
             w={113}
-            h={17}
+            h={20}
             label={item.name}
           >
             <T x={8} y={0}>
               {number(item)}
             </T>
-            <T x={0} y={8}>
+            <T x={6} y={9}>
               <Arrow on={index === cursor.at} />
             </T>
-            <T x={16} y={8}>
+            <T x={16} y={9}>
               {up(item.name)}
             </T>
           </K>
@@ -204,8 +203,8 @@ export function Entry({ mon }: { mon: Mon }) {
     <div className="console-duo">
       <Data mon={mon} />
       <Glass w={W} h={H} c="gb">
-        <Sprite mon={mon} x={36} y={58} c="flip" />
-        <T x={8} y={61}>
+        <Sprite mon={mon} x={36} y={56} c="flip" />
+        <T x={8} y={56}>
           №{number(mon)}
         </T>
         <T x={72} y={8}>
@@ -221,15 +220,15 @@ export function Entry({ mon }: { mon: Mon }) {
         <T r={12} y={40}>
           {hp}/ {hp}
         </T>
-        <B x={152} y={10} w={2} h={52} c="gl" />
-        <B x={74} y={60} w={80} h={2} c="gl" />
-        <Win x={0} y={9} w={10} h={9}>
+        <B x={154} y={10} w={2} h={52} c="gl" />
+        <B x={74} y={60} w={82} h={2} c="gl" />
+        <Win x={0} y={8.2} w={10} h={9.8}>
           {stats.map(([name, value], i) => (
             <span key={name}>
-              <T x={8} y={5 + i * 16}>
+              <T x={8} y={3 + i * 17.5}>
                 {name}
               </T>
-              <T r={8} y={13 + i * 16}>
+              <T r={8} y={11.5 + i * 17.5}>
                 {value}
               </T>
             </span>
@@ -237,10 +236,10 @@ export function Entry({ mon }: { mon: Mon }) {
         </Win>
         {mon.types.map((type, i) => (
           <span key={type}>
-            <T x={84} y={65 + i * 17}>
+            <T x={84} y={63 + i * 19}>
               TYPE{i + 1}/
             </T>
-            <T x={92} y={73 + i * 17}>
+            <T x={92} y={72 + i * 19}>
               {type.toUpperCase()}
             </T>
           </span>
@@ -300,11 +299,11 @@ function Party({
             to={`/pokemon/${mon.slug}`}
             onPoint={() => onPoint(k)}
             x={0}
-            y={1 + k * 16}
+            y={1 + k * 16.5}
             w={160}
-            h={16}
+            h={16.5}
           >
-            <T x={0} y={4}>
+            <T x={0} y={3.5}>
               <Arrow on={k === at} />
             </T>
             <Sprite
@@ -314,9 +313,9 @@ function Party({
               y={view === 'icon' ? 18 : 16}
               z={view === 'icon' ? 20 : 17}
             />
-            <T x={24} y={0} w={88} c="cut">
+            <Name x={24} y={0} w={86}>
               {up(mon.name)}
-            </T>
+            </Name>
             <T x={112} y={0}>
               :L{level}
             </T>
@@ -330,15 +329,16 @@ function Party({
           </K>
         );
       })}
-      <Win x={0} y={12} w={20} h={6} />
-      <P x={8} y={106} w={146} lines={2} c="g2">
+      <Win x={0} y={12.5} w={20} h={5.5} />
+      <P x={8} y={109} w={146} lines={2} c="g2">
         {mons.length
           ? 'Bring out which POKéMON?'
           : 'You have no POKéMON with you!'}
       </P>
       {!mons.length && (
         <K to="/dex" x={8} y={40} w={144} h={16} c="gmn">
-          ▶OPEN THE DEX
+          <Arrow />
+          OPEN THE DEX
         </K>
       )}
     </Glass>
@@ -363,9 +363,9 @@ export function Team({ mons }: { mons: Mon[] }) {
               <G x={1} y={3 + i * 1.8}>
                 {type.toUpperCase()}
               </G>
-              <T r={8} y={t(3 + i * 1.8)} w={80} c="cut right">
+              <Name x={72} y={t(3 + i * 1.8)} w={80} c="right">
                 {up(mon.name)}
-              </T>
+              </Name>
             </span>
           ))}
         <B x={8} y={98} w={144} h={2} c="gl" />
@@ -373,7 +373,8 @@ export function Team({ mons }: { mons: Mon[] }) {
           {warning(game, mons)}
         </P>
         <K to="/battle" x={8} y={128} w={144} h={12} c="gmn">
-          ▶TRY A BATTLE
+          <Arrow />
+          TRY A BATTLE
         </K>
       </Glass>
     </div>
@@ -388,25 +389,25 @@ export function Battle({ fight }: { fight: Fight }) {
   return (
     <div className="console-duo">
       <Glass w={W} h={H} c="gb">
-        <T x={8} y={1} w={84} c="cut">
+        <Name x={8} y={2} w={84}>
           {up(foe.name)}
-        </T>
-        <T x={32} y={9}>
+        </Name>
+        <T x={32} y={10}>
           :L50
         </T>
-        <T x={16} y={16} c="hpg">
+        <T x={16} y={18.5} c="hpg">
           HP:
         </T>
-        <Hp x={34} y={18} w={48} h={4} share={left} />
-        <B x={8} y={14} w={2} h={12} c="gl" />
-        <B x={8} y={25} w={80} h={2} c="gl" />
+        <Hp x={34} y={20.5} w={48} h={4} share={left} />
+        <B x={8} y={16} w={2} h={12} c="gl" />
+        <B x={8} y={27} w={80} h={2} c="gl" />
         <Sprite mon={foe} x={124} y={56} />
         {me && mine && (
           <>
             <Sprite mon={me} view="back" x={36} y={97} z={62} />
-            <T x={76} y={56} w={80} c="cut">
+            <Name x={76} y={56} w={80}>
               {up(me.name)}
-            </T>
+            </Name>
             <T x={112} y={64}>
               :L{mine.level}
             </T>
@@ -434,7 +435,14 @@ export function Battle({ fight }: { fight: Fight }) {
           h={fight.used ? 34 : 16}
           c={fight.used ? 'gmn gsay' : 'gmn'}
         >
-          {fight.used ? <span>{says.join(' ')} ▼</span> : '▶FIGHT'}
+          {fight.used ? (
+            <span>{says.join(' ')} ▼</span>
+          ) : (
+            <>
+              <Arrow />
+              FIGHT
+            </>
+          )}
         </K>
         {!fight.used && (
           <>
@@ -478,9 +486,9 @@ export function Battle({ fight }: { fight: Fight }) {
               pressed={k === at}
               onPress={() => fight.attack(k)}
               onPoint={() => fight.point(k)}
-              x={6}
+              x={4}
               y={4 + k * 14}
-              w={colour ? 116 : 146}
+              w={colour ? 121 : 150}
               h={14}
               c="gmn"
             >
@@ -528,7 +536,7 @@ export function ColourDex({ mons }: { mons: Mon[] }) {
             row={index}
             to={`/pokemon/${item.slug}`}
             onPoint={() => cursor.point(index)}
-            x={76}
+            x={74}
             y={9 + k * 18}
             w={80}
             h={18}
@@ -587,14 +595,21 @@ function ColourData({ mon }: { mon: Mon | undefined }) {
             {entry.weight && `WT ${entry.weight.replace(' lbs.', 'lb')}`}
           </T>
           <B x={4} y={69} w={152} h={2} c="gl" />
-          <T x={8} y={74}>
+          <T x={8} y={73}>
             №.{number(mon)}
           </T>
-          <P x={8} y={82} w={146} lines={4} c="g2">
+          <P x={8} y={83} w={146} lines={4} c="g2">
             {entry.text}
           </P>
           <B x={0} y={132} w={W} h={12} c="cbar" />
-          <K to={`/pokemon/${mon.slug}`} x={4} y={132} w={48} h={12} c="gmn w">
+          <K
+            to={`/pokemon/${mon.slug}`}
+            x={8}
+            y={132}
+            w={40}
+            h={12}
+            c="gmn w cx"
+          >
             PAGE
           </K>
           <K
@@ -603,15 +618,22 @@ function ColourData({ mon }: { mon: Mon | undefined }) {
                 ? `/location/${place.slug}`
                 : `/pokemon/${mon.slug}?tab=locations`
             }
-            x={56}
+            x={52}
             y={132}
-            w={48}
+            w={40}
             h={12}
-            c="gmn w"
+            c="gmn w cx"
           >
             AREA
           </K>
-          <K to={`/battle/${mon.slug}`} x={104} y={132} w={54} h={12} c="gmn w">
+          <K
+            to={`/battle/${mon.slug}`}
+            x={96}
+            y={132}
+            w={56}
+            h={12}
+            c="gmn w cx"
+          >
             BATTLE
           </K>
         </>
@@ -640,16 +662,15 @@ function Status({ mon }: { mon: Mon }) {
       <T x={68} y={2}>
         №.{number(mon)} :L{level}
       </T>
-      <T x={68} y={16}>
+      <T x={68} y={13}>
         {up(mon.name)}
       </T>
-      <T x={68} y={28}>
-        {mon.types
-          .map((type) =>
-            type.toUpperCase().slice(0, mon.types.length > 1 ? 5 : 10)
-          )
-          .join('/')}
-      </T>
+      {mon.types.map((type, i) => (
+        <T key={type} x={68} y={24 + i * 9}>
+          {type.toUpperCase()}
+          {i < mon.types.length - 1 && '/'}
+        </T>
+      ))}
       {['Stats', 'Moves'].map((name, i) => (
         <K
           key={name}
@@ -657,9 +678,9 @@ function Status({ mon }: { mon: Mon }) {
           pressed={i === page}
           onPress={() => setPage(i)}
           x={112 + i * 20}
-          y={41}
-          w={16}
-          h={14}
+          y={43}
+          w={15}
+          h={12}
           c={`cpg c${i} ${i === page ? 'on' : ''}`}
         />
       ))}

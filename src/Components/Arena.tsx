@@ -29,11 +29,15 @@ const VERDICT: Record<number, string> = {
 const Health = ({ hp, left = 1 }: { hp: number; left?: number }) => {
   const share = Math.max(0, left);
   return (
-    <div className="mt-4 max-w-72 rounded-row bg-surface px-4 py-3 text-ink">
-      <p className="flex justify-between gap-3 t-small">
-        <span>Level 50</span>
+    <div className="mt-4 max-w-72 rounded-row bg-surface px-4 py-3 text-ink max-[22.5rem]:px-3">
+      <p className="flex justify-between gap-3 t-small whitespace-nowrap max-[22.5rem]:gap-2 max-[22.5rem]:t-label">
+        <span>
+          <span className="max-[22.5rem]:hidden">Level</span>
+          <span className="min-[22.5rem]:hidden">Lv.</span> 50
+        </span>
         <span className="font-bold">
-          {Math.round(hp * share)} / {hp} HP
+          {Math.round(hp * share)} / {hp}
+          <span className="max-[22.5rem]:hidden"> HP</span>
         </span>
       </p>
       <Meter
@@ -155,13 +159,18 @@ export default function Arena({
       {me && (
         <section
           aria-label="Your turn"
-          className="grid gap-5 frame p-5 sm:p-6 lg:col-span-2"
+          className="grid gap-5 frame p-4 sm:p-6 lg:col-span-2"
         >
-          <p className="min-h-[2lh] t-h3 sm:min-h-[1lh]" aria-live="polite">
-            {says.join(' ')}
-            {used &&
-              left < 1 &&
-              ` ${foe.name} has ${Math.max(0, Math.round(100 * left))}% left.`}
+          <p
+            className="flex min-h-[2lh] items-center t-h3 sm:min-h-[1lh]"
+            aria-live="polite"
+          >
+            <span>
+              {says.join(' ')}
+              {used &&
+                left < 1 &&
+                ` ${foe.name} has ${Math.max(0, Math.round(100 * left))}% left.`}
+            </span>
           </p>
           {hits.length ? (
             <ul className="grid gap-3 sm:grid-cols-2">

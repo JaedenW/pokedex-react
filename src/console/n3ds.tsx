@@ -10,6 +10,7 @@ import {
   Glass,
   Hp,
   K,
+  Name,
   P,
   Sprite,
   T,
@@ -150,9 +151,9 @@ function Data({ mon }: { mon: Mon | undefined }) {
         <>
           <Sprite mon={mon} view="model" x={96} y={222} z={176} />
           <B x={188} y={36} w={204} h={86} c="ypn">
-            <T x={12} y={6} c="lg">
+            <Name x={12} y={6} w={146} size={21} c="lg">
               {mon.name}
-            </T>
+            </Name>
             <T r={12} y={10}>
               {number(mon)}
             </T>
@@ -217,9 +218,9 @@ function Status({ mon }: { mon: Mon }) {
           </span>
         ))}
         <B x={10} y={150} w={180} h={1} c="rule" />
-        <T x={12} y={160} w={90} c="cut">
+        <Name x={12} y={160} w={88}>
           {mon.abilities[0]?.name ?? 'No ability'}
-        </T>
+        </Name>
         <T r={10} y={160}>
           {worst ? `${getDisplayName(worst.type)} ${worst.by}×` : 'No weakness'}
         </T>
@@ -320,9 +321,9 @@ export function Team({ mons }: { mons: Mon[] }) {
               c={k === at ? 'yps on' : 'yps'}
             >
               <Sprite mon={one} view="icon" x={27} y={48} z={42} />
-              <T x={52} y={3} w={94} c="cut">
+              <Name x={52} y={3} w={90}>
                 {one.name}
-              </T>
+              </Name>
               <T x={52} y={20}>
                 Lv. {level}
               </T>
@@ -368,9 +369,9 @@ export function Battle({ fight }: { fight: Fight }) {
           <Sprite mon={me} view="model" x={104} y={222} z={150} c="flip" />
         )}
         <B x={10} y={10} w={156} h={36} c="yhp">
-          <T x={12} y={1} w={90} c="cut">
+          <Name x={12} y={1} w={78}>
             {foe.name}
-          </T>
+          </Name>
           <T r={12} y={1}>
             Lv. 50
           </T>
@@ -378,9 +379,9 @@ export function Battle({ fight }: { fight: Fight }) {
         </B>
         {me && mine && (
           <B x={236} y={164} w={156} h={48} c="yhp">
-            <T x={12} y={1} w={90} c="cut">
+            <Name x={12} y={1} w={78}>
               {me.name}
-            </T>
+            </Name>
             <T r={12} y={1}>
               Lv. {mine.level}
             </T>

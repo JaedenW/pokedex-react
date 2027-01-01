@@ -91,14 +91,14 @@
   font-size: var(--fs-h1);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);
-  line-height: 1.05;
+  line-height: var(--lh-h1, 1.05);
 }
 @utility t-h2 {
   font-family: var(--font-display);
   font-size: var(--fs-h2);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);
-  line-height: 1.1;
+  line-height: var(--lh-h1, 1.1);
 }
 @utility t-h3 {
   font-size: var(--fs-h3);

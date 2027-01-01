@@ -9,6 +9,7 @@ import {
   Glass,
   Hp,
   K,
+  Name,
   P,
   Sprite,
   T,
@@ -199,9 +200,9 @@ export function Team({ mons }: { mons: Mon[] }) {
               c={k === at ? 'xsl on' : 'xsl'}
             >
               <Sprite mon={one} x={28} y={51} z={48} />
-              <T x={54} y={2} w={86} c="cut">
+              <Name x={54} y={2} w={82}>
                 {one.name}
-              </T>
+              </Name>
               <T x={54} y={18}>
                 Lv. {level}
               </T>
@@ -272,9 +273,9 @@ export function Battle({ fight }: { fight: Fight }) {
         <Sprite mon={foe} view="model" x={222} y={152} z={138} />
         {me && <Sprite mon={me} view="model" x={84} y={218} z={118} c="flip" />}
         <B x={14} y={14} w={132} h={36} c="xhp sd">
-          <T x={10} y={2} w={78} c="sh cut">
+          <Name x={10} y={2} w={66} c="sh">
             {foe.name}
-          </T>
+          </Name>
           <T r={10} y={2}>
             Lv. 50
           </T>
@@ -282,9 +283,9 @@ export function Battle({ fight }: { fight: Fight }) {
         </B>
         {me && mine && (
           <B x={176} y={160} w={132} h={50} c="xhp">
-            <T x={10} y={2} w={78} c="cut">
+            <Name x={10} y={2} w={66}>
               {me.name}
-            </T>
+            </Name>
             <T r={10} y={2}>
               Lv. {mine.level}
             </T>
@@ -332,9 +333,9 @@ export function Battle({ fight }: { fight: Fight }) {
             c={k === at ? 'xrw on' : 'xrw'}
           >
             <Chip type={move.type} x={10} y={9} w={52} h={15} />
-            <T x={72} y={7} w={92} c="cut">
+            <Name x={72} y={7} w={92}>
               {move.name}
-            </T>
+            </Name>
             <T x={170} y={7}>
               PP {move.pp}
             </T>

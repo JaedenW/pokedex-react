@@ -10,6 +10,7 @@ import {
   Glass,
   Hp,
   K,
+  Name,
   P,
   Sprite,
   T,
@@ -92,7 +93,7 @@ export function Dex({ mons }: { mons: Mon[] }) {
           <T x={8} y={3} c="w">
             Listed {game.roster.length}
           </T>
-          <T x={120} y={3} c="w">
+          <T r={8} y={3} c="w">
             Shown {mons.length}
           </T>
         </Foot>
@@ -171,9 +172,9 @@ function Status({ mon }: { mon: Mon }) {
     <Glass w={W} h={H} c="bw">
       <Top left="Pokémon" right={`No. ${mon.number || mon.id}`} />
       <B x={8} y={24} w={240} h={140} c="npn">
-        <T x={10} y={5} w={100} c="cut">
+        <Name x={10} y={5} w={98}>
           {mon.name}
-        </T>
+        </Name>
         <T x={112} y={5}>
           Lv. {levelled(game, mon).level}
         </T>
@@ -251,9 +252,9 @@ export function Team({ mons }: { mons: Mon[] }) {
               c={k === at ? 'nps on' : 'nps'}
             >
               <Sprite mon={one} view="icon" x={20} y={38} z={40} />
-              <T x={41} y={2} w={80} c="cut">
+              <Name x={41} y={2} w={76}>
                 {one.name}
-              </T>
+              </Name>
               <Hp x={42} y={21} w={74} h={6} />
               <T x={41} y={27}>
                 Lv. {level}
@@ -302,9 +303,9 @@ export function Battle({ fight }: { fight: Fight }) {
         <Sprite mon={foe} x={194} y={102} />
         {me && <Sprite mon={me} view="back" x={64} y={184} z={116} />}
         <B x={0} y={20} w={128} h={28} c="nhp">
-          <T x={8} y={0} w={72} c="w cut">
+          <Name x={8} y={0} w={70} size={15} c="w">
             {foe.name}
-          </T>
+          </Name>
           <T r={14} y={0} c="w">
             Lv.50
           </T>
@@ -312,9 +313,9 @@ export function Battle({ fight }: { fight: Fight }) {
         </B>
         {me && mine && (
           <B x={128} y={118} w={128} h={40} c="nhp me">
-            <T x={16} y={0} w={70} c="w cut">
+            <Name x={16} y={0} w={70} size={15} c="w">
               {me.name}
-            </T>
+            </Name>
             <T r={6} y={0} c="w">
               Lv.{mine.level}
             </T>

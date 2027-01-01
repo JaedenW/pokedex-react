@@ -67,6 +67,21 @@
   .flip {
     transform: scaleX(-1);
   }
+  /* drawn, as few of these lettering styles have one of their own */
+  .arw {
+    display: inline-block;
+    flex: none;
+    width: calc(var(--u) * 8);
+    height: calc(var(--u) * 7);
+    background: currentColor;
+    clip-path: polygon(12% 0, 75% 50%, 12% 100%);
+  }
+  .arw.off {
+    visibility: hidden;
+  }
+  .gba .arw {
+    height: calc(var(--u) * 9);
+  }
 
   .rule {
     background: currentColor;
@@ -447,10 +462,11 @@
 
   .pk {
     font-style: normal;
-    font-size: calc(var(--u) * 5);
+    font-size: calc(var(--u) * 6.5);
   }
   .gmn {
     white-space: nowrap;
+    align-content: center;
   }
   .gsay {
     align-items: flex-start;
@@ -1025,6 +1041,15 @@
   .phb b {
     font-size: 24px;
   }
+  @media (max-width: 639px) {
+    .phb .turn {
+      order: 1;
+    }
+    .phb:has(.turn) > span:not(.turn) {
+      order: 2;
+      flex-basis: 100%;
+    }
+  }
   .svd > * {
     min-width: 0;
   }
@@ -1147,7 +1172,7 @@
     background: #14141c !important;
     color: #fff !important;
   }
-  .svt .stand {
+  .svt .model {
     display: none;
   }
   .side {
@@ -1174,11 +1199,11 @@
       align-items: center;
       padding: 26px;
     }
-    .svt .stand {
+    .svt .model {
       display: flex;
       justify-content: center;
     }
-    .svt .stand .mon {
+    .svt .model .mon {
       max-width: 100%;
       height: auto !important;
     }
@@ -1270,7 +1295,8 @@
   .mv.alt {
     background: #14141c !important;
     color: #fff !important;
-    padding-left: 22px;
+    justify-content: center;
+    padding-inline: 18px;
   }
   @media (min-width: 1024px) {
     .svb,
@@ -1393,7 +1419,7 @@
   .scroll {
     display: grid;
     gap: 6px;
-    padding: 18px;
+    padding: 22px;
     align-content: start;
   }
   .strip {
@@ -1426,7 +1452,8 @@
       min-height: 680px;
     }
     .pgl,
-    .pgr {
+    .pgr,
+    .scroll {
       padding: 34px 44px;
     }
     .pgr {
@@ -1605,11 +1632,15 @@
   .la .ab {
     position: static;
   }
-  .svd.even {
-    align-items: start;
+  .svd.even .side {
+    display: flex;
+    flex-direction: column;
+  }
+  .svd.even .side p {
+    margin-bottom: auto;
   }
   .book .f-bk {
-    width: 100%;
+    max-width: 100%;
     background: none;
     margin: auto;
     min-height: 0;
@@ -1656,10 +1687,23 @@
   .la .line.on {
     background: linear-gradient(90deg, #2c4a6830, #0000);
     box-shadow: inset 3px 0 #2c4a68;
-    padding-left: 10px;
   }
   .pgr .line {
     padding: 0;
+  }
+  /* out into the margin, so the words stay in line with the rest */
+  .pgr .line.on {
+    width: calc(100% + 10px);
+    margin-left: -10px;
+    padding-left: 10px;
+  }
+  .la .turn {
+    margin-top: 14px;
+  }
+  @media (max-width: 1023px) {
+    .pgl {
+      padding-bottom: 0;
+    }
   }
   .pgr li:has(.line) {
     padding: 0;
@@ -1777,11 +1821,10 @@
     color: var(--on-ink);
   }
   /* black would show through a picture drawn on white paper */
-  .gb:not(.gbc) .cm-stand.on {
+  .gb:not(.gbc) .cm-row.on:has(.mon) {
     background: var(--paper, #f8f8f8);
     color: inherit;
-    outline: calc(var(--u) * 2) solid currentColor;
-    outline-offset: calc(var(--u) * -5);
+    box-shadow: inset 0 0 0 calc(var(--u) * 2) currentColor;
   }
   .cm-row > .chp {
     flex: none;
@@ -1804,7 +1847,7 @@
   .cm-sign {
     top: calc(var(--u) * 4);
     left: calc(var(--u) * 4);
-    max-width: 52%;
+    max-width: calc(100% - var(--u) * 8);
     overflow: hidden;
     padding: calc(var(--u) * 3) calc(var(--u) * 8);
     white-space: nowrap;
@@ -1875,7 +1918,7 @@
     overflow: hidden;
   }
   /* words in the middle of a button's height */
-  a:is(.ecn, .nbk, .gmn.w),
+  a:is(.ecn, .nbk),
   .nbar a {
     align-content: center;
   }
@@ -1951,7 +1994,6 @@
     padding-inline: calc(var(--u) * 3);
   }
   .gb .cm-sign {
-    max-width: 53%;
     color: #101010;
     background: #f8f8f8;
     border: calc(var(--u) * 1) solid #101010;
@@ -1964,7 +2006,8 @@
     filter: grayscale(1) contrast(1.3);
   }
   .gb :is(.cm-lines, .cm-table) {
-    padding: calc(var(--u) * 5) calc(var(--u) * 3);
+    padding: calc(var(--u) * 5) calc(var(--u) * 5);
+    font-size: calc(var(--u) * 7);
   }
   .gb .cm-lines .wrap {
     line-height: calc(var(--u) * 11);
@@ -1972,7 +2015,11 @@
   .gb .chp {
     font-size: calc(var(--u) * 7);
     line-height: calc(var(--u) * 12);
-    padding-inline: calc(var(--u) * 1);
+    padding-inline: calc(var(--u) * 2);
+  }
+  .gb .cm-lines .chp {
+    padding-inline: calc(var(--u) * 2);
+    font-size: calc(var(--u) * 6);
   }
   .gb.cm-board {
     background: #f8f8f8;
@@ -2077,7 +2124,7 @@
     );
   }
   .bw .cm-row:not(.cm-cell) {
-    padding-left: calc(var(--u) * 14);
+    padding-left: calc(var(--u) * 8);
     clip-path: polygon(4% 0, 100% 0, 100% 100%, 0 100%);
   }
   .bw .cm-row :is(.cm-mid) {
@@ -2148,6 +2195,10 @@
   }
   .xy .cm-row {
     box-shadow: inset 0 0 0 calc(var(--u) * 1) #90c4dc;
+  }
+  :is(.xy, .nx) .cm-sums .cm-best {
+    margin-top: calc(var(--u) * 2);
+    height: calc(100% - var(--u) * 4);
   }
   .xy .cm-key {
     box-shadow: 0 calc(var(--u) * 1) #04203c;

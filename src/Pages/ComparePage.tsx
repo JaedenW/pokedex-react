@@ -12,6 +12,7 @@ import { cn } from '../Utils/cn';
 import { useSelection } from '../Utils/selection';
 import { MAX_TEAM, parseTeam, serializeTeam } from '../Utils/teamPlan';
 import { getDisplayName, versionGroupLabel } from '../Utils/text';
+import PokemonSprite from '../Components/PokemonSprite';
 import { Art, Heading, Meter, typeStyle } from '../Components/kit';
 import { CloseIcon } from '../Components/Icons';
 import Link from '../Components/Link';
@@ -115,6 +116,7 @@ function Compare({
   const columns = {
     gridTemplateColumns: `repeat(${mons.length}, minmax(0, 1fr))`,
   };
+  const many = mons.length > 2;
   const worst = game.types
     .map((type) => ({ type, takes: mons.map((mon) => game.taken(type, mon)) }))
     .sort((a, b) => Math.min(...b.takes) - Math.min(...a.takes))[0];
@@ -133,7 +135,14 @@ function Compare({
               : 'There is no one type that troubles them all.'
         }
       />
-      <ul className="mt-6 grid gap-3 sm:gap-4" style={columns}>
+      {/* more than two are too narrow for their names side by side on a phone */}
+      <ul
+        className={cn(
+          'mt-6 grid gap-3 sm:gap-4',
+          many && 'max-sm:grid-cols-2!'
+        )}
+        style={columns}
+      >
         {mons.map((mon, index) => (
           <li
             key={mon.form}
@@ -157,7 +166,7 @@ function Compare({
                 lazy={false}
                 className="aspect-square w-full max-w-48"
               />
-              <h2 className="mt-2 max-w-full t-small font-bold break-words sm:t-h2">
+              <h2 className="mt-2 max-w-full t-small font-bold break-words sm:t-h3 lg:t-h2">
                 {mon.name}
               </h2>
             </Link>
@@ -169,6 +178,22 @@ function Compare({
           </li>
         ))}
       </ul>
+      {/* whose column is whose, once they no longer stand in one row */}
+      {many && (
+        <div
+          aria-hidden="true"
+          className="mt-8 -mb-6 grid gap-2 sm:hidden"
+          style={columns}
+        >
+          {mons.map((mon) => (
+            <PokemonSprite
+              key={mon.form}
+              id={mon.form}
+              className="mx-auto size-14"
+            />
+          ))}
+        </div>
+      )}
       <dl className="mt-8 grid gap-1">
         {[...STATS, { id: 'total', label: 'Total' }].map(({ id, label }, k) => {
           const values = mons.map((mon) => mon.stats[k] ?? mon.total);
@@ -215,7 +240,10 @@ function Compare({
           <table className="w-full table-fixed text-center">
             <thead>
               <tr>
-                <th scope="col" className="p-2 text-left t-small text-muted">
+                <th
+                  scope="col"
+                  className="w-20 px-1 py-2 text-left t-small text-muted sm:w-28"
+                >
                   Attack
                 </th>
                 {mons.map((mon) => (
@@ -224,7 +252,13 @@ function Compare({
                     scope="col"
                     className="px-1 py-2 t-small break-words"
                   >
-                    {mon.name}
+                    <PokemonSprite
+                      id={mon.form}
+                      className="mx-auto mb-1 size-14"
+                    />
+                    <span className={cn(many && 'max-sm:sr-only')}>
+                      {mon.name}
+                    </span>
                   </th>
                 ))}
               </tr>
@@ -234,7 +268,7 @@ function Compare({
                 .filter((type) => mons.some((mon) => game.taken(type, mon) > 1))
                 .map((type) => (
                   <tr key={type} className="border-t border-line">
-                    <th scope="row" className="p-2 text-left">
+                    <th scope="row" className="px-1 py-2 text-left">
                       <TypeBadge name={type} size="sm" />
                     </th>
                     {mons.map((mon) => (
@@ -252,7 +286,7 @@ function Compare({
       {learnsets &&
         mons.length > 1 &&
         mons.every((mon) => game.mon.get(mon.id) === mon) && (
-          <section className="mt-10 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+          <section className="mt-10 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
             <MoveFacts mons={mons} game={game} learnsets={learnsets} />
           </section>
         )}

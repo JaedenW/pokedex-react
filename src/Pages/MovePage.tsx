@@ -286,7 +286,7 @@ function InThisGame({ slug }: { slug: string }) {
   if (!attacks && !(learnsets && selected) && !next.length) return null;
 
   return (
-    <section className="mb-4 frame p-5 sm:p-7">
+    <section className="mb-4 frame p-4 sm:p-6">
       {attacks && (
         <p className="mb-5 max-w-prose t-body">
           {from &&
@@ -453,7 +453,7 @@ export default function MovePage() {
             </p>
           )}
           {meta && (
-            <ul className="mt-4 flex flex-wrap gap-2 t-small">
+            <ul className="mt-4 flex flex-wrap gap-2 t-small empty:hidden">
               {META_LABELS.filter(([key]) => (metaValues?.[key] ?? 0) > 0).map(
                 ([key, label, unit]) => (
                   <li key={key} className="row px-3 py-1">

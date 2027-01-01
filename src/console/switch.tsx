@@ -168,7 +168,7 @@ export function Team({ mons }: { mons: Mon[] }) {
           </K>
         )}
       </div>
-      <div className="stand">
+      <div className="model">
         {mon && <Sprite mon={mon} view="model" z={380} />}
       </div>
       {mon && (

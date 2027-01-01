@@ -44,7 +44,7 @@ export default function DetailBanner({
         {(media || subtitle || badges) && (
           <div className="stage mt-2 flex flex-wrap items-center gap-4 rounded-row p-4 sm:mt-3 sm:gap-6 sm:p-6">
             {media && <div className="shrink-0">{media}</div>}
-            <div className="min-w-0 flex-[1_1_14rem] space-y-3">
+            <div className="min-w-0 flex-[1_1_11rem] space-y-3">
               {subtitle && (
                 <p className="w-fit max-w-full frame px-4 py-2.5 t-body">
                   {subtitle}

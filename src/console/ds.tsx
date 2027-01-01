@@ -8,6 +8,7 @@ import {
   Glass,
   Hp,
   K,
+  Name,
   P,
   Sprite,
   T,
@@ -168,12 +169,12 @@ export function Entry({ mon }: { mon: Mon }) {
         <B x={8} y={26} w={92} h={92} c="dxc" />
         <Sprite mon={mon} x={54} y={113} />
         <B x={106} y={26} w={144} h={92} c="dwin">
-          <T x={8} y={5}>
-            {number(mon)} {mon.name}
-          </T>
-          <T x={8} y={22}>
+          <Name x={8} y={5} w={124}>
+            {`${number(mon)} ${mon.name}`}
+          </Name>
+          <Name x={8} y={22} w={124}>
             {entry.kind && `${entry.kind} Pokémon`}
-          </T>
+          </Name>
           {mon.types.map((type, i) => (
             <Chip
               key={type}
@@ -318,12 +319,12 @@ export function Team({ mons }: { mons: Mon[] }) {
               c={k ? 'pty' : 'pty on'}
             >
               <Ball x={5} y={8} w={14} h={14} />
-              <Sprite mon={mon} view="icon" x={37} y={38} z={36} />
-              <T x={54} y={2} w={64} c="cut">
+              <Sprite mon={mon} view="icon" x={40} y={35} z={36} />
+              <Name x={54} y={2} w={60}>
                 {mon.name.toUpperCase()}
-              </T>
+              </Name>
               <Hp x={54} y={18} w={60} h={5} />
-              <T x={5} y={27}>
+              <T x={6} y={24}>
                 Lv{level}
               </T>
               <T r={6} y={24}>
@@ -392,9 +393,9 @@ export function Battle({ fight }: { fight: Fight }) {
         <Sprite mon={foe} x={194} y={86} />
         {me && <Sprite mon={me} view="back" x={62} y={146} />}
         <B x={0} y={22} w={118} h={34} c="hbx foe">
-          <T x={8} y={3} w={74} c="cut">
+          <Name x={8} y={3} w={72}>
             {foe.name.toUpperCase()}
-          </T>
+          </Name>
           <T r={14} y={3}>
             Lv50
           </T>
@@ -405,9 +406,9 @@ export function Battle({ fight }: { fight: Fight }) {
         </B>
         {me && mine && (
           <B x={134} y={94} w={122} h={46} c="hbx">
-            <T x={16} y={3} w={72} c="cut">
+            <Name x={16} y={3} w={70}>
               {me.name.toUpperCase()}
-            </T>
+            </Name>
             <T r={6} y={3}>
               Lv{mine.level}
             </T>

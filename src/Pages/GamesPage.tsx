@@ -109,7 +109,7 @@ function Tile({
           }}
         />
       )}
-      <span className="min-w-0 flex-1 break-words">
+      <span className="min-w-0 flex-1 text-balance break-words">
         {name}
         {about && <span className="block font-normal opacity-80">{about}</span>}
       </span>
@@ -162,7 +162,7 @@ export default function GamesPage() {
       />
       <Tile
         name={NATIONAL_DEX}
-        about="Every Pokémon from every game, as they are in the newest"
+        about="Every Pokémon from every game"
         chosen={shownGame === null}
         onChoose={() => void choose(null)}
       >
@@ -210,7 +210,7 @@ export default function GamesPage() {
               <Link
                 to={`/generation/generation-${numeral.toLowerCase()}`}
                 aria-label={`About Generation ${numeral}`}
-                className="flex min-h-14 items-center justify-between gap-2 rounded-row pl-1 hover:bg-sunken"
+                className="flex min-h-14 items-center justify-between gap-2 rounded-row hover:bg-sunken"
               >
                 <span className="t-h3">
                   <span className="md:hidden">Generation </span>
@@ -227,12 +227,13 @@ export default function GamesPage() {
                 </span>
               </Link>
             </h2>
-            <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+            <ul className="grid gap-2 min-[22rem]:grid-cols-2 lg:grid-cols-3">
               {GAMES.filter((name) => generationOf(name) === index + 1).map(
                 (name) => (
                   <li key={name}>
                     <Tile
-                      name={VERSION_GROUP_LABELS[name]}
+                      // a line may end with the slash, never start with it
+                      name={VERSION_GROUP_LABELS[name].replace(' /', '\u00a0/')}
                       game={name}
                       chosen={shownGame === name}
                       onChoose={() => void choose(name)}

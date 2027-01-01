@@ -85,6 +85,99 @@ export const T = ({ children, c, r, ...spot }: Spot & { r?: number }) => (
   </span>
 );
 
+/** How wide each console's letters run, as a share of their height. */
+const LETTER: Record<GameDesign['family'], number> = {
+  gb: 1,
+  gbc: 1,
+  gba: 0.44,
+  gamecube: 0.57,
+  ds: 0.47,
+  bw: 0.46,
+  '3ds': 0.59,
+  switch: 0.57,
+  hisui: 0.505,
+};
+/** The Game Boy's letters are all one width, and the pixelled ones nearly so. */
+const EVEN = new Set<GameDesign['family']>(['gb', 'gbc', 'gba', 'ds']);
+const widthOf = (letter: string) =>
+  /[mw]/i.test(letter)
+    ? 1.5
+    : /[ilj.,' ]/i.test(letter)
+      ? 0.55
+      : /[ftr1]/.test(letter)
+        ? 0.75
+        : /[A-Z]/.test(letter)
+          ? 1.2
+          : 1;
+/** How tall they are, in its own pixels, unless a class name says otherwise. */
+const SIZE: Record<GameDesign['family'], number> = {
+  gb: 8,
+  gbc: 8,
+  gba: 16,
+  gamecube: 13,
+  ds: 15,
+  bw: 17,
+  '3ds': 15,
+  switch: 13,
+  hisui: 14,
+};
+/** How much room some words take. */
+export const lengthOf = (
+  words: string,
+  family: GameDesign['family'],
+  size = SIZE[family]
+) =>
+  LETTER[family] *
+  size *
+  (EVEN.has(family)
+    ? words.length
+    : [...words].reduce((sum, letter) => sum + widthOf(letter), 0));
+
+/** Smaller letters for a name its place is too short for. */
+export function fitted(
+  name: string,
+  room: number,
+  family: GameDesign['family'],
+  size = SIZE[family]
+): CSSProperties | undefined {
+  const share = room / lengthOf(name, family, size);
+  return share < 1 ? { fontSize: u(size * Math.max(0.62, share)) } : undefined;
+}
+
+/** The one that sets the size of several side by side. */
+export const longestOf = (names: string[], family: GameDesign['family']) =>
+  names.reduce(
+    (a, b) => (lengthOf(b, family) > lengthOf(a, family) ? b : a),
+    ''
+  );
+
+/** A name, whole: one too long for `w` is written smaller, not cut short. */
+export function Name({
+  children,
+  size,
+  c,
+  s,
+  w,
+  ...spot
+}: Omit<Spot, 'children'> & { children: string; w: number; size?: number }) {
+  const { design } = useWorld();
+  return (
+    <T
+      {...spot}
+      w={w}
+      c={cn('cut', c)}
+      s={{ ...fitted(children, w, design.family, size), ...s }}
+    >
+      {children}
+    </T>
+  );
+}
+
+/** The cursor, in a place of its own so that nothing moves when it does. */
+export const Arrow = ({ on = true }: { on?: boolean }) => (
+  <i aria-hidden="true" className={cn('arw', !on && 'off')} />
+);
+
 /** Words over several lines, cut off where their window ends. */
 export const P = ({
   children,
