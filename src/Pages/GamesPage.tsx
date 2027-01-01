@@ -132,7 +132,7 @@ export default function GamesPage() {
   async function choose(name: string | null) {
     const chosen = await chooseGame(name);
     // it may have failed, or the reader may have gone on somewhere else
-    if (!chosen || window.location.pathname !== '/games') return;
+    if (!chosen || !/^\/games\/*$/.test(window.location.pathname)) return;
     const led = trailOf(params);
     // back to what was being read, now as it was in that game
     void navigate(

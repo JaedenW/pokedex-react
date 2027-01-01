@@ -326,7 +326,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
   const kit = useKit();
   const [w, h] = kit.top;
   const [w2, h2] = kit.low;
-  const { learnsets } = useLearnsets(selected);
+  const { learnsets, missing } = useLearnsets(selected);
   const learners = useMemo(
     () =>
       learnsets
@@ -429,7 +429,9 @@ export function MoveScreen({ move }: { move: GameMove }) {
               ? 'Choose a game to see who learns it.'
               : learnsets
                 ? 'Nobody in this Pokédex does.'
-                : 'Looking…'}
+                : missing
+                  ? 'Nobody has recorded who does.'
+                  : 'Looking…'}
           </P>
         )}
         <Keys
@@ -475,7 +477,7 @@ export function CompareScreen({ mons }: { mons: Mon[] }) {
             y={kit.bar + PAD}
             w={each}
             h={tall}
-            c={`cm-win cm-stand ${mon === quick[0] ? 'on' : ''}`}
+            c={`cm-win cm-stand ${n > 1 && mon === quick[0] && mon.stats[5] > quick[1].stats[5] ? 'on' : ''}`}
           >
             <Sprite mon={mon} z={Math.min(each - 6, tall - kit.row * 2 - 8)} />
             <span className="cut">{up(mon.name)}</span>
@@ -545,9 +547,12 @@ export function AskScreen({
   words,
   answers,
   onWords,
+  empty = 'Nothing by that name.',
 }: {
   words: string;
   answers: Answer[];
+  /** Why there is no answer */
+  empty?: string;
   onWords: (words: string) => void;
 }) {
   const { up } = useWorld();
@@ -587,7 +592,7 @@ export function AskScreen({
         </div>
         {!answers.length && (
           <P x={PAD * 2} y={kit.row + 14} w={w - PAD * 4} c="cm-ink">
-            {words ? 'Nothing by that name.' : 'A name, a type, or a question.'}
+            {words ? empty : 'A name, a type, or a question.'}
           </P>
         )}
       </Face>

@@ -65,9 +65,17 @@ export interface Hit {
   /** Shares of the target's health, in percent */
   low: number;
   high: number;
-  /** Takes a set amount whatever the target, so the shares are unknown */
-  fixed: boolean;
+  /**
+   * Why the shares are unknown, if they are: it takes a set amount whatever
+   * the target, or its power varies with the two of them
+   */
+  fixed: false | 'set' | 'varies';
+  /** The most it is likely to take, known or not, to set it among others */
+  likely: number;
 }
+
+// what Low Kick, Grass Knot, Return and the like come to on a usual day
+const TYPICAL_POWER = 60;
 
 /** What one move does; null when it isn't an attack. */
 export function strike(
@@ -78,9 +86,9 @@ export function strike(
 ): Hit | null {
   if (move.damageClass === 'status') return null;
   const effect = game.taken(move.type, to);
-  if (dealsFixedDamage(move.slug) || !move.power) {
+  if (dealsFixedDamage(move.slug)) {
     if (!effect) return null;
-    return { move, effect: 1, low: 0, high: 0, fixed: true };
+    return { move, effect: 1, low: 0, high: 0, fixed: 'set', likely: 0 };
   }
   const physical = move.damageClass === 'physical';
   const mine = battleStats(from.stats, game.generation);
@@ -88,14 +96,17 @@ export function strike(
   const [low, high] = damage({
     generation: game.generation,
     level: LEVEL,
-    power: move.power,
+    power: move.power || TYPICAL_POWER,
     attack: mine[physical ? 1 : 3],
     defense: theirs[physical ? 2 : 4],
     sameType: from.types.includes(move.type),
     effect,
   });
   const share = (hp: number) => Math.round((100 * hp) / theirs[0]);
-  return { move, effect, low: share(low), high: share(high), fixed: false };
+  const likely = share(high);
+  return move.power
+    ? { move, effect, low: share(low), high: likely, fixed: false, likely }
+    : { move, effect, low: 0, high: 0, fixed: 'varies', likely };
 }
 
 // they win a sum and lose a battle: the user faints, waits, or needs a set-up
@@ -140,9 +151,9 @@ const COSTLY = new Set([
 ]);
 
 /** What a hit does on average, counting the times it misses. */
-const worth = ({ high, effect, move }: Hit) =>
+const worth = ({ effect, move }: Hit, amount: number) =>
   // one of a set amount still does more than one that does nothing
-  (effect ? high : -1) * (move.accuracy ? move.accuracy / 100 : 1);
+  (effect ? amount : -1) * (move.accuracy ? move.accuracy / 100 : 1);
 
 /** A Pokémon's attacks on another, the one worth most first. */
 export function answerTo(
@@ -159,11 +170,14 @@ export function answerTo(
           (move) =>
             !COSTLY.has(move.slug) && (!move.accuracy || move.accuracy >= 70)
         );
+  // moves it was given are weighed by what is likely; of all it could know,
+  // one whose damage can be told comes first
+  const amount = (hit: Hit) => (moves?.length ? hit.likely : hit.high);
   return chosen
     .flatMap((move) => strike(game, from, move, to) ?? [])
     .sort(
       (a, b) =>
-        worth(b) - worth(a) ||
+        worth(b, amount(b)) - worth(a, amount(a)) ||
         (b.move.accuracy || 101) - (a.move.accuracy || 101) ||
         a.move.name.localeCompare(b.move.name)
     );
@@ -203,7 +217,8 @@ export function coverFor(game: GameIndex, team: Mon[], type: string) {
   return game.roster
     .filter(
       (mon) =>
-        !team.includes(mon) &&
+        // by id: another form on the team is the same species
+        !team.some(({ id }) => id === mon.id) &&
         !mon.legendary &&
         !mon.mythical &&
         mon.total >= 420 &&
@@ -250,7 +265,7 @@ export function countersTo(
     .sort(
       (a, b) =>
         b.lead - a.lead ||
-        worth(b.hit) - worth(a.hit) ||
+        worth(b.hit, b.hit.high) - worth(a.hit, a.hit.high) ||
         b.mon.total - a.mon.total
     )
     .slice(0, limit)

@@ -29,3 +29,9 @@ describe('pages', () => {
     expect(nameOf('/guide/egg-group/monster')).toEqual({ label: 'Monster' });
   });
 });
+
+it('takes names every object has for plain addresses', () => {
+  expect(parentOf('/constructor')).toBeNull();
+  expect(sectionOf('/toString')).toBe('dex');
+  expect(typeof nameOf('/constructor').label).toBe('string');
+});

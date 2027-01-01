@@ -296,10 +296,18 @@ function AskScreen({
 }) {
   const { game: selected } = useSelection();
   const filters = answer.type === 'list' ? answer.filters : {};
-  const { learnsets } = useLearnsets(
-    selected,
-    Boolean(filters.learns || filters.learner)
-  );
+  const byMoves = Boolean(filters.learns || filters.learner);
+  const { learnsets, missing } = useLearnsets(selected, byMoves);
+  const empty =
+    answer.type !== 'list'
+      ? undefined
+      : !byMoves || learnsets
+        ? 'Nothing is like that in this game.'
+        : !selected
+          ? 'Choose a game first: moves differ.'
+          : missing
+            ? 'Nobody has recorded who learns what.'
+            : 'Looking…';
   const ofMon = (mon: Mon, note = noteFor(mon, filters)) => ({
     to: `/pokemon/${mon.slug}`,
     name: mon.name,
@@ -341,7 +349,13 @@ function AskScreen({
                 note: getDisplayName(hit.kind),
               }));
   return (
-    <Screen name="ask" words={words} answers={answers} onWords={onWords} />
+    <Screen
+      name="ask"
+      words={words}
+      answers={answers}
+      onWords={onWords}
+      empty={empty}
+    />
   );
 }
 

@@ -73,6 +73,10 @@ export default function AreaEncounters({
           <Panel key={name} id={name} title={title} className="scroll-mt-4">
             {data && version ? (
               <Encounters area={data} version={version} />
+            ) : data && !loading ? (
+              <p className="t-body text-muted">
+                No wild Pokémon are recorded here.
+              </p>
             ) : isPending || data ? (
               <Loading className="h-24" />
             ) : (

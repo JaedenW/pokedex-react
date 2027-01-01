@@ -435,7 +435,9 @@ export function Battle({ fight }: { fight: Fight }) {
                 {up(one.move.name)}
               </T>
               <T r={8} y={24 + i * 16}>
-                {one.fixed ? 'SET' : `${one.low}-${one.high}%`}
+                {one.fixed
+                  ? one.fixed.toUpperCase()
+                  : `${one.low}-${one.high}%`}
               </T>
             </span>
           ))}

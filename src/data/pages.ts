@@ -30,7 +30,7 @@ const read = (to: string) => {
 
 export const sectionOf = (to: string) => {
   const { head } = read(to);
-  return head in SECTIONS ? SECTIONS[head] : 'dex';
+  return Object.hasOwn(SECTIONS, head) ? SECTIONS[head] : 'dex';
 };
 
 const PARENT: Record<string, string> = {
@@ -49,7 +49,10 @@ const PARENT: Record<string, string> = {
   generation: '/games',
 };
 /** The page above one that was opened from nowhere. */
-export const parentOf = (to: string) => PARENT[read(to).head] ?? null;
+export const parentOf = (to: string) => {
+  const { head } = read(to);
+  return Object.hasOwn(PARENT, head) ? PARENT[head] : null;
+};
 
 const TITLES: Record<string, string> = {
   team: 'Team',
@@ -68,7 +71,7 @@ export function nameOf(
     if (!kind || kind === 'pokemon') return { label: 'Dex' };
     return { label: DEX_PARTS.find((k) => k.id === kind)?.label ?? 'Dex' };
   }
-  if (head in TITLES) return { label: TITLES[head] };
+  if (Object.hasOwn(TITLES, head)) return { label: TITLES[head] };
   if (head === 'battle' && !last) return { label: 'Battle' };
   if (head === 'pokemon' || head === 'battle') {
     const mon = game?.monBySlug.get(last);

@@ -40,6 +40,22 @@ describe('Pokémon', () => {
     expect(moves({ learner: 'grookey' })).toEqual([]);
   });
 
+  it('ignores a rank or class nobody knows', () => {
+    for (const odd of ['foo', 'constructor']) {
+      expect(mons({ rank: odd })).toHaveLength(210);
+      expect(moves({ class: odd })).toHaveLength(game.moves.length);
+      expect(tokensOf({ rank: odd }, game)).toEqual([]);
+    }
+  });
+
+  it('puts the closest name first until an order is chosen', () => {
+    expect(mons({ q: 'mew' })).toEqual(['Mew', 'Mewtwo']);
+    const byNumber = mons({ q: 'mew', sort: 'number' });
+    expect(byNumber).toEqual(
+      mons({ all: '1', sort: 'number' }).filter((n) => /^Mew/.test(n))
+    );
+  });
+
   it('searches inside a Pokédex asked for by name', () => {
     const roster = game.roster.slice(0, 3);
     const found = (q: string, named: boolean) =>

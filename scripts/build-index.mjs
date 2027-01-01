@@ -178,11 +178,14 @@ const typeIds = T.types.filter((t) => num(t.id) <= 18).map((t) => t.id);
 const typeCode = new Map(typeIds.map((id, i) => [id, i]));
 // Shadow moves are nobody's type, but Colosseum and XD have them
 typeCode.set('10002', 18);
+// Curse was of no type until generation 5: the games wrote ???
+typeCode.set('10001', 19);
 const types = [
   ...typeIds.map((id) => byId(T.types).get(id).identifier),
   'shadow',
+  'unknown',
 ];
-if (types.length !== 19 || types[17] !== 'fairy') {
+if (types.length !== 20 || types[17] !== 'fairy') {
   throw new Error('The list of types has changed');
 }
 
@@ -401,7 +404,10 @@ function moveIn(m, game, generation) {
         )
     : [];
   const value = (key) => later.find((c) => c[key] !== '')?.[key] ?? m[key];
-  const type = typeCode.get(value('type_id')) ?? 0;
+  const type = typeCode.get(value('type_id'));
+  if (type === undefined) {
+    throw new Error(`Move ${m.id} has a type this doesn’t know`);
+  }
   const damage =
     m.damage_class_id === '1' || type === 18 || generation >= 4
       ? num(m.damage_class_id) - 1

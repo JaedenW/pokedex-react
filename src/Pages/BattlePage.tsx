@@ -26,7 +26,9 @@ interface Fighter {
 
 const share = (hit: Hit) =>
   hit.fixed
-    ? 'a set amount'
+    ? hit.fixed === 'set'
+      ? 'a set amount'
+      : 'a varying amount'
     : hit.low === hit.high
       ? `${hit.high}%`
       : `${hit.low} to ${hit.high}%`;
@@ -46,7 +48,7 @@ const FighterRow = ({ mon, hit }: Fighter) => (
               <>
                 <TypeDot type={hit.move.type} />
                 {hit.move.name}
-                {!hit.fixed && `, ${effectLabel(hit.effect)}`}
+                {hit.fixed !== 'set' && `, ${effectLabel(hit.effect)}`}
               </>
             ) : (
               'No attack to use'
@@ -125,7 +127,7 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
         learnset: learnsets?.get(speciesId(game, mon)),
       }),
     }))
-    .sort((a, b) => (b.hit?.high ?? -1) - (a.hit?.high ?? -1));
+    .sort((a, b) => (b.hit?.likely ?? -1) - (a.hit?.likely ?? -1));
   const counters = React.useMemo(
     () => (learnsets ? countersTo(game, learnsets, foe) : []),
     [game, learnsets, foe]

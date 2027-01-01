@@ -18,7 +18,7 @@ import Link from '../Components/Link';
 import type { GameIndex, Mon } from '../data/decode';
 import type { GameDesign } from '../theme/games';
 import { cn } from '../Utils/cn';
-import { getDisplayName } from '../Utils/text';
+import { typeLabel } from '../Utils/text';
 import { typeColours } from '../Utils/typeColours';
 
 /*
@@ -259,7 +259,7 @@ export const Chip = ({ type, c = 'chp', ...spot }: Spot & { type: string }) => (
     className={cn(spot.x !== undefined && 'ab', c)}
     style={{ ...at(spot), background: colourOf(type) }}
   >
-    {getDisplayName(type)}
+    {typeLabel(type)}
   </span>
 );
 export const colourOf = (type: string) => typeColours[type] ?? '#606070';
@@ -351,7 +351,8 @@ export function useCursor<Item>(list: Item[], fits: number, start = 0) {
         ];
         if (!by || !(event.target as HTMLElement).closest('[data-row]')) return;
         event.preventDefault();
-        refocus.current = true;
+        // at either end nothing moves, and there is nothing to follow
+        refocus.current = Math.max(0, Math.min(last, cursor + by)) !== cursor;
         put(cursor + by, true);
       },
     },

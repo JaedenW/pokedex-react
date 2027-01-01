@@ -100,7 +100,7 @@ describe('a hit', () => {
         move(rb, 'night-shade'),
         mon(rb, 'charizard')
       )?.fixed
-    ).toBe(true);
+    ).toBe('set');
   });
 
   it('leaves out moves that cost the user its turn or its life', () => {
@@ -181,4 +181,16 @@ describe('attacks that do nothing', () => {
       'earthquake',
     ]);
   });
+});
+
+it('weighs a move of varying power by its type', () => {
+  const [best] = answerTo(pt, mon(pt, 'torterra'), mon(pt, 'golem'), {
+    moves: ['tackle', 'grass-knot'],
+  });
+  expect(best).toMatchObject({ effect: 4, fixed: 'varies' });
+  expect(best.move.slug).toBe('grass-knot');
+});
+
+it('gives Curse no type before the fifth generation', () => {
+  expect(move(pt, 'curse').type).toBe('unknown');
 });

@@ -593,6 +593,11 @@
   .gmn {
     white-space: nowrap;
   }
+  .gsay {
+    align-items: flex-start;
+    text-align: left;
+    white-space: normal;
+  }
   .sm8 {
     font-size: calc(var(--u) * 7);
   }

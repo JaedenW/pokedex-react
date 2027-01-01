@@ -408,7 +408,11 @@ export function Battle({ fight }: { fight: Fight }) {
               {move.pp}/{move.pp}
             </T>
             <T x={0} y={47} w={148} c="w mid-text">
-              {fixed ? 'A set amount' : `${low} to ${high}%`}
+              {fixed
+                ? fixed === 'set'
+                  ? 'A set amount'
+                  : 'It varies'
+                : `${low} to ${high}%`}
             </T>
           </K>
         ))}

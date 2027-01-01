@@ -8,7 +8,7 @@ import {
   typeTextColour,
 } from '../Utils/typeColours';
 import { deepen } from '../theme/colour';
-import { getDisplayName } from '../Utils/text';
+import { typeLabel } from '../Utils/text';
 import FallbackImage from './FallbackImage';
 import Link from './Link';
 import PokemonSprite from './PokemonSprite';
@@ -31,14 +31,14 @@ export const TypeDot = ({
   className?: string;
 }) => (
   <span
-    data-tip={getDisplayName(type)}
+    data-tip={typeLabel(type)}
     style={typeStyle(type)}
     className={cn(
       'inline-block shrink-0 rounded-full bg-(--type) ring-1 ring-ink/20',
       className
     )}
   >
-    <span className="sr-only">{getDisplayName(type)}</span>
+    <span className="sr-only">{typeLabel(type)}</span>
   </span>
 );
 

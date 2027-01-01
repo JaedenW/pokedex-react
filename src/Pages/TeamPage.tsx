@@ -574,7 +574,8 @@ export default function TeamPage() {
   const [params, setParams] = useSearchParams();
   const { game: selected, chooseGame } = useSelection();
   const gameParam = params.get('game');
-  const linked = gameParam && gameParam in GAME_DESIGNS ? gameParam : undefined;
+  const linked =
+    gameParam && Object.hasOwn(GAME_DESIGNS, gameParam) ? gameParam : undefined;
   const hasTeam = params.has('team');
 
   // a shared link's game becomes the selected game

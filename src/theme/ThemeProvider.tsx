@@ -96,7 +96,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     if (link.getAttribute('href') !== fonts) link.href = fonts;
 
-    const paint = JSON.stringify({ css: root.style.cssText, data, fonts });
+    const paint = JSON.stringify({
+      css: root.style.cssText,
+      data,
+      fonts,
+      bar: tokens.bar,
+    });
     storage.set(PAINT_KEY, paint);
     try {
       sessionStorage.setItem(PAINT_KEY, paint); // tabs can differ in game

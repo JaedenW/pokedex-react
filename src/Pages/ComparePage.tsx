@@ -78,6 +78,9 @@ function MoveFacts({
             )}
           </span>
           <span className="t-body text-muted">only {mon.name} learns</span>
+          <span className="mt-2 block t-small font-bold text-link">
+            See all its moves
+          </span>
         </Link>
       ))}
     </>

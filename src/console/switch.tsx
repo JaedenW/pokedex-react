@@ -3,7 +3,14 @@ import { useState } from 'react';
 import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
 import { Chip, Hp, K, Sprite, colourOf, useCursor, useWorld } from './draw';
-import { levelled, useEntry, warning, weaknesses, type Fight } from './facts';
+import {
+  AMOUNT,
+  levelled,
+  useEntry,
+  warning,
+  weaknesses,
+  type Fight,
+} from './facts';
 
 /** Let's Go to Champions: one wide picture that reflows on a phone. */
 const Types = ({ mon }: { mon: Mon }) => (
@@ -223,7 +230,7 @@ export function Battle({
               <b>{move.name}</b>
               <small>
                 {fixed
-                  ? 'Takes a set amount'
+                  ? `Takes ${AMOUNT[fixed]}`
                   : `${EFFECT[effect]}, ${low} to ${high}%`}
               </small>
             </span>

@@ -54,7 +54,6 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    setWanted(undefined);
     try {
       const stored = JSON.stringify(selection);
       sessionStorage.setItem(STORAGE_KEY, stored);

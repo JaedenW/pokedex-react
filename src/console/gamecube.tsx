@@ -319,7 +319,7 @@ export function Battle({ fight }: { fight: Fight }) {
               PP {move.pp}
             </T>
             <T r={12} y={7}>
-              {fixed ? 'set' : `${high}%`}
+              {fixed ? fixed : `${high}%`}
             </T>
           </K>
         ))}

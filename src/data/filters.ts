@@ -75,9 +75,14 @@ const STAT_IDS = [...STATS.map((s) => s.id), 'total'];
 
 /** What a list is in order of, unless it is told otherwise. */
 export function sortOf(kind: Kind, filters: Filters) {
-  if (filters.sort) return filters.sort;
+  // the closest to a search is no order without one
+  if (filters.sort && (filters.sort !== 'match' || filters.q)) {
+    return filters.sort;
+  }
   if (kind === 'pokemon') {
-    return STAT_IDS.find((id) => filters[id]) ?? 'number';
+    return (
+      STAT_IDS.find((id) => filters[id]) ?? (filters.q ? 'match' : 'number')
+    );
   }
   if (kind === 'moves') {
     if (filters.by === 'tm') return 'tm';
@@ -133,7 +138,7 @@ export function filterMons(
         mon.abilities.some((a) => a.slug === filters.ability)) &&
       (!filters.egg || mon.eggs.includes(filters.egg)) &&
       (!filters.gen || inRange(filters.gen, mon.generation)) &&
-      (!filters.rank ||
+      (!own(RANK_LABEL, filters.rank) ||
         (filters.rank === 'legendary' && mon.legendary) ||
         (filters.rank === 'mythical' && mon.mythical) ||
         (filters.rank === 'baby' && mon.baby) ||
@@ -149,7 +154,7 @@ export function filterMons(
       (a, b) => statOf(b, sort) - statOf(a, sort) || a.id - b.id
     );
   }
-  if (q) {
+  if (q && sort === 'match') {
     return found.sort(
       (a, b) =>
         rankMatch(q, a.name) - rankMatch(q, b.name) ||
@@ -180,7 +185,8 @@ export function filterMoves(
     (move) =>
       (!q || matches(q, move.name, move.slug, move.tm ?? '')) &&
       (!types.length || types.includes(move.type)) &&
-      (!filters.class || move.damageClass === filters.class) &&
+      (!own(CLASS_LABEL, filters.class) ||
+        move.damageClass === filters.class) &&
       (!filters.power ||
         (move.power > 0 && inRange(filters.power, move.power))) &&
       // a move that can't miss is as accurate as can be
@@ -224,6 +230,10 @@ const RANK_LABEL: Record<string, string> = {
   ordinary: 'Not Legendary',
 };
 
+/** A label for a value from the address, which may be anything. */
+const own = (labels: Record<string, string>, value: string | undefined) =>
+  Object.hasOwn(labels, value ?? '') ? labels[value ?? ''] : undefined;
+
 /** Filters that hold several values, each shown on its own. */
 const MANY = new Set(['type', 'learns', 'resists', 'immune', 'weak']);
 
@@ -258,13 +268,13 @@ function labelOf(key: string, value: string, game: GameIndex): string | null {
     case 'gen':
       return rangeLabel(value) && `Generation ${rangeLabel(value)}`;
     case 'rank':
-      return RANK_LABEL[value] ?? null;
+      return own(RANK_LABEL, value) ?? null;
     case 'place':
       return `Lives at ${game.placeBySlug.get(value)?.name ?? name}`;
     case 'all':
       return `Everything in the game`;
     case 'class':
-      return CLASS_LABEL[value] ?? null;
+      return own(CLASS_LABEL, value) ?? null;
     case 'power':
       return rangeLabel(value) && `Power ${rangeLabel(value)}`;
     case 'accuracy':
@@ -320,9 +330,11 @@ export function listTitle(kind: Kind, filters: Filters, count: number) {
   return [
     count.toLocaleString('en'),
     kind === 'pokemon' && filters.rank !== 'ordinary'
-      ? RANK_LABEL[filters.rank]
+      ? own(RANK_LABEL, filters.rank)
       : undefined,
-    kind === 'moves' ? CLASS_LABEL[filters.class]?.toLowerCase() : undefined,
+    kind === 'moves'
+      ? own(CLASS_LABEL, filters.class)?.toLowerCase()
+      : undefined,
     types.join(kind === 'moves' ? ' or ' : ' and '),
     NOUN[kind][count === 1 ? 0 : 1],
   ]

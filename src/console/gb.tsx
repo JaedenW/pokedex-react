@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useState } from 'react';
+import { LEVEL } from '../data/battle';
 import type { Mon } from '../data/decode';
 import {
   B,
@@ -14,6 +15,7 @@ import {
   useWorld,
 } from './draw';
 import {
+  AMOUNT,
   knownMoves,
   levelled,
   placeOf,
@@ -421,24 +423,21 @@ export function Battle({ fight }: { fight: Fight }) {
           </>
         )}
         <Win x={0} y={12} w={20} h={6} />
-        {fight.left < 1 ? (
-          <P x={8} y={108} w={146} lines={3} c="g2">
-            {says.join(' ')}
-          </P>
-        ) : (
+        {!fight.used && <Win x={8} y={12} w={12} h={6} />}
+        {/* one button for both, so the keyboard stays where it is */}
+        <K
+          onPress={() => (fight.used ? fight.again() : fight.attack(at))}
+          disabled={!hit}
+          x={fight.used ? 6 : 72}
+          y={106}
+          w={fight.used ? 148 : 48}
+          h={fight.used ? 34 : 16}
+          c={fight.used ? 'gmn gsay' : 'gmn'}
+        >
+          {fight.used ? <span>{says.join(' ')} ▼</span> : '▶FIGHT'}
+        </K>
+        {!fight.used && (
           <>
-            <Win x={8} y={12} w={12} h={6} />
-            <K
-              onPress={() => fight.attack(at)}
-              disabled={!hit}
-              x={72}
-              y={106}
-              w={48}
-              h={16}
-              c="gmn"
-            >
-              ▶FIGHT
-            </K>
             <K to="/team" x={128} y={106} w={28} h={16} c="gmn" label="Pokémon">
               <i className="pk">PK</i>
               <i className="pk">MN</i>
@@ -468,7 +467,7 @@ export function Battle({ fight }: { fight: Fight }) {
             : !hit
               ? `${up(me.name)} can't hurt it.`
               : hit.fixed
-                ? 'It takes a set amount.'
+                ? `It takes ${AMOUNT[hit.fixed]}.`
                 : `It would take ${hit.low} to ${hit.high}%.`}
         </P>
         <Win x={colour ? 4 : 0} y={5} w={colour ? 16 : 20} h={8}>
@@ -500,7 +499,7 @@ export function Battle({ fight }: { fight: Fight }) {
               PP {hit.move.pp}/{hit.move.pp}
             </G>
             <G r={19} y={15.6}>
-              {hit.fixed
+              {hit.fixed === 'set'
                 ? ''
                 : `${hit.effect === 0.5 ? '½' : hit.effect === 0.25 ? '¼' : hit.effect}×`}
             </G>
@@ -625,7 +624,7 @@ function ColourData({ mon }: { mon: Mon | undefined }) {
 function Status({ mon }: { mon: Mon }) {
   const { game, up } = useWorld();
   const [page, setPage] = useState(1);
-  const moves = knownMoves(useLevelMoves(mon));
+  const moves = knownMoves(useLevelMoves(mon, LEVEL));
   const { level, hp } = levelled(game, mon);
   const stats = [
     ['ATTACK', 1],

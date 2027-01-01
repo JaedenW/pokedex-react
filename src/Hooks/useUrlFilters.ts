@@ -6,6 +6,11 @@ const liveSearch = () => new URLSearchParams(window.location.search).toString();
 // Safari refuses more than 100 address changes in 30 seconds
 const WRITE_EVERY_MS = 350;
 
+// the change that is still waiting to be written
+let waiting: (() => void) | undefined;
+/** Writes it now, before the address is read or left. */
+export const settleAddress = () => waiting?.();
+
 /**
  * Filters kept in the address. They also live in state: the address updates in
  * a transition, and controls that waited for it would lose quick changes.
@@ -30,16 +35,23 @@ export function useUrlFilters() {
       path.current !== window.location.pathname || live !== seen.current;
     if (timer.current && !moved) return; // a change is still on its way there
     clearTimeout(timer.current);
-    timer.current = undefined;
+    timer.current = waiting = undefined;
     path.current = window.location.pathname;
     seen.current = latest.current = live;
     setSearch(latest.current);
   }, [routerParams, pathname]);
 
-  React.useEffect(() => () => clearTimeout(timer.current), []);
+  React.useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      waiting = undefined;
+    },
+    []
+  );
 
   function write() {
-    timer.current = undefined;
+    clearTimeout(timer.current);
+    timer.current = waiting = undefined;
     // a link may have been followed since
     if (
       window.location.pathname !== path.current ||
@@ -60,7 +72,10 @@ export function useUrlFilters() {
     clearTimeout(timer.current);
     const wait = lastWrite.current + WRITE_EVERY_MS - Date.now();
     if (wait <= 0) write();
-    else timer.current = setTimeout(write, wait);
+    else {
+      timer.current = setTimeout(write, wait);
+      waiting = write;
+    }
   }
 
   const setParam = (

@@ -770,7 +770,7 @@ export default function DexPage() {
                   })}
                   onChange={(value) => setParam('sort', value)}
                   options={[
-                    ...(filters.q && !sorted && kind === 'moves'
+                    ...(filters.q
                       ? [['match', 'Closest first'] satisfies Choice]
                       : []),
                     ...(SORTS[kind] ?? []),

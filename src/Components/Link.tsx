@@ -1,8 +1,12 @@
 import type { ComponentProps, MouseEvent } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
+import { settleAddress } from '../Hooks/useUrlFilters';
 import { alongside, withTrail } from '../data/trail';
 
-const here = () => window.location.pathname + window.location.search;
+const here = () => {
+  settleAddress(); // what was just typed belongs to the page being left
+  return window.location.pathname + window.location.search;
+};
 
 /** Opens a page from a script as a link on this one would. */
 export function useFollow() {

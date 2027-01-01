@@ -303,3 +303,7 @@ export function versionLabel(name: string) {
   if (dlc) return `${versionGroupLabel(dlc)} (${getDisplayName(base)})`;
   return VERSION_LABELS[name] ?? getDisplayName(name);
 }
+
+/** A type by name; what had none before generation 5 was written as ???. */
+export const typeLabel = (type: string) =>
+  type === 'unknown' ? '???' : getDisplayName(type);

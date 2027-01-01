@@ -31,6 +31,8 @@ export default function SelectBox({
   const listRef = React.useRef<HTMLUListElement>(null);
   const typed = React.useRef({ text: '', at: 0 });
   const [open, setOpen] = React.useState(false);
+  // the keys may open it at another choice than the one in use
+  const byKey = React.useRef(false);
   const chosen = Math.max(
     0,
     options.findIndex(([own]) => own === value)
@@ -59,7 +61,7 @@ export default function SelectBox({
     if (!open) return;
     place();
     const list = listRef.current;
-    const row = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    const row = list?.children[at] as HTMLElement | undefined;
     if (list && row)
       list.scrollTop =
         row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
@@ -78,7 +80,9 @@ export default function SelectBox({
 
   const show = (index: number) => {
     setAt(index);
+    byKey.current = true;
     listRef.current?.showPopover();
+    byKey.current = false;
   };
   const pick = (index: number) => {
     listRef.current?.hidePopover();
@@ -177,7 +181,7 @@ export default function SelectBox({
         aria-label={label}
         onToggle={(event) => setOpen(event.newState === 'open')}
         onBeforeToggle={(event) => {
-          if (event.newState === 'open' && !open) setAt(chosen);
+          if (event.newState === 'open' && !byKey.current) setAt(chosen);
         }}
         className="fixed inset-auto m-0 overflow-y-auto overscroll-contain menu p-1.5"
       >

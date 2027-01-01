@@ -16,6 +16,7 @@ import {
   useWorld,
 } from './draw';
 import {
+  AMOUNT,
   levelled,
   placeOf,
   useEntry,
@@ -332,7 +333,7 @@ export function Battle({ fight }: { fight: Fight }) {
           {!hit
             ? 'No attack to use'
             : hit.fixed
-              ? 'Takes a set amount'
+              ? `Takes ${AMOUNT[hit.fixed]}`
               : `${hit.move.name} takes ${hit.low} to ${hit.high}%`}
         </T>
         {hits.map(({ move }, k) => (

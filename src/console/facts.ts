@@ -68,6 +68,9 @@ export function useEntry(mon: Mon | undefined): Entry {
   };
 }
 
+/** How a hit reads where there is no share of health to give. */
+export const AMOUNT = { set: 'a set amount', varies: 'a varying amount' };
+
 /** Level 50 with average luck, as every estimate here is. */
 export const levelled = (game: GameIndex, mon: Mon) => ({
   level: LEVEL,
@@ -75,15 +78,19 @@ export const levelled = (game: GameIndex, mon: Mon) => ({
 });
 
 /** The move it learns last, and how many it learns, by level. */
-export function useLevelMoves(mon: Mon | undefined): GameMove[] {
+export function useLevelMoves(
+  mon: Mon | undefined,
+  upTo = Infinity
+): GameMove[] {
   const { game, selected } = useWorld();
   const { learnsets } = useLearnsets(selected);
   return useMemo(
     () =>
       [...(learnsets?.get(mon?.id ?? 0)?.level ?? [])]
+        .filter(([, level]) => level <= upTo)
         .sort((a, b) => a[1] - b[1])
         .flatMap(([id]) => game.move.get(id) ?? []),
-    [learnsets, game, mon]
+    [learnsets, game, mon, upTo]
   );
 }
 
@@ -96,7 +103,8 @@ export function weaknesses(game: GameIndex, mon: Mon) {
 }
 
 export const placeOf = (game: GameIndex, mon: Mon) =>
-  game.places.find((place) => place.mons.includes(mon));
+  // by id: a regional Pokédex has copies with its own numbers
+  game.places.find((place) => place.mons.some(({ id }) => id === mon.id));
 
 /** The last moves it learns by level, as it would know them by then. */
 export const knownMoves = (moves: GameMove[]) => moves.slice(-4).reverse();
@@ -135,6 +143,10 @@ export interface Fight {
   swap: (() => void) | undefined;
   /** Uses a move, to see what is left of the other */
   attack: (index: number) => void;
+  /** One was used, and what came of it is being told */
+  used: boolean;
+  /** Goes back to choosing */
+  again: () => void;
   /** Health left on the other side, 0 to 1 */
   left: number;
   /** What the game would say */
@@ -172,15 +184,19 @@ export function useFight(
   const hit = hits[at] as Hit | undefined;
   const name = fighter ? up(fighter.mon.name) : '';
   const known = hit && !hit.fixed;
-  const effect = !known
-    ? ''
-    : hit.effect > 1
-      ? "It's super effective!"
-      : !hit.effect
-        ? `It doesn't affect ${up(foe.name)}.`
-        : hit.effect < 1
-          ? "It's not very effective."
-          : `It takes ${hit.low} to ${hit.high}%.`;
+  // of a set amount, only whether it does anything matters
+  const effect =
+    !hit || hit.fixed === 'set'
+      ? ''
+      : hit.effect > 1
+        ? "It's super effective!"
+        : !hit.effect
+          ? `It doesn't affect ${up(foe.name)}.`
+          : hit.effect < 1
+            ? "It's not very effective."
+            : hit.fixed
+              ? ''
+              : `It takes ${hit.low} to ${hit.high}%.`;
   return {
     foe,
     me: fighter?.mon,
@@ -194,6 +210,8 @@ export function useFight(
         ? () => setTurn({ who: who + 1, at: 0, used: false })
         : undefined,
     attack: (index) => setTurn({ ...turn, at: index, used: true }),
+    used: turn.used && Boolean(hit),
+    again: () => setTurn({ ...turn, used: false }),
     left: turn.used && known ? 1 - (hit.low + hit.high) / 200 : 1,
     says: !fighter
       ? [`Wild ${up(foe.name)} appeared!`, 'Your team is empty.']

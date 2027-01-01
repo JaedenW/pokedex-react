@@ -269,7 +269,8 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
 
   for (const [pattern, means, about] of SAYINGS) {
     take(pattern, () => {
-      Object.assign(filters, means);
+      // a number that was given says it better
+      for (const [key, value] of Object.entries(means)) filters[key] ??= value;
       kind ??= about;
     });
   }

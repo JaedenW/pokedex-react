@@ -37,6 +37,7 @@ const SAMPLES: [string, unknown][] = [
   ['fire types', list('pokemon', { type: 'fire' })],
   ['ice pokemon', list('pokemon', { type: 'ice' })],
   ['Ice and Water Pokémon', list('pokemon', { type: 'ice,water' })],
+  ['fast pokemon with over 120 speed', list('pokemon', { speed: '121..' })],
   ['fast pokemon', list('pokemon', { speed: '90..' })],
   ['fast steel types', list('pokemon', { speed: '90..', type: 'steel' })],
   ['slow rock pokemon', list('pokemon', { speed: '..50', type: 'rock' })],

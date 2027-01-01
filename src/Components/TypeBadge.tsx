@@ -5,7 +5,7 @@ import {
   typeColours,
   typeTextColour,
 } from '../Utils/typeColours';
-import { getDisplayName } from '../Utils/text';
+import { getDisplayName, typeLabel } from '../Utils/text';
 import { cn } from '../Utils/cn';
 import { typeIconUrl } from '../api/sprites';
 
@@ -62,7 +62,7 @@ export default function TypeBadge({
           loading="lazy"
         />
       )}
-      {name === 'unknown' ? '???' : getDisplayName(name)}
+      {typeLabel(name)}
     </>
   );
 

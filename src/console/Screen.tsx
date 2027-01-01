@@ -40,6 +40,7 @@ export type ScreenProps =
       words: string;
       answers: Answer[];
       onWords: (words: string) => void;
+      empty?: string;
     };
 
 /** Width over height of a console's two screens, to hold their place. */
