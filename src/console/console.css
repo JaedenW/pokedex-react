@@ -580,6 +580,10 @@
   .emn {
     white-space: nowrap;
   }
+  a.emn {
+    display: flex;
+    align-items: center;
+  }
   .emn.top {
     z-index: 1;
   }

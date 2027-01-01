@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { percentOf } from '../data/battle';
 import type { Mon } from '../data/decode';
+import { useMedia } from '../Hooks/useMedia';
 import { Backdrop } from '../Components/Backdrop';
 import {
   B,
@@ -345,9 +346,14 @@ export function Battle({ fight }: { fight: Fight }) {
   const { game, up } = useWorld();
   const { foe, me, hits, hit, at, left, says, used } = fight;
   const mine = me && levelled(game, me);
+  // on a phone the menus are as tall as a finger needs, and the rest moves over
+  const phone = useMedia('(max-width: 639px)');
+  const row = phone ? 34 : 18;
+  const menu = phone ? 80 : 48;
+  const head = phone ? 20 : 0;
   return (
     <div className="console-duo">
-      <Glass w={W} h={H} c="gba">
+      <Glass w={W} h={112 + menu} c="gba">
         <Backdrop
           type={foe.types[0]}
           w={W}
@@ -394,9 +400,9 @@ export function Battle({ fight }: { fight: Fight }) {
             </T>
           </B>
         )}
-        <B x={0} y={112} w={W} h={48} c="etx">
+        <B x={0} y={112} w={W} h={menu} c="etx">
           {!used && (
-            <P x={12} y={5} w={104} lines={2} c="w">
+            <P x={12} y={phone ? 21 : 5} w={104} lines={2} c="w">
               {says[0]}
               <br />
               {says[1]}
@@ -411,7 +417,7 @@ export function Battle({ fight }: { fight: Fight }) {
           x={used ? 12 : 129}
           y={used ? 120 : 119}
           w={used ? 216 : 48}
-          h={used ? 34 : 18}
+          h={used ? menu - 14 : row}
           c={used ? 'emn gsay w' : 'emn top'}
         >
           {used ? (
@@ -425,32 +431,32 @@ export function Battle({ fight }: { fight: Fight }) {
           )}
         </K>
         {!used && (
-          <B x={120} y={112} w={120} h={48} c="ewn sq">
-            <K to="/dex?kind=items" x={64} y={4} w={48} h={18} c="emn">
+          <B x={120} y={112} w={120} h={menu} c="ewn sq">
+            <K to="/dex?kind=items" x={64} y={4} w={48} h={row} c="emn">
               BAG
             </K>
-            <K to="/team" x={6} y={22} w={56} h={18} c="emn">
+            <K to="/team" x={6} y={4 + row} w={56} h={row} c="emn">
               POKéMON
             </K>
-            <K to="/battle" x={64} y={22} w={48} h={18} c="emn">
+            <K to="/battle" x={64} y={4 + row} w={48} h={row} c="emn">
               RUN
             </K>
           </B>
         )}
       </Glass>
-      <Glass w={W} h={H} c="gba">
-        <B x={0} y={0} w={W} h={112} c="ebg" />
-        <B x={12} y={8} w={216} h={96} c="ewn">
-          <T x={8} y={3} w={fight.swap ? 134 : 196} c="cut">
+      <Glass w={W} h={112 + head + menu} c="gba">
+        <B x={0} y={0} w={W} h={112 + head} c="ebg" />
+        <B x={12} y={8} w={216} h={96 + head} c="ewn">
+          <T x={8} y={3 + head / 2} w={fight.swap ? 134 : 196} c="cut">
             {up(foe.name)} {foe.types.map(up).join('/')}
           </T>
-          <B x={8} y={21} w={196} h={1} c="rule" />
+          <B x={8} y={21 + head} w={196} h={1} c="rule" />
           {hits.map((one, i) => (
             <span key={one.move.id}>
-              <T x={8} y={24 + i * 16}>
+              <T x={8} y={24 + head + i * 16}>
                 {up(one.move.name)}
               </T>
-              <T r={8} y={24 + i * 16}>
+              <T r={8} y={24 + head + i * 16}>
                 {one.fixed
                   ? one.fixed.toUpperCase()
                   : percentOf(one).replace(' to ', '-')}
@@ -458,12 +464,12 @@ export function Battle({ fight }: { fight: Fight }) {
             </span>
           ))}
           {!hits.length && (
-            <P x={8} y={26} w={196}>
+            <P x={8} y={26 + head} w={196}>
               {fight.none}
             </P>
           )}
         </B>
-        <B x={0} y={112} w={160} h={48} c="ewn sq">
+        <B x={0} y={112 + head} w={160} h={menu} c="ewn sq">
           {hits.map(({ move }, k) => (
             <K
               key={move.id}
@@ -472,9 +478,9 @@ export function Battle({ fight }: { fight: Fight }) {
               onPress={() => fight.attack(k)}
               onPoint={() => fight.point(k)}
               x={4 + (k % 2) * 76}
-              y={3 + (k >> 1) * 19}
+              y={3 + (k >> 1) * (row + 1)}
               w={73}
-              h={19}
+              h={row + 1}
               c="emn cut"
             >
               {k === at ? '▶' : ' '}
@@ -482,23 +488,30 @@ export function Battle({ fight }: { fight: Fight }) {
             </K>
           ))}
         </B>
-        <B x={160} y={112} w={80} h={48} c="ewn sq">
+        <B x={160} y={112 + head} w={80} h={menu} c="ewn sq">
           {hit && (
             <>
-              <T x={5} y={4}>
+              <T x={5} y={phone ? 11 : 4}>
                 PP
               </T>
-              <T r={5} y={4}>
+              <T r={5} y={phone ? 11 : 4}>
                 {hit.move.pp}/{hit.move.pp}
               </T>
-              <T x={5} y={21} w={68} c="cut">
+              <T x={5} y={phone ? 46 : 21} w={68} c="cut">
                 {up(hit.move.type)}
               </T>
             </>
           )}
         </B>
         {fight.swap && (
-          <K onPress={fight.swap} x={164} y={11} w={56} h={14} c="ecn sm">
+          <K
+            onPress={fight.swap}
+            x={164}
+            y={11}
+            w={56}
+            h={phone ? 34 : 14}
+            c="ecn sm"
+          >
             SWAP
           </K>
         )}
