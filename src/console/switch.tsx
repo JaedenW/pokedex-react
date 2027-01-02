@@ -225,9 +225,7 @@ export function Battle({
         )}
       </div>
       {children}
-      <p className="says" aria-live="polite">
-        {says.join(' ')}
-      </p>
+      <p className="says">{says.join(' ')}</p>
       <div className="mvs">
         {hits.map(({ move, effect, fixed, ...share }, k) => (
           <K
@@ -258,8 +256,8 @@ export function Battle({
             <b>Send in another</b>
           </K>
         ) : (
-          <K to="/team" c="mv alt">
-            <b>Your team</b>
+          <K to={fight.next.to} c="mv alt">
+            <b>{fight.next.label}</b>
           </K>
         )}
       </div>

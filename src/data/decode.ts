@@ -52,6 +52,7 @@ export interface RawGame {
     priority: number,
   ][];
   tms: Record<string, string>;
+  /** Below zero, a species that is only given or traded there */
   places: [id: number, mons: number[]][];
 }
 
@@ -115,6 +116,8 @@ export interface Place {
   name: string;
   region: string;
   mons: Mon[];
+  /** Those of them that don't live there but are given or traded */
+  given: Set<Mon>;
 }
 
 export interface GameIndex {
@@ -185,6 +188,17 @@ export function typeChart(core: Core, generation: number) {
         ? product
         : product * FACTOR[chart[row * size + column]];
     }, 1);
+  };
+}
+
+/** Where a Pokémon lives in a game, and where it is only handed over. */
+export function placesOf(game: GameIndex, { id }: Mon) {
+  // by id: a regional Pokédex has copies with its own numbers
+  const mon = game.mon.get(id);
+  const all = mon ? game.places.filter((p) => p.mons.includes(mon)) : [];
+  return {
+    wild: all.filter((place) => !place.given.has(mon!)),
+    given: all.filter((place) => place.given.has(mon!)),
   };
 }
 
@@ -275,7 +289,8 @@ export function decodeGame(
         slug: row[1],
         name: row[2] || words(row[1]),
         region: row[3],
-        mons: ids.flatMap((m) => mon.get(m) ?? []),
+        mons: ids.flatMap((m) => mon.get(Math.abs(m)) ?? []),
+        given: new Set(ids.flatMap((m) => mon.get(-m) ?? [])),
       },
     ];
   });
@@ -316,19 +331,13 @@ export interface Learnset {
   level: Map<number, number>;
   machine: Set<number>;
   egg: Set<number>;
+  /** With what tutors teach, and what it keeps from before it evolved */
   all: Set<number>;
 }
 export type Learnsets = Map<number, Learnset>;
 
-// PokéAPI says Manaphy comes from Phione, though neither ever evolves
-const MANAPHY = 490;
-
-/** `from` is what each species evolves from: it keeps what that knew. */
-export function decodeLearnsets(
-  raw: RawLearnsets,
-  from?: Map<number, number>
-): Learnsets {
-  const sets: Learnsets = new Map(
+export function decodeLearnsets(raw: RawLearnsets): Learnsets {
+  return new Map(
     Object.entries(raw).map(([id, [levels, machine, egg, other]]) => {
       const level = new Map<number, number>();
       for (let i = 0; i < levels.length; i += 2) {
@@ -345,13 +354,4 @@ export function decodeLearnsets(
       ];
     })
   );
-  const pass = (id: number): Set<number> | undefined => {
-    const before = id === MANAPHY ? 0 : (from?.get(id) ?? 0);
-    const all = sets.get(id)?.all;
-    const earlier = before && pass(before);
-    if (all && earlier) for (const move of earlier) all.add(move);
-    return all ?? (earlier || undefined);
-  };
-  for (const id of sets.keys()) pass(id);
-  return sets;
 }

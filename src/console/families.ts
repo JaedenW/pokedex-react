@@ -25,13 +25,21 @@ const LOADERS: Record<Family, () => Promise<Own>> = {
 
 const loaded = new Map<Family, Promise<Own>>();
 
-/** One console's screens, fetched once; a failed fetch can be tried again. */
+const failed = new Set<Family>();
+/** Lets what failed be fetched again. Until then it stays failed: a fresh
+    promise each time it is drawn would ask for it without end. */
+export function retryFamilies() {
+  failed.forEach((family) => loaded.delete(family));
+  failed.clear();
+}
+
+/** One console's screens, fetched once. */
 export function loadFamily(family: Family) {
   let own = loaded.get(family);
   if (!own) {
     own = LOADERS[family]();
     loaded.set(family, own);
-    own.catch(() => loaded.delete(family));
+    own.catch(() => failed.add(family));
   }
   return own;
 }

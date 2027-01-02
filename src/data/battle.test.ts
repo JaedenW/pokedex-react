@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import core from './index/core.json';
 import platinum from './index/games/platinum.json';
 import redBlue from './index/games/red-blue.json';
+import scarletViolet from './index/games/scarlet-violet.json';
 import learn from './index/learn/platinum.json';
 import {
   decodeGame,
@@ -19,12 +20,14 @@ import {
   damage,
   strike,
   typeGaps,
+  strongAgainst,
 } from './battle';
 
 const read = (raw: unknown, name: string) =>
   decodeGame(core as unknown as Core, raw as RawGame, name);
 const pt = read(platinum, 'platinum');
 const rb = read(redBlue, 'red-blue');
+const sv = read(scarletViolet, 'scarlet-violet');
 const learnsets = decodeLearnsets(learn as never);
 const mon = (game: GameIndex, slug: string) => game.monBySlug.get(slug)!;
 const move = (game: GameIndex, slug: string) => game.moveBySlug.get(slug)!;
@@ -207,6 +210,34 @@ describe('moves with rules of their own', () => {
     expect(move(pt, 'tackle').hits).toBeUndefined();
   });
 
+  it('counts hits only for a power that is known', () => {
+    const hit = (from: string, name: string, to: string) =>
+      strike(sv, mon(sv, from), move(sv, name), mon(sv, to))!;
+    const beatUp = hit('weavile', 'beat-up', 'gengar');
+    expect(beatUp.fixed).toBe('varies');
+    expect(beatUp.likely).toBeLessThan(
+      hit('weavile', 'night-slash', 'gengar').likely
+    );
+    expect(move(sv, 'tachyon-cutter').hits).toEqual([2, 2]);
+    expect(hit('archaludon', 'tachyon-cutter', 'sylveon').low).toBeGreaterThan(
+      hit('archaludon', 'flash-cannon', 'sylveon').low
+    );
+    // 20, 40 and 60 power, as good as one of 120
+    const axel = hit('weavile', 'triple-axel', 'milotic');
+    expect(axel.low).toBeGreaterThan(25);
+  });
+
+  it('never counts on a move that needs a set-up', () => {
+    const all = new Set(sv.moves.map((m) => m.id));
+    const learnset = { level: new Map(), machine: all, egg: all, all };
+    const names = answerTo(sv, mon(sv, 'weavile'), mon(sv, 'milotic'), {
+      learnset,
+    }).map((h) => h.move.slug);
+    expect(names).toContain('night-slash');
+    for (const slug of ['steel-roller', 'poltergeist', 'chloroblast'])
+      expect(names).not.toContain(slug);
+  });
+
   it('lets only what it is weak to through Wonder Guard', () => {
     const shedinja = mon(pt, 'shedinja');
     expect(pt.taken('water', shedinja)).toBe(0);
@@ -225,4 +256,10 @@ describe('moves with rules of their own', () => {
     expect(toss(rb)?.fixed).toBe('set');
     expect(toss(pt)).toBeNull();
   });
+});
+
+it('knows Freeze-Dry is strong against Water', () => {
+  const { moveBySlug } = sv;
+  expect(strongAgainst(sv, moveBySlug.get('freeze-dry')!)).toContain('water');
+  expect(strongAgainst(sv, moveBySlug.get('ice-beam')!)).not.toContain('water');
 });

@@ -64,6 +64,8 @@ const STAT_WORDS: [string, string][] = [
   ['hit points', 'hp'],
   ['base stat total', 'total'],
   ['stat total', 'total'],
+  ['total stats', 'total'],
+  ['total', 'total'],
   ['hp', 'hp'],
   ['health', 'hp'],
   ['attack', 'attack'],
@@ -170,7 +172,7 @@ const OF_MOVES: typeof SAYINGS = [
 
 const TYPE_WORD = `(${TYPES.join('|')})`;
 // "fire", "fire and water", "fire, water and ice"
-const TYPES_WORD = `${TYPE_WORD}(?:(?: ,)?(?: and)? ${TYPE_WORD})*`;
+const TYPES_WORD = `${TYPE_WORD}(?:(?: , and| ,| and) ${TYPE_WORD})*`;
 /** What two ranges have in common; null when that is nothing. */
 function overlap(one: string, other: string) {
   const [a, b] = [range(one), range(other)];
@@ -335,7 +337,7 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
     named.found.length === 1 &&
     !Object.keys(filters).length &&
     only(
-      /^(?:(?:what|who|which)(?: type)? is|tell me about|show me) (?:the )?(?:move |ability |pokemon )?@$|^what does (?:the )?(?:move |ability )?@ do$/
+      /^(?:(?:what|who|which)(?: type)? is|tell me about|show me) (?:the )?(?:move |ability |pokemon )?@$|^what does (?:the )?(?:move |ability )?@ do$|^(?:the )?@ (?:move|ability)$/
     )
   ) {
     const [[{ kind: of, slug }]] = named.found;
@@ -431,7 +433,12 @@ export function ask(question: string, vocabulary: Vocabulary): Answer {
   }
   if (Object.keys(filters).some((key) => MOVE_ONLY.has(key))) kind = 'moves';
   kind ??=
-    filters.type || STATS.some((s) => filters[s.id]) ? 'pokemon' : undefined;
+    filters.type ||
+    filters.gen ||
+    filters.total ||
+    STATS.some((s) => filters[s.id])
+      ? 'pokemon'
+      : undefined;
 
   take(/@/, () => undefined);
   take(

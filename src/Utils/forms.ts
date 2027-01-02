@@ -4,6 +4,7 @@
   appear in the middle of a battle.
 */
 export { FIRST_FORM_ID } from './games';
+export { formRegion, preEvolutionForm } from './formFamily';
 
 const BATTLE_ONLY =
   /-(mega|gmax|primal|eternamax|totem|busted|zen|ultra|ash|school|noice|hangry|gulping|gorging|hero|pirouette|blade|complete|stellar|terastal|sunny|rainy|snowy)(-|$)/;
@@ -30,38 +31,6 @@ export const formGeneration = (id: number) =>
   // Zygarde's 10% form was given a new id later on
   id === 10181 ? 7 : (FORM_GENERATIONS.find(([last]) => id <= last)?.[1] ?? 9);
 
-const REGION = /-(alola|galar|hisui|paldea)(-|$)/;
-
-/** The region a regional form is from, e.g. "alola". */
-export const formRegion = (name: string) => REGION.exec(name)?.[1];
-
 /** Whether to offer a form for a team, in a game that has these forms. */
 export const isFormOffered = (name: string, id: number, forms: Set<number>) =>
   isTeamForm(name) && forms.has(id);
-
-// species that only ever evolve from a particular form
-const EVOLVES_FROM_FORM: Record<string, string> = {
-  obstagoon: 'galar',
-  perrserker: 'galar',
-  sirfetchd: 'galar',
-  'mr-rime': 'galar',
-  cursola: 'galar',
-  runerigus: 'galar',
-  overqwil: 'hisui',
-  sneasler: 'hisui',
-  clodsire: 'paldea',
-  basculegion: 'white-striped',
-};
-
-/** Which of an earlier stage's varieties, default first, a Pokémon came from. */
-export function preEvolutionForm(name: string, varieties: string[]) {
-  const form =
-    formRegion(name) ??
-    Object.entries(EVOLVES_FROM_FORM).find(
-      ([species]) => name === species || name.startsWith(`${species}-`)
-    )?.[1];
-  return (
-    varieties.find((variety) => form && variety.endsWith(`-${form}`)) ??
-    varieties[0]
-  );
-}

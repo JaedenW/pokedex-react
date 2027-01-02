@@ -70,6 +70,8 @@ export default function TypePage() {
   const formCount = type.pokemon.length - speciesCount;
 
   const colour = typeColours[name] ?? '#68A090';
+  const absent =
+    (TYPES as readonly string[]).includes(name) && !existing.includes(name);
 
   return (
     <Page>
@@ -87,14 +89,16 @@ export default function TypePage() {
           </>
         }
         title={getDisplayName(name)}
-        subtitle={`${speciesCount} Pokémon${formCount ? `, ${formCount} more forms` : ''} and ${type.moves.length} moves`}
+        subtitle={`In every game together, ${speciesCount} Pokémon${formCount ? `, ${formCount} more forms` : ''} and ${type.moves.length} moves`}
         badges={
-          <Link
-            to={`/dex?kind=moves&type=${name}`}
-            className={buttonClass('primary', 'sm')}
-          >
-            Browse {getDisplayName(name)} moves
-          </Link>
+          !absent && (
+            <Link
+              to={`/dex?kind=moves&type=${name}`}
+              className={buttonClass('primary', 'sm')}
+            >
+              Browse {getDisplayName(name)} moves
+            </Link>
+          )
         }
         media={
           typeIconUrl(name) && (
@@ -108,16 +112,14 @@ export default function TypePage() {
         }
       />
 
-      {game &&
-        (TYPES as readonly string[]).includes(name) &&
-        !existing.includes(name) && (
-          <p className="mb-4 frame px-5 py-3 t-body">
-            <strong>
-              {versionGroupLabel(game)} has no {getDisplayName(name)} type.
-            </strong>{' '}
-            It arrived in {formatGeneration(type.generation.name)}.
-          </p>
-        )}
+      {game && absent && (
+        <p className="mb-4 frame px-5 py-3 t-body">
+          <strong>
+            {versionGroupLabel(game)} has no {getDisplayName(name)} type.
+          </strong>{' '}
+          It arrived in {formatGeneration(type.generation.name)}.
+        </p>
+      )}
 
       <div className="pairs mb-6">
         {SIDES.map(({ title, rows }) => (

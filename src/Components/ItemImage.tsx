@@ -14,6 +14,14 @@ export default function ItemImage({
 }) {
   const [failed, setFailed] = React.useState<string>();
 
+  // it may be there once the connection is back
+  React.useEffect(() => {
+    if (!failed) return;
+    const again = () => setFailed(undefined);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [failed]);
+
   if (failed === name) {
     return (
       <span

@@ -14,10 +14,10 @@ import {
   useEvolutionChain,
   usePokemon,
 } from '../api/pokeapi';
-import type { GameIndex, Mon } from '../data/decode';
+import { placesOf, type GameIndex, type Mon, type Place } from '../data/decode';
 import { useGameIndex } from '../data/load';
 import { neighbours } from '../data/neighbours';
-import { asForm, useMyTeam } from '../data/team';
+import { asForm, isHere, useMyTeam } from '../data/team';
 import { STATS } from '../data/filters';
 import { useGame } from '../Hooks/useGame';
 import { dialogOpen } from '../Hooks/useDialog';
@@ -68,6 +68,25 @@ function lineTo(link: ChainLink, name: string): ChainLink[] | null {
   return null;
 }
 
+const PlacesLine = ({ says, places }: { says: string; places: Place[] }) =>
+  places.length > 0 && (
+    <p className="mt-0.5 t-small text-muted">
+      {says}{' '}
+      {places.slice(0, 3).map((place, index) => (
+        <React.Fragment key={place.id}>
+          {index > 0 && ', '}
+          <Link
+            to={`/location/${place.slug}`}
+            className="font-bold text-link underline underline-offset-2"
+          >
+            {place.name}
+          </Link>
+        </React.Fragment>
+      ))}
+      {places.length > 3 && ` and ${places.length - 3} more`}
+    </p>
+  );
+
 function GetOne({
   game,
   mon,
@@ -87,7 +106,7 @@ function GetOne({
   const steps = line.flatMap((link, index) => {
     const step = game.monBySlug.get(link.species.name);
     if (!step) return []; // it came later than this game
-    const places = game.places.filter((place) => place.mons.includes(step));
+    const places = placesOf(game, step);
     const before = line[index - 1]?.species.name;
     const from = before && game.monBySlug.get(before);
     const ways = from
@@ -99,14 +118,14 @@ function GetOne({
           regions
         ).ways.map((way) => (way.form ? `${way.text} (${way.form})` : way.text))
       : [];
-    return [{ step, places, from, ways }];
+    return [{ step, ...places, from, ways }];
   });
   const shown = steps.length
     ? steps
     : [
         {
           step: mon,
-          places: game.places.filter((place) => place.mons.includes(mon)),
+          ...placesOf(game, mon),
           from: undefined,
           ways: [],
         },
@@ -114,7 +133,7 @@ function GetOne({
 
   return (
     <ol className="grid gap-3">
-      {shown.map(({ step, places, from, ways }) => (
+      {shown.map(({ step, wild, given, from, ways }) => (
         <li key={step.id} className="flex items-center gap-3 row p-3 pr-4">
           <Link to={`/pokemon/${step.slug}`} aria-label={step.name}>
             <PokemonSprite id={step.form} className="size-20" />
@@ -132,32 +151,19 @@ function GetOne({
                 {ways.length ? `: ${ways.join(', or ')}` : ' evolves'}
               </p>
             )}
-            {places.length > 0 && (
-              <p className="mt-0.5 t-small text-muted">
-                Lives at{' '}
-                {places.slice(0, 3).map((place, index) => (
-                  <React.Fragment key={place.id}>
-                    {index > 0 && ', '}
-                    <Link
-                      to={`/location/${place.slug}`}
-                      className="font-bold text-link underline underline-offset-2"
-                    >
-                      {place.name}
-                    </Link>
-                  </React.Fragment>
-                ))}
-                {places.length > 3 && ` and ${places.length - 3} more`}
-              </p>
-            )}
-            {!from && !places.length && (
+            <PlacesLine says="Lives at" places={wild} />
+            <PlacesLine says="Given or traded at" places={given} />
+            {!from && !wild.length && !given.length && (
               <p className="mt-0.5 t-small text-muted">
                 {!selected
                   ? 'Choose a game to see where it lives.'
-                  : !game.places.length
-                    ? 'Nobody has recorded where this one lives.'
-                    : step.baby
-                      ? 'Hatches from an Egg.'
-                      : 'Not found in the wild in this game.'}
+                  : !game.name
+                    ? `Not in ${versionGroupLabel(selected)}.`
+                    : !game.places.length
+                      ? 'Nobody has recorded where this one lives.'
+                      : step.baby
+                        ? 'Hatches from an Egg.'
+                        : 'Not found in the wild in this game.'}
               </p>
             )}
           </div>
@@ -317,25 +323,41 @@ function NotHere({ mon, pokemon }: { mon: Mon; pokemon: Pokemon | undefined }) {
       )
     ),
   ].sort(compareVersionGroups);
-  const near = games.at(-1);
+  // the next to have it, or the last that did
+  const near =
+    games.find((name) => compareVersionGroups(name, game ?? '') > 0) ??
+    games.at(-1);
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 frame px-5 py-3">
-      <p className="min-w-0 flex-[1_1_14rem] t-body">
-        <strong>
-          {mon.name} is not in {versionGroupLabel(game ?? '')}.
-        </strong>{' '}
-        This is how it is elsewhere.
-      </p>
-      <button
-        type="button"
-        onClick={() => void chooseGame(near ?? null)}
-        className={buttonClass('primary', 'sm')}
-      >
-        {`Read it in ${gameInWords(near ?? null)}`}
-      </button>
-    </div>
+    <Notice
+      says={`${mon.name} is not in ${versionGroupLabel(game ?? '')}.`}
+      action={`Switch to ${gameInWords(near ?? null)}`}
+      onAction={() => void chooseGame(near ?? null)}
+    />
   );
 }
+
+const Notice = ({
+  says,
+  action,
+  onAction,
+}: {
+  says: string;
+  action: string;
+  onAction: () => void;
+}) => (
+  <div className="mb-5 flex flex-wrap items-center justify-between gap-3 frame px-5 py-3">
+    <p className="min-w-0 flex-[1_1_14rem] t-body">
+      <strong>{says}</strong> This is how it is elsewhere.
+    </p>
+    <button
+      type="button"
+      onClick={onAction}
+      className={buttonClass('primary', 'sm')}
+    >
+      {action}
+    </button>
+  </div>
+);
 
 const Neighbour = ({ mon, by }: { mon: Mon | undefined; by: -1 | 1 }) =>
   mon && (
@@ -384,6 +406,7 @@ function Entry({
   ).data;
   // what the page is about: the game's own form, or the one chosen
   const shown = pokemon && formName !== own ? asForm(game, mon, pokemon) : mon;
+  const here = !elsewhere && isHere(game, shown);
   const tab = EXTRAS.find((t) => t.id === params.get('tab'))?.id ?? null;
   useDocumentTitle(mon.name);
 
@@ -445,6 +468,13 @@ function Entry({
   return (
     <Page>
       {elsewhere && <NotHere mon={mon} pokemon={pokemon} />}
+      {!elsewhere && !here && (
+        <Notice
+          says={`${shown.name} is not in ${versionGroupLabel(game.name ?? '')}.`}
+          action={`Show ${mon.name} as it is there`}
+          onAction={() => setParam('form', null)}
+        />
+      )}
       <Screen name="entry" mon={mon} />
       <div
         onTouchStart={onTouchStart}
@@ -456,7 +486,7 @@ function Entry({
           mon={mon}
           species={species}
           pokemon={pokemon}
-          elsewhere={elsewhere}
+          here={here}
         />
       </div>
 
@@ -482,7 +512,7 @@ function Entry({
               <TeamNote game={game} mon={shown} />
             </React.Suspense>
           </PartBoundary>
-          {!elsewhere && (
+          {here && (
             <Link
               to={`/battle/${shown === mon || !formName ? mon.slug : formName}`}
               className={buttonClass('secondary', 'md', 'mt-4')}

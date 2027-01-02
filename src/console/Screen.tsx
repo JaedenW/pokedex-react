@@ -3,17 +3,23 @@ import { PartBoundary } from '../Components/ErrorBoundary';
 import type { GameMove, Mon, Place } from '../data/decode';
 import { useTheme } from '../theme/ThemeProvider';
 import type { Family, GameDesign } from '../theme/games';
-import { isFamily, loadFamily } from './families';
+import { isFamily, loadFamily, retryFamilies } from './families';
 
 let loading: Promise<typeof import('./Console')> | undefined;
 
-/** What draws the screens, fetched once; a failed fetch can be tried again. */
+let missed = false;
+/** What draws the screens, fetched once; `retry` tries a failed fetch again. */
 function loadConsole() {
   if (!loading) {
     loading = import('./Console');
-    loading.catch(() => (loading = undefined));
+    loading.catch(() => (missed = true));
   }
   return loading;
+}
+function retry() {
+  if (missed) loading = undefined;
+  missed = false;
+  retryFamilies();
 }
 function Console(props: ScreenProps & { design: GameDesign }) {
   const { default: Drawn } = React.use(loadConsole());
@@ -34,9 +40,12 @@ export interface Answer {
   name: string;
   note?: string;
   type?: string;
+  /** What there is to say of it, at more length */
+  about?: string;
 }
 export type ScreenProps =
   | { name: 'dex'; mons?: Mon[]; empty?: string }
+  | { name: 'list'; title: string; rows: Answer[]; empty?: string }
   | { name: 'entry'; mon: Mon }
   | { name: 'team'; mons: Mon[] }
   | {
@@ -98,7 +107,7 @@ export default function Screen(props: ScreenProps) {
   // alongside the rest rather than after it
   loadFamily(design.family).catch(() => {});
   return (
-    <PartBoundary resetKey={props.name}>
+    <PartBoundary resetKey={`${props.name}|${design.family}`} onReset={retry}>
       <React.Suspense fallback={<Dark family={design.family} />}>
         <Console {...props} design={design} />
       </React.Suspense>

@@ -121,12 +121,8 @@ const hasSprites = (sprites: Record<string, unknown> | undefined) =>
 
 /** A game's place in time; sprites are filed under pairs and single games. */
 function releaseOrder(game: string) {
-  const name = game.replace(
-    'omegaruby-alphasapphire',
-    'omega-ruby-alpha-sapphire'
-  );
   const first = VERSION_ORDER.findIndex(
-    (version) => name === version || name.startsWith(`${version}-`)
+    (version) => game === version || game.startsWith(`${version}-`)
   );
   return first < 0 ? VERSION_ORDER.length : first;
 }

@@ -1,3 +1,4 @@
+import { useGoBack, useLedFrom } from '../Hooks/useVisited';
 import {
   createContext,
   useContext,
@@ -7,6 +8,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  type MouseEvent,
 } from 'react';
 import {
   homeRenderUrl,
@@ -89,16 +91,17 @@ export const T = ({ children, c, r, ...spot }: Spot & { r?: number }) => (
 const LETTER: Record<GameDesign['family'], number> = {
   gb: 1,
   gbc: 1,
-  gba: 0.44,
+  gba: 0.455,
   gamecube: 0.57,
   ds: 0.47,
   bw: 0.46,
   '3ds': 0.59,
-  switch: 0.57,
+  switch: 0.6,
   hisui: 0.505,
 };
 /** The Game Boy's letters are all one width, and the pixelled ones nearly so. */
-const EVEN = new Set<GameDesign['family']>(['gb', 'gbc', 'gba', 'ds']);
+const EVEN = new Set<GameDesign['family']>(['gb', 'gbc']);
+const PIXELLED = new Set<GameDesign['family']>(['gba', 'ds']);
 const widthOf = (letter: string) =>
   /[mw]/i.test(letter)
     ? 1.5
@@ -131,7 +134,16 @@ export const lengthOf = (
   size *
   (EVEN.has(family)
     ? words.length
-    : [...words].reduce((sum, letter) => sum + widthOf(letter), 0));
+    : [...words].reduce(
+        (sum, letter) =>
+          sum +
+          (PIXELLED.has(family)
+            ? /[mw]/i.test(letter)
+              ? 1.35
+              : 1
+            : widthOf(letter)),
+        0
+      ));
 
 /** Smaller letters for a name its place is too short for. */
 export function fitted(
@@ -173,6 +185,20 @@ export function Name({
   );
 }
 
+/** What a battle says, a line for each half, neither running off the end. */
+export function Says({ lines, w }: { lines: [string, string]; w: number }) {
+  const { design } = useWorld();
+  return lines.map((line, index) => (
+    <span
+      key={index}
+      className="cut block"
+      style={fitted(line, w, design.family)}
+    >
+      {line || '\u00a0'}
+    </span>
+  ));
+}
+
 /** The cursor, in a place of its own so that nothing moves when it does. */
 export const Arrow = ({ on = true }: { on?: boolean }) => (
   <i aria-hidden="true" className={cn('arw', !on && 'off')} />
@@ -200,6 +226,8 @@ interface Press extends Spot {
   /** The cursor has come to it */
   onPoint?: () => void;
   label?: string;
+  /** Before it leads there */
+  onFollow?: (event: MouseEvent<HTMLAnchorElement>) => void;
   /** Its place in a list the arrow keys move through */
   row?: number;
   pressed?: boolean;
@@ -213,6 +241,7 @@ export function K({
   to,
   onPress,
   onPoint,
+  onFollow,
   label,
   row,
   pressed,
@@ -232,7 +261,7 @@ export function K({
     style: at(spot),
   };
   return to ? (
-    <Link to={to} {...shared}>
+    <Link to={to} onClick={onFollow} {...shared}>
       {children}
     </Link>
   ) : (
@@ -246,6 +275,13 @@ export function K({
       {children}
     </button>
   );
+}
+
+/** To the page that led here, as it was left; to `to` when none did. */
+export function BackKey({ to, ...props }: Press & { to: string }) {
+  const page = useLedFrom(to);
+  const goBack = useGoBack();
+  return <K {...props} to={page} onFollow={(event) => goBack(event, page)} />;
 }
 
 /** A game's picture of a Pokémon, with its feet at (x, y). */

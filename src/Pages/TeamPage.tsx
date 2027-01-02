@@ -1,5 +1,10 @@
 import React from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import {
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useSearchParams,
+} from 'react-router';
 import {
   idFromUrl,
   moveIndexPath,
@@ -11,10 +16,10 @@ import { coverFor, effectLabel, typeGaps } from '../data/battle';
 import type { GameIndex, Mon } from '../data/decode';
 import { currentTeam, saveTeam, useTeams } from '../data/teams';
 import { useGameIndex } from '../data/load';
-import { isHere, useTeammates } from '../data/team';
+import { matesIn, pageOf, useTeammates, type Teammate } from '../data/team';
 import { useSelection } from '../Utils/selection';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
-import { focusIsLost } from '../Hooks/useDialog';
+import { useFocusAfter } from '../Hooks/useFocusAfter';
 import { announce } from '../Utils/announce';
 import ErrorBoundary, { PartBoundary } from '../Components/ErrorBoundary';
 import {
@@ -77,20 +82,20 @@ function verdict(game: GameIndex, mons: Mon[]) {
 }
 
 function Tiles({
-  mons,
+  mates,
   full,
   onAdd,
 }: {
-  mons: Mon[];
+  mates: Teammate[];
   full: boolean;
   onAdd: () => void;
 }) {
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-      {mons.map((mon) => (
+      {mates.map(({ member, mon }) => (
         <li key={mon.form}>
           <Link
-            to={`/pokemon/${mon.slug}`}
+            to={pageOf({ member, mon })}
             style={typeStyle(mon.types[0])}
             className="type-tile flex h-full min-h-52 flex-col rounded-frame p-4 transition hover:brightness-105 max-[25rem]:px-3"
           >
@@ -185,14 +190,13 @@ function TeamView({
   const label = versionGroupLabel(selected);
   const [picking, setPicking] = React.useState(false);
   const [closer, setCloser] = React.useState(false);
-  const [cleared, setCleared] = React.useState<TeamMember[]>([]);
+  // the team before the last one was taken off, or all of them
+  const [before, setBefore] = React.useState<TeamMember[]>([]);
   const [copied, setCopied] = React.useState<'done' | 'failed' | null>(null);
   const copyTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   React.useEffect(() => () => clearTimeout(copyTimer.current), []);
 
-  const here = useTeammates(game, members).filter(({ mon }) =>
-    isHere(game, mon)
-  );
+  const here = matesIn(game, useTeammates(game, members));
   const mons = here.map(({ mon }) => mon);
   const roster = React.useMemo(
     () =>
@@ -208,17 +212,7 @@ function TeamView({
   useDocumentTitle('Your team');
 
   // moving or removing a member can take the button that did it away
-  const focusAfter = React.useRef<string[]>(undefined);
-  React.useEffect(() => {
-    const ids = focusAfter.current;
-    if (!ids) return;
-    focusAfter.current = undefined;
-    if (!focusIsLost()) return;
-    ids
-      .map((id) => document.getElementById(id))
-      .find(Boolean)
-      ?.focus();
-  }, [members]);
+  const focusAfter = useFocusAfter(members);
 
   async function copyLink() {
     const link = new URL('/team', window.location.href);
@@ -238,10 +232,7 @@ function TeamView({
   }
 
   function shift(name: string, direction: -1 | 1) {
-    focusAfter.current = [
-      `${direction < 0 ? 'earlier' : 'later'}-${name}`,
-      TEAM_LIST,
-    ];
+    focusAfter(`${direction < 0 ? 'earlier' : 'later'}-${name}`, TEAM_LIST);
     update((current) => {
       const index = current.findIndex((m) => m.name === name);
       const target = index + direction;
@@ -255,13 +246,15 @@ function TeamView({
   function remove(name: string) {
     const index = members.findIndex((m) => m.name === name);
     const next = members[index + 1] ?? members[index - 1];
-    focusAfter.current = [next ? `remove-${next.name}` : '', 'add-pokemon'];
+    focusAfter(next ? `remove-${next.name}` : '', 'add-pokemon');
+    setBefore(members);
+    announce(`${getDisplayName(name)} is off your team`);
     update((current) => current.filter((m) => m.name !== name));
   }
 
   const add = (name: string) => {
-    setCleared([]); // a new team has been started
-    focusAfter.current = ['add-pokemon', TEAM_LIST];
+    setBefore([]); // the team has moved on
+    focusAfter('add-pokemon', TEAM_LIST);
     update((current) =>
       current.some((m) => m.name === name) || current.length >= MAX_TEAM
         ? current
@@ -323,17 +316,32 @@ function TeamView({
                 {copied === 'done' ? 'Copied' : 'Copy link'}
               </button>
             )}
-            {(members.length > 0 || cleared.length > 0) && (
+            {before.length > 0 && (
               <button
                 type="button"
+                id="undo"
                 onClick={() => {
-                  // the same button brings the team back
-                  setCleared(members);
-                  update(() => (members.length ? [] : cleared));
+                  focusAfter('clear');
+                  setBefore([]);
+                  update(() => before);
                 }}
                 className={buttonClass('secondary', 'md')}
               >
-                {members.length ? 'Clear' : 'Undo clear'}
+                {members.length ? 'Undo remove' : 'Undo clear'}
+              </button>
+            )}
+            {members.length > 0 && (
+              <button
+                type="button"
+                id="clear"
+                onClick={() => {
+                  focusAfter('undo');
+                  setBefore(members);
+                  update(() => []);
+                }}
+                className={buttonClass('secondary', 'md')}
+              >
+                Clear
               </button>
             )}
           </div>
@@ -345,7 +353,7 @@ function TeamView({
 
       <div className="mt-6">
         <Tiles
-          mons={mons}
+          mates={here}
           full={members.length >= MAX_TEAM}
           onAdd={() => setPicking(true)}
         />
@@ -353,21 +361,24 @@ function TeamView({
 
       {mons.length > 0 && (
         <>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link to="/battle" className={buttonClass('primary', 'md')}>
-              <SwordsIcon className="size-5" />
-              Try this team in a battle
-            </Link>
-          </div>
+          {/* battles use the team that is kept */}
+          {!shared && (
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Link to="/battle" className={buttonClass('primary', 'md')}>
+                <SwordsIcon className="size-5" />
+                Try this team in a battle
+              </Link>
+            </div>
+          )}
 
-          <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_1.25fr]">
+          <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
             {worst && (
               <section>
                 <Heading
                   title={`Who could cover ${getDisplayName(worst.type)}`}
                   note={`In ${label}, and strong enough to keep up`}
                 />
-                <ul className="grid gap-3">
+                <ul className="grid grid-cols-1 gap-3">
                   {fixes.map((mon) => (
                     <li key={mon.id} className="flex items-center gap-2">
                       <MonRow
@@ -508,6 +519,12 @@ function TeamView({
         inGame={inGame}
         gameForms={game.forms}
         taken={members.map((m) => m.name)}
+        // one the game has in a form of its own goes by either name
+        isTaken={(id) => {
+          const form = game.mon.get(id)?.form ?? id;
+          return mons.some((mon) => mon.form === form);
+        }}
+        numberOf={(id) => game.mon.get(id)?.number ?? 0}
         onPick={(name) => {
           add(name);
           setPicking(false);
@@ -537,6 +554,7 @@ function SharedTeam({ game }: { game: string }) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [, startTransition] = React.useTransition();
+  const { chooseGame } = useSelection();
   const speciesIndex = useApi<NamedAPIResourceList>(speciesIndexPath);
   const formIndex = useApi<NamedAPIResourceList>(pokemonIndexPath);
   const moveIndex = useApi<NamedAPIResourceList>(moveIndexPath);
@@ -595,7 +613,9 @@ function SharedTeam({ game }: { game: string }) {
         })
       }
       replaces={Boolean(kept) && kept !== serializeTeam(team)}
-      shared={() => {
+      shared={async () => {
+        // it is kept under its game, so that has to be the one in use
+        if (!(await chooseGame(game))) return;
         saveTeam(game, serializeTeam(team));
         announce('Kept as your team');
         void navigate('/team');
@@ -603,6 +623,9 @@ function SharedTeam({ game }: { game: string }) {
     />
   );
 }
+
+/** The link that the site was opened with, once its game has been chosen. */
+let followed: string | undefined;
 
 export default function TeamPage() {
   const [params, setParams] = useSearchParams();
@@ -612,9 +635,18 @@ export default function TeamPage() {
     gameParam && Object.hasOwn(GAME_DESIGNS, gameParam) ? gameParam : undefined;
   const hasTeam = params.has('team');
 
-  // a shared link's game becomes the selected game
+  // a shared link's game becomes the selected game; coming back to one later
+  // must not undo what has been chosen since
+  const { key, search } = useLocation();
+  const back = useNavigationType() === 'POP';
+  const [returning] = React.useState(
+    // the first page opened has no key of its own
+    () => back && (key !== 'default' || followed === search)
+  );
   React.useEffect(() => {
-    if (linked) void chooseGame(linked);
+    if (!linked || returning) return;
+    followed = search;
+    void chooseGame(linked);
     // once is enough: left there, it would undo a game chosen later
     if (gameParam && !hasTeam) {
       setParams(
@@ -631,7 +663,12 @@ export default function TeamPage() {
   if (hasTeam) {
     return (
       <Page>
-        <SharedTeam game={linked ?? selected ?? DEFAULT_GAME} />
+        <SharedTeam
+          game={
+            (returning ? (selected ?? linked) : (linked ?? selected)) ??
+            DEFAULT_GAME
+          }
+        />
       </Page>
     );
   }

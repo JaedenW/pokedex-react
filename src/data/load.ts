@@ -48,7 +48,14 @@ const learnFile = (game: string | null) => {
 
 export interface More {
   categories: string[];
-  items: [slug: string, name: string, category: number, cost: number][];
+  items: [
+    slug: string,
+    name: string,
+    category: number,
+    cost: number,
+    /** A bit for each generation it is in, or 0 where that isn't known */
+    generations: number,
+  ][];
   natures: [slug: string, up: number, down: number][];
   abilityText: Record<string, string>;
 }
@@ -56,6 +63,13 @@ export type Dexes = Record<
   string,
   { region: string | null; entries: number[] }
 >;
+
+/** Whether an item is in a game; every one is in all of them together. */
+export const hasItem = (
+  game: { name: string | null; generation: number },
+  generations: number
+) =>
+  !game.name || !generations || Boolean(generations & (1 << game.generation));
 
 export const useCore = () => useSuspenseQuery(fileQuery<Core>('core')).data;
 /** The rest, without the gaps PokeAPI has in its items: no name, or listed twice. */
@@ -131,30 +145,23 @@ export const fetchGame = (client: QueryClient, game: string | null) =>
   ]);
 
 const learnt = new WeakMap<RawLearnsets, Learnsets>();
-const decodeOnce = (core: Core, raw: RawLearnsets) => {
+const decodeOnce = (raw: RawLearnsets) => {
   let sets = learnt.get(raw);
-  if (!sets)
-    learnt.set(
-      raw,
-      (sets = decodeLearnsets(
-        raw,
-        new Map(core.species.map(([id, , , , from]) => [id, from]))
-      ))
-    );
+  if (!sets) learnt.set(raw, (sets = decodeLearnsets(raw)));
   return sets;
 };
 /** What everything learns in a game; undefined until it has loaded. */
 export function useLearnsets(game: string | null, wanted = true) {
-  const core = useCore();
   const file = learnFile(game);
   const { data, isError } = useQuery({
     ...fileQuery<RawLearnsets>(file ?? 'none'),
     enabled: wanted && file !== null,
   });
   return {
-    learnsets: useMemo(() => data && decodeOnce(core, data), [core, data]),
+    learnsets: useMemo(() => data && decodeOnce(data), [data]),
     /** This game's moves aren't recorded, or couldn't be fetched */
     missing: file === null || isError,
+    failed: isError,
   };
 }
 

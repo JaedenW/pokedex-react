@@ -20,11 +20,13 @@ import { useSelection } from '../Utils/selection';
 import { PartBoundary } from '../Components/ErrorBoundary';
 import { ChevronRightIcon } from '../Components/Icons';
 import PokemonSprite from '../Components/PokemonSprite';
+import { strongAgainst } from '../data/battle';
 import { usePageBefore } from '../Components/Shell';
 import {
   damageClassIn,
   metaIn,
   moveHistory,
+  moveEffectIn,
   moveValuesIn,
 } from '../Utils/history';
 import { STAT_LABELS } from '../Utils/stats';
@@ -32,7 +34,6 @@ import { typeColours } from '../Utils/typeColours';
 import {
   compareVersionGroups,
   englishEffect,
-  englishFlavorText,
   englishName,
   firstEnglish,
   formatGeneration,
@@ -240,7 +241,7 @@ function InThisGame({ slug }: { slug: string }) {
   const from = before && game.monBySlug.get(before.name);
   const attacks = move.damageClass !== 'status' && move.power > 1;
   const same = from?.types.includes(move.type);
-  const strong = game.types.filter((t) => game.effect(move.type, [t]) > 1);
+  const strong = strongAgainst(game, move);
   const immune = game.types.filter((t) => !game.effect(move.type, [t]));
   const learners = learnsets
     ? game.roster.filter((mon) => learnsets.get(mon.id)?.all.has(move.id))
@@ -317,7 +318,7 @@ function InThisGame({ slug }: { slug: string }) {
                 to={`/pokemon/${mon.slug}`}
                 aria-label={mon.name}
                 data-tip={mon.name}
-                className="flex items-center justify-center row p-1 transition hover:bg-sunken"
+                className="flex items-center justify-center row row-hover p-1 transition"
               >
                 <PokemonSprite id={mon.form} className="size-14" />
               </Link>
@@ -356,10 +357,10 @@ export default function MovePage() {
   const { game, generation } = useGame();
   const values = moveValuesIn(move, game);
   const damageClass = damageClassIn(move, values.type.name, generation);
-  const effect = englishEffect(move.effect_entries);
-  const description = effect
-    ? effectText(effect.effect, values.effect_chance)
-    : englishFlavorText(move.flavor_text_entries).at(-1)?.flavor_text;
+  const description = effectText(
+    moveEffectIn(move, game).full ?? '',
+    values.effect_chance
+  );
   const meta = metaIn(move.meta, move.effect_chance, values.effect_chance);
   const ailment =
     meta && !['none', 'unknown'].includes(meta.ailment.name)

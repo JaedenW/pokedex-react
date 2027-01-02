@@ -1,13 +1,24 @@
+import { currentTeam, saveTeam, useTeams } from '../../data/teams';
 import React from 'react';
 import type { GameIndex, Mon } from '../../data/decode';
 import { STATS } from '../../data/filters';
 import { cn } from '../../Utils/cn';
 import { englishName, firstEnglish, formLabel } from '../../Utils/text';
-import { memberTypesInGeneration } from '../../Utils/teamPlan';
+import {
+  MAX_TEAM,
+  memberTypesInGeneration,
+  parseTeam,
+  serializeTeam,
+} from '../../Utils/teamPlan';
+import { useFocusAfter } from '../../Hooks/useFocusAfter';
+import { announce } from '../../Utils/announce';
+import { useSelection } from '../../Utils/selection';
 import { officialArtworkUrl, pokemonSpriteUrl } from '../../api/sprites';
 import FallbackImage from '../FallbackImage';
 import {
+  CheckIcon,
   CompareIcon,
+  PlusIcon,
   PokeballOutline,
   SoundIcon,
   SparkleIcon,
@@ -94,6 +105,45 @@ export function bestAt(game: GameIndex, mon: Mon) {
   }.`;
 }
 
+/** Puts it on the team for the selected game, or opens the team. */
+function OnTeam({ name, label }: { name: string; label: string }) {
+  const { game } = useSelection();
+  const members = parseTeam(useTeams()[game ?? ''] ?? null);
+  const on = members.some((member) => member.name === name);
+  const focusAfter = useFocusAfter(on);
+  if (!game) return null;
+  const look = buttonClass('secondary', 'md', 'max-sm:px-3!');
+  if (on || members.length >= MAX_TEAM) {
+    return (
+      <Link to="/team" id="on-team" className={look}>
+        {on ? (
+          <>
+            <CheckIcon className="size-5" />
+            On your team
+          </>
+        ) : (
+          'Your team is full'
+        )}
+      </Link>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        focusAfter('on-team');
+        const now = parseTeam(currentTeam(game));
+        saveTeam(game, serializeTeam([...now, { name, moves: [] }]));
+        announce(`${label} is on your team`);
+      }}
+      className={look}
+    >
+      <PlusIcon className="size-5" />
+      Add to team
+    </button>
+  );
+}
+
 /**
  * The top of a Pokémon's page. All but its extras come from the game's index,
  * so it is there at once; the rest fills in.
@@ -103,14 +153,14 @@ export default function PokemonHero({
   mon,
   species,
   pokemon,
-  elsewhere,
+  here,
 }: {
   game: GameIndex;
   mon: Mon;
   species: PokemonSpecies | undefined;
   pokemon: Pokemon | undefined;
-  /** The selected game doesn't have it */
-  elsewhere: boolean;
+  /** The selected game has it, in the form shown */
+  here: boolean;
 }) {
   const [shiny, setShiny] = React.useState(false);
   const shownForm = pokemon && pokemon.id !== mon.form ? pokemon : undefined;
@@ -124,7 +174,8 @@ export default function PokemonHero({
   const picture = shownForm?.id ?? mon.form;
   // the console above shows it already, but not every form of it
   const pictured = !useDrawn() || shiny || Boolean(shownForm);
-  const praise = shownForm ? null : bestAt(game, mon);
+  // against the others in a game, so only in one that has it
+  const praise = shownForm || !here ? null : bestAt(game, mon);
 
   return (
     <article
@@ -190,8 +241,8 @@ export default function PokemonHero({
             />
           </div>
         )}
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap md:self-start">
-          {!elsewhere && (
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap md:self-start max-sm:[&>:last-child:nth-child(odd)]:col-span-2">
+          {here && (
             <>
               <Link
                 to={`/battle/${address}`}
@@ -209,6 +260,7 @@ export default function PokemonHero({
               </Link>
             </>
           )}
+          {here && <OnTeam name={address} label={name} />}
           {canPlayOgg && <CryButton url={pokemon?.cries.latest ?? undefined} />}
           <button
             type="button"

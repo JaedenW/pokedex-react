@@ -132,7 +132,7 @@ export default function Arena({
   waiting: boolean;
 }) {
   const fight = useFight(foe, fighters, game);
-  const { me, hits, at, who, used, left, says } = fight;
+  const { me, hits, at, who, used, left, says, restart } = fight;
   const hpOf = (mon: Mon) => battleStats(mon.stats, game.generation)[0];
 
   return (
@@ -169,7 +169,8 @@ export default function Arena({
               {says.join(' ')}
               {used &&
                 left < 1 &&
-                ` ${foe.name} has ${Math.max(0, Math.round(100 * left))}% left.`}
+                left > 0 &&
+                ` ${foe.name} has ${Math.ceil(100 * left)}% left.`}
             </span>
           </p>
           {hits.length ? (
@@ -180,8 +181,7 @@ export default function Arena({
                   <li key={hit.move.id}>
                     <button
                       type="button"
-                      aria-pressed={on}
-                      onClick={() => (on ? fight.again() : fight.attack(index))}
+                      onClick={() => fight.attack(index)}
                       style={typeStyle(hit.move.type)}
                       className={cn(
                         'type-tile flex h-full min-h-20 w-full items-center gap-3 rounded-row px-4 py-3 text-left transition ring-inset hover:brightness-105',
@@ -209,9 +209,7 @@ export default function Arena({
             </ul>
           ) : (
             <p className="t-body text-muted">
-              {waiting
-                ? 'Working out its moves…'
-                : `${me.name} has no attack to use.`}
+              {waiting ? 'Working out its moves…' : fight.none}
             </p>
           )}
           {fighters.length > 1 && (
@@ -239,6 +237,19 @@ export default function Arena({
             </div>
           )}
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              // stays in place, so that the focus does
+              aria-disabled={!restart}
+              onClick={restart}
+              className={buttonClass(
+                'primary',
+                'md',
+                'aria-disabled:cursor-default aria-disabled:opacity-50'
+              )}
+            >
+              Start again
+            </button>
             <Link to="/battle" className={buttonClass('secondary', 'md')}>
               Change opponent
             </Link>

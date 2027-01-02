@@ -46,7 +46,7 @@ export function Panel({
   return (
     <section id={id} className={cn('frame', className)}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:gap-y-6 sm:px-6 sm:pt-5">
           {title && (
             <h2 className="inline-flex items-center gap-2 t-h3 text-ink game:key game:key-primary game:px-4 game:py-1">
               {title}
@@ -60,6 +60,7 @@ export function Panel({
         className={cn(
           'p-4 sm:p-6',
           Boolean(title || actions) && 'pt-3 sm:pt-4',
+          Boolean(actions) && 'sm:pt-6',
           bodyClassName
         )}
       >
@@ -127,9 +128,11 @@ export function ShowMore({
     onMore();
     requestAnimationFrame(() => {
       if (ref.current?.isConnected) return;
-      list?.children[shown]
-        ?.querySelector<HTMLElement>('a, button')
-        ?.focus({ preventScroll: true });
+      const added = list?.children[shown] as HTMLElement | undefined;
+      const to = added?.querySelector<HTMLElement>('a, button') ?? added;
+      // one still loading has nothing to press yet, but can hold the focus
+      if (to === added) added?.setAttribute('tabindex', '-1');
+      to?.focus({ preventScroll: true });
     });
   }
 
@@ -206,16 +209,19 @@ export function Chip({
   children,
   colour,
   className,
+  disabled,
 }: {
   active: boolean;
   onClick: () => void;
   children: ReactNode;
   colour?: string;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
+      disabled={disabled}
       aria-pressed={active}
       onClick={onClick}
       style={
@@ -228,7 +234,7 @@ export function Chip({
           : undefined
       }
       className={cn(
-        'inline-flex h-10 max-w-full shrink-0 items-center key px-4 t-small font-bold whitespace-nowrap transition',
+        'inline-flex h-10 max-w-full shrink-0 items-center key px-4 t-small font-bold whitespace-nowrap transition disabled:opacity-45',
         active ? 'key-primary' : 'key-plain text-ink hover:brightness-105',
         className
       )}
@@ -376,17 +382,28 @@ export function SearchInput({
   placeholder,
   className,
   label,
+  first = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   className?: string;
   label: string;
+  /** Ready to type into, except where that would bring up a keyboard */
+  first?: boolean;
 }) {
+  const box = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    if (!first || !window.matchMedia('(pointer: fine)').matches) return;
+    // after the dialog it is in has taken the focus
+    const frame = requestAnimationFrame(() => box.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [first]);
   return (
     <div className={cn('relative', className)}>
       <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted" />
       <input
+        ref={box}
         type="search"
         aria-label={label}
         value={value}
@@ -456,12 +473,15 @@ export function Modal({
   label,
   children,
   className,
+  search = false,
 }: {
   open: boolean;
   onClose: () => void;
   label: string;
   children: ReactNode;
   className?: string;
+  /** It opens with a search, which stays where it is as the results change */
+  search?: boolean;
 }) {
   const overlayRef = React.useRef<HTMLDivElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
@@ -484,7 +504,8 @@ export function Modal({
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
         className={cn(
-          'absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col overflow-hidden rounded-t-3xl border-(length:--frame-border) border-b-0 border-frame bg-page shadow-2xl outline-none sm:inset-x-auto sm:top-[8vh] sm:bottom-auto sm:left-1/2 sm:w-[min(52rem,calc(100%-3rem))] sm:-translate-x-1/2 sm:rounded-frame sm:border-b-(length:--frame-border)',
+          search && 'max-sm:h-[88dvh]',
+          'absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col overflow-hidden rounded-t-3xl border-(length:--frame-border) border-b-0 border-frame bg-page shadow-2xl outline-none sm:inset-x-auto sm:top-[8vh] sm:bottom-auto sm:left-1/2 sm:w-[min(52rem,calc(100%-3rem))] sm:-translate-x-1/2 sm:rounded-frame sm:border-b-(length:--frame-border)',
           className
         )}
       >

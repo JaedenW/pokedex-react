@@ -1,3 +1,4 @@
+import { useGoBack } from '../Hooks/useVisited';
 import { unescapePart } from '../Utils/unescape';
 import type { ComponentProps, ReactNode } from 'react';
 import {
@@ -46,6 +47,7 @@ function Trail() {
   ];
   const last = steps.length - 1;
   const back = steps[last - 1];
+  const goBack = useGoBack();
 
   return (
     <nav aria-label="Where you are" className="min-w-0 flex-1 overflow-hidden">
@@ -67,7 +69,7 @@ function Trail() {
               <PlainLink
                 to={back.to}
                 aria-label={`Back to ${back.label}`}
-                onClick={settleAddress}
+                onClick={(event) => goBack(event, back.to)}
                 className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-on-bar/10 sm:hidden"
               >
                 <BackIcon className="size-5" />
@@ -79,7 +81,7 @@ function Trail() {
               // this page is only named here; its trail stays as it is
               onClick={(event) => {
                 if (index === last) event.preventDefault();
-                else settleAddress(); // what was just typed is for Back
+                else goBack(event, step.to);
               }}
               className={cn(
                 'inline-flex h-10 min-w-0 items-center gap-1 rounded-full px-3 t-small font-bold',
@@ -239,7 +241,9 @@ export function useAskKeys() {
       if (!wanted || dialogOpen()) return;
       event.preventDefault();
       if (window.location.pathname === '/ask') {
-        document.querySelector<HTMLInputElement>('#ask')?.focus();
+        const box = document.querySelector<HTMLInputElement>('#ask');
+        box?.focus();
+        box?.select(); // so that typing asks something new
       } else void navigate('/ask');
     }
     window.addEventListener('keydown', onKeyDown);
@@ -252,5 +256,7 @@ export function usePageBefore() {
   const [params] = useSearchParams();
   const before = trailOf(params).at(-1);
   const name = before && /^\/pokemon\/([^/?]+)/.exec(before)?.[1];
-  return name ? { to: before, name: unescapePart(name) } : null;
+  if (!name) return null;
+  const form = new URLSearchParams(before.split('?')[1]).get('form');
+  return { to: before, name: unescapePart(name), form };
 }

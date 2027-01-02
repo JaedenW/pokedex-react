@@ -1,3 +1,4 @@
+import { idFromUrl } from '../api/pokeapi';
 import { useParams } from 'react-router';
 import Link from '../Components/Link';
 import { useAbility } from '../api/pokeapi';
@@ -9,10 +10,10 @@ import PokemonLinkGrid from '../Components/PokemonLinkGrid';
 import { Page, Panel, Prose } from '../Components/ui';
 import { useGameIndex } from '../data/load';
 import { generationNumber } from '../Utils/games';
+import { abilityEffectIn, hasAbilities } from '../Utils/history';
 import { useSelection } from '../Utils/selection';
 import {
   englishEffect,
-  englishFlavorText,
   englishName,
   formatGeneration,
   versionGroupLabel,
@@ -26,14 +27,28 @@ export default function AbilityPage() {
   const { game: selected } = useSelection();
   const game = useGameIndex(selected);
   const came = generationNumber(ability.generation.name);
-  const held = game.mons.some((mon) =>
-    mon.abilities.some(({ slug }) => slug === ability.name)
-  );
+  const holders = game.mons.flatMap((mon) => {
+    const has = mon.abilities.find(({ slug }) => slug === ability.name);
+    return has
+      ? [
+          {
+            pokemon: { name: mon.slug, url: `/pokemon/${mon.form}/` },
+            badge: has.hidden ? 'Hidden' : undefined,
+          },
+        ]
+      : [];
+  });
+  const held = holders.length > 0;
+  const shown = selected && held ? holders : [];
+  const known = new Set(shown.map(({ pokemon }) => idFromUrl(pokemon.url)));
+  const others = ability.pokemon
+    .filter(({ pokemon }) => !known.has(idFromUrl(pokemon.url)))
+    .map(({ pokemon, is_hidden }) => ({
+      pokemon,
+      badge: is_hidden ? 'Hidden' : undefined,
+    }));
 
-  const effect = englishEffect(ability.effect_entries);
-  const description =
-    effect?.effect ||
-    englishFlavorText(ability.flavor_text_entries).at(-1)?.flavor_text;
+  const { short, full } = abilityEffectIn(ability, selected);
 
   return (
     <Page>
@@ -50,24 +65,34 @@ export default function AbilityPage() {
           </>
         }
         title={title}
-        subtitle={effect?.short_effect}
+        subtitle={short}
       />
 
-      {selected && came > game.generation && (
+      {selected &&
+        came > game.generation &&
+        hasAbilities(selected, game.generation) && (
+          <NotInGame>
+            This ability came after {versionGroupLabel(selected)}.
+          </NotInGame>
+        )}
+      {selected && !hasAbilities(selected, game.generation) ? (
         <NotInGame>
-          This ability came after {versionGroupLabel(selected)}.
+          Pokémon have no abilities in {versionGroupLabel(selected)}.
         </NotInGame>
-      )}
-      {selected && came <= game.generation && !held && (
-        <NotInGame>
-          No Pokémon has this ability in its usual form in{' '}
-          {versionGroupLabel(selected)}.
-        </NotInGame>
+      ) : (
+        selected &&
+        came <= game.generation &&
+        !held && (
+          <NotInGame>
+            No Pokémon has this ability in its usual form in{' '}
+            {versionGroupLabel(selected)}.
+          </NotInGame>
+        )
       )}
 
       <div className="pairs mb-4">
         <Panel title="What it does">
-          <Prose>{description || 'No description available.'}</Prose>
+          <Prose>{full || 'No description available.'}</Prose>
         </Panel>
         <GameTextPanel entries={ability.flavor_text_entries} />
       </div>
@@ -87,15 +112,28 @@ export default function AbilityPage() {
         </Panel>
       )}
 
-      <Panel title={`${ability.pokemon.length} Pokémon have this ability`}>
-        <PokemonLinkGrid
-          items={ability.pokemon.map(({ pokemon, is_hidden }) => ({
-            pokemon,
-            badge: is_hidden ? 'Hidden' : undefined,
-          }))}
-          emptyTitle="No Pokémon have this ability"
-        />
-      </Panel>
+      {shown.length > 0 && (
+        <Panel
+          title={`${shown.length} Pokémon ${shown.length === 1 ? 'has' : 'have'} it in ${versionGroupLabel(selected ?? '')}`}
+          className="mb-4"
+        >
+          <PokemonLinkGrid items={shown} />
+        </Panel>
+      )}
+      {(others.length > 0 || !shown.length) && (
+        <Panel
+          title={
+            shown.length
+              ? `${others.length} more ${others.length === 1 ? 'has' : 'have'} it in other games`
+              : `${others.length} Pokémon ${others.length === 1 ? 'has' : 'have'} this ability${selected ? ' in other games' : ''}`
+          }
+        >
+          <PokemonLinkGrid
+            items={others}
+            emptyTitle="No Pokémon have this ability"
+          />
+        </Panel>
+      )}
     </Page>
   );
 }

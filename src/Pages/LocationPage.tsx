@@ -37,16 +37,28 @@ function Residents({ slug }: { slug: string }) {
       </p>
     );
   }
+  const live = place.mons.length - place.given.size;
   return (
     <section className="mb-10">
       <Heading
-        title={`${place.mons.length} Pokémon live here`}
+        title={
+          live
+            ? `${live} Pokémon ${live > 1 ? 'live' : 'lives'} here`
+            : 'Given or traded here'
+        }
         note={`In ${versionGroupLabel(selected)}`}
       />
       <ul className="grid gap-3 sm:grid-cols-2">
         {place.mons.map((mon) => (
           <li key={mon.id}>
-            <MonRow mon={mon} />
+            <MonRow
+              mon={mon}
+              note={
+                live && place.given.has(mon)
+                  ? 'Given or traded here'
+                  : undefined
+              }
+            />
           </li>
         ))}
       </ul>
@@ -81,7 +93,9 @@ export default function LocationPage() {
         ?.scrollIntoView({ block: 'start' });
     align();
     const page = new ResizeObserver(align);
-    page.observe(document.querySelector('main') ?? document.body);
+    // what scrolls keeps its size: it is what is in it that grows
+    for (const part of document.querySelector('main')?.children ?? [])
+      page.observe(part);
     const moves = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
     const stop = () => {
       page.disconnect();

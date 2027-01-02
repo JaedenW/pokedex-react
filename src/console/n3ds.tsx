@@ -5,6 +5,7 @@ import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
 import { Backdrop } from '../Components/Backdrop';
 import {
+  BackKey,
   B,
   Chip,
   Glass,
@@ -132,9 +133,9 @@ export function Dex({ mons }: { mons: Mon[] }) {
           >
             ▼
           </K>
-          <K to="/games" x={222} y={3} w={90} h={24} c="ybt">
+          <BackKey to="/games" x={222} y={3} w={90} h={24} c="ybt">
             Back
-          </K>
+          </BackKey>
         </Foot>
       </Lower>
     </div>
@@ -237,7 +238,7 @@ export function Entry({ mon }: { mon: Mon }) {
   const pages = [
     [
       'Habitat',
-      place?.name ?? 'Unrecorded',
+      place?.name ?? (game.places.length ? 'Not in the wild' : 'Unrecorded'),
       place ? `/location/${place.slug}` : `/pokemon/${mon.slug}?tab=locations`,
     ],
     ['Moves', 'All it can learn', `/dex?kind=moves&learner=${mon.slug}`],
@@ -268,9 +269,9 @@ export function Entry({ mon }: { mon: Mon }) {
           </K>
         ))}
         <Foot>
-          <K to="/dex" x={222} y={3} w={90} h={24} c="ybt">
+          <BackKey to="/dex" x={222} y={3} w={90} h={24} c="ybt">
             Back
-          </K>
+          </BackKey>
         </Foot>
       </Lower>
     </div>
@@ -392,9 +393,9 @@ export function Battle({ fight }: { fight: Fight }) {
           </B>
         )}
         <B x={0} y={216} w={400} h={24} c="yft">
-          <T x={14} y={2} c="w">
+          <Name x={14} y={2} w={372} c="w">
             {says.join(' ')}
-          </T>
+          </Name>
         </B>
       </Upper>
       <Lower c="xy yb">
@@ -442,13 +443,13 @@ export function Battle({ fight }: { fight: Fight }) {
             Send in another
           </K>
         ) : (
-          <K to="/team" x={10} y={192} w={190} h={38} c="ybt big">
-            Your team
+          <K to={fight.next.to} x={10} y={192} w={190} h={38} c="ybt big">
+            {fight.next.label}
           </K>
         )}
-        <K to="/battle" x={208} y={192} w={102} h={38} c="ybt big">
+        <BackKey to="/battle" x={208} y={192} w={102} h={38} c="ybt big">
           Back
-        </K>
+        </BackKey>
       </Lower>
     </div>
   );

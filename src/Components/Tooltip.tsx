@@ -60,7 +60,7 @@ export default function Tooltip() {
       ref={ref}
       popover="manual"
       aria-hidden="true"
-      className="pointer-events-none fixed inset-auto m-0 max-w-64 rounded-[min(var(--row-radius),0.625rem)] border-0 bg-strong px-2.5 py-1.5 t-small font-bold text-on-strong"
+      className="pointer-events-none fixed inset-auto m-0 max-w-64 rounded-[min(var(--row-corner,var(--row-radius)),0.625rem)] border-0 bg-strong px-2.5 py-1.5 t-small font-bold text-on-strong"
     />
   );
 }

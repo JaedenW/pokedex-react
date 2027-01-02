@@ -1,6 +1,8 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
 import type { GameMove, Mon, Place } from '../data/decode';
+import { strongAgainst } from '../data/battle';
+import { dealsFixedDamage } from '../Utils/teamPlan';
 import { useLearnsets } from '../data/load';
 import type { Family } from '../theme/games';
 import { getDisplayName } from '../Utils/text';
@@ -189,6 +191,8 @@ interface Key {
   to?: string;
   onPress?: () => void;
   name: string;
+  /** When the name is only a sign */
+  label?: string;
   pressed?: boolean;
   off?: boolean;
 }
@@ -291,8 +295,8 @@ const turning = ({
 }): Key[] =>
   pages > 1
     ? [
-        { name: '◀', onPress: () => turn(-1) },
-        { name: '▶', onPress: () => turn(1) },
+        { name: '◀', label: 'Previous page', onPress: () => turn(-1) },
+        { name: '▶', label: 'Next page', onPress: () => turn(1) },
       ]
     : [];
 
@@ -305,18 +309,31 @@ export function PlaceScreen({ place }: { place: Place }) {
   const across = w2 < 200 ? 1 : 2;
   const book = usePages(place.mons, down * across);
   const wide = (w2 - PAD * (across + 1)) / across;
-  const two = place.mons.slice(0, 2);
+  const live = place.mons.filter((mon) => !place.given.has(mon));
+  const met = live.length ? live : place.mons;
+  const two = met.slice(0, 2);
+  const does = live.length
+    ? two.length > 1
+      ? 'live here'
+      : 'lives here'
+    : two.length > 1
+      ? 'are given here'
+      : 'is given here';
   return (
     <Pair>
       <Face>
         <Field mons={two} />
         <Sign>{place.name}</Sign>
         <Say>
-          {`${two.map((mon) => up(mon.name)).join(' and ')} ${two.length > 1 ? 'live' : 'lives'} here${place.mons.length > 2 && kit.top[0] > 200 ? `, with ${place.mons.length - 2} more` : ''}.`}
+          {`${two.map((mon) => up(mon.name)).join(' and ')} ${does}${met.length > 2 && kit.top[0] > 200 ? `, with ${met.length - 2} more` : ''}.`}
         </Say>
       </Face>
       <Face low>
-        <Bar low title="Wild Pokémon" note={String(place.mons.length)} />
+        <Bar
+          low
+          title={live.length ? 'Wild Pokémon' : 'Pokémon'}
+          note={String(place.mons.length)}
+        />
         {book.shown.map((mon, k) => (
           <K
             key={mon.form}
@@ -374,7 +391,7 @@ export function MoveScreen({ move }: { move: GameMove }) {
   const book = usePages(learners, cols * rows);
   const strong =
     move.power > 1 && move.damageClass !== 'status'
-      ? game.types.filter((type) => game.effect(move.type, [type]) > 1)
+      ? strongAgainst(game, move)
       : [];
   const facts = [
     ['Power', move.power > 1 ? move.power : '-'],
@@ -423,7 +440,11 @@ export function MoveScreen({ move }: { move: GameMove }) {
               ? 'Strong against'
               : move.power > 1
                 ? 'Nothing is weak to it'
-                : 'Does no set damage'}
+                : move.damageClass === 'status'
+                  ? 'Deals no damage'
+                  : dealsFixedDamage(move.slug)
+                    ? 'Takes a set amount'
+                    : 'Its power varies'}
           </span>
           {strong.map((type) => (
             <span key={type} className="cut">
@@ -599,6 +620,93 @@ export function CompareScreen({ mons }: { mons: Mon[] }) {
           keys={[
             { name: 'Team', to: '/team' },
             { name: 'Dex', to: '/dex' },
+          ]}
+        />
+      </Face>
+    </Pair>
+  );
+}
+
+/* ---------- A list of anything else ---------- */
+
+export function ListScreen({
+  title,
+  rows,
+  empty = 'Nothing by that name.',
+}: {
+  title: string;
+  rows: Answer[];
+  /** Why there is nothing on it */
+  empty?: string;
+}) {
+  const { up } = useWorld();
+  const kit = useKit();
+  const [w, h] = kit.top;
+  const [w2, h2] = kit.low;
+  const fits = Math.floor((h2 - kit.key - PAD * 3 + 1) / kit.row);
+  const cursor = useCursor(rows, fits);
+  const one = cursor.item;
+  return (
+    <Pair>
+      <Face>
+        <Bar
+          title={title}
+          note={rows.length ? String(rows.length) : undefined}
+        />
+        <B
+          x={PAD}
+          y={kit.bar + PAD}
+          w={w - PAD * 2}
+          h={h - kit.bar - PAD * 2}
+          c="cm-win cm-lines cm-about"
+        >
+          {one ? (
+            <>
+              <b>{up(one.name)}</b>
+              {one.type && <Chip type={one.type} />}
+              {one.about && <span className="wrap">{one.about}</span>}
+            </>
+          ) : (
+            <span className="wrap">{empty}</span>
+          )}
+        </B>
+      </Face>
+      <Face low>
+        <div {...cursor.keys}>
+          {cursor.rows.map(({ item, index }, k) => (
+            <K
+              key={item.to}
+              row={index}
+              to={item.to}
+              onPoint={() => cursor.point(index)}
+              x={PAD}
+              y={PAD + k * kit.row}
+              w={w2 - PAD * 2}
+              h={kit.row - 1}
+              c={`cm-row ${index === cursor.at ? 'on' : ''}`}
+            >
+              <span
+                className="cut"
+                style={fitted(
+                  up(item.name),
+                  roomFor(kit.family, w2 - PAD * 2, item.note ?? ''),
+                  kit.family
+                )}
+              >
+                {up(item.name)}
+              </span>
+              <span>{item.note}</span>
+            </K>
+          ))}
+        </div>
+        <Keys
+          keys={[
+            ...turning({
+              pages: Math.ceil(rows.length / fits),
+              turn: (by) => cursor.step(by * fits),
+            }),
+            { name: 'Dex', to: '/dex' },
+            { name: 'Ask', to: '/ask' },
           ]}
         />
       </Face>

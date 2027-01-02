@@ -1,4 +1,5 @@
 import React from 'react';
+import { useFocusAfter } from '../Hooks/useFocusAfter';
 import { useNavigate, useParams } from 'react-router';
 import type { GameIndex, GameMove, Mon } from '../data/decode';
 import {
@@ -14,6 +15,7 @@ import {
   type Kind,
 } from '../data/filters';
 import {
+  hasItem,
   useCore,
   useOneDex,
   useGameIndex,
@@ -25,7 +27,8 @@ import { useKeepInRow } from '../Hooks/useKeepInRow';
 import { useLoadMoreOnVisible } from '../Hooks/useLoadMoreOnVisible';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
 import { useVisibleCount } from '../Hooks/useVisibleCount';
-import { GUIDE_GROUPS } from '../Utils/guide';
+import { GUIDE_GROUPS, GUIDE_RESOURCES } from '../Utils/guide';
+import { closest } from '../data/ask';
 import { useSelection } from '../Utils/selection';
 import { hasAbilities } from '../Utils/history';
 import { matches } from '../Utils/search';
@@ -48,7 +51,7 @@ import {
 } from '../Components/ui';
 import SelectBox, { type Choice } from '../Components/Select';
 import PlacesList from '../Components/PlacesList';
-import Screen from '../console/Screen';
+import Screen, { type Answer as ConsoleAnswer } from '../console/Screen';
 
 type AnyKind = (typeof DEX_PARTS)[number]['id'];
 // they say where to look, or what led here, and are not filters
@@ -166,7 +169,7 @@ function MonList({
       ? `${stat} ${statOf(mon, sort)}`
       : sort === 'total'
         ? `Stats ${mon.total}`
-        : `No. ${String(mon.number || mon.id).padStart(3, '0')}`;
+        : `${mon.number ? 'No.' : 'National'} ${String(mon.number || mon.id).padStart(3, '0')}`;
   return (
     <>
       {look === 'game' ? (
@@ -239,18 +242,23 @@ function Narrow({
   filters,
   game,
   set,
+  count,
 }: {
   kind: Kind;
   filters: Filters;
   game: GameIndex;
   set: (key: string, value: string | null) => void;
+  /** How many are left; unknown while that is worked out */
+  count: number | undefined;
 }) {
   const { eggGroups } = useCore();
   const picked = (filters.type ?? '').split(',').filter(Boolean);
+  // nothing is of three types at once
+  const enough = kind === 'pokemon' && picked.length > 1;
   const toggle = (type: string) => {
     const next = picked.includes(type)
       ? picked.filter((t) => t !== type)
-      : [...picked, type].slice(kind === 'pokemon' ? -2 : -6);
+      : [...picked, type];
     set('type', next.join(',') || null);
   };
   const select = (
@@ -293,6 +301,7 @@ function Narrow({
             active={picked.includes(type)}
             colour={typeStyleColour(type)}
             onClick={() => toggle(type)}
+            disabled={enough && !picked.includes(type)}
             className="justify-center px-2!"
           >
             {getDisplayName(type)}
@@ -376,6 +385,24 @@ function Narrow({
           </>
         )}
       </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            const results = document.getElementById('results');
+            results?.scrollIntoView({ block: 'start' });
+            results?.focus({ preventScroll: true });
+          }}
+          className={buttonClass('primary', 'md')}
+        >
+          {count === undefined
+            ? 'Show the list'
+            : `Show ${count} ${kind !== 'moves' ? 'Pokémon' : count === 1 ? 'move' : 'moves'}`}
+        </button>
+        {enough && (
+          <p className="t-small text-muted">A Pokémon has two types at most.</p>
+        )}
+      </div>
     </div>
   );
 }
@@ -385,16 +412,26 @@ const typeStyleColour = (type: string) =>
 
 /** What stands in the way, and a way round it. */
 function Nothing({
+  kind,
   filters,
   game,
   clear,
 }: {
+  kind: Kind;
   filters: Filters;
   game: GameIndex;
   clear: (without: Filters) => void;
 }) {
   const { chooseGame } = useSelection();
   const tokens = tokensOf(filters, game);
+  const q = filters.q?.trim() ?? '';
+  const near =
+    tokens.length === 1 && q
+      ? closest(
+          q,
+          (kind === 'moves' ? game.moves : game.mons).map(({ name }) => name)
+        )
+      : [];
   // each game numbers its own, so there is no list of every game's
   if (filters.by && !game.name)
     return (
@@ -407,8 +444,26 @@ function Nothing({
       </EmptyState>
     );
   return (
-    <EmptyState title="Nothing fits all of that">
+    <EmptyState
+      title={
+        near.length
+          ? 'Did you mean'
+          : tokens.length > 1
+            ? 'Nothing fits all of that'
+            : 'Nothing like that here'
+      }
+    >
       <span className="mt-3 flex flex-wrap justify-center gap-2">
+        {near.map((name) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => clear({ ...filters, q: name })}
+            className={buttonClass('primary', 'sm')}
+          >
+            {name}
+          </button>
+        ))}
         {tokens.map((token) => (
           <button
             key={token.key}
@@ -416,14 +471,16 @@ function Nothing({
             onClick={() => clear(token.without)}
             className={buttonClass('secondary', 'sm')}
           >
-            Without “{token.label}”
+            {/* what was typed has quotes of its own */}
+            Without{' '}
+            {token.key.startsWith('q-') ? token.label : `“${token.label}”`}
           </button>
         ))}
         {game.name && (
           <button
             type="button"
             onClick={() => void chooseGame(null)}
-            className={buttonClass('primary', 'sm')}
+            className={buttonClass(near.length ? 'secondary' : 'primary', 'sm')}
           >
             Look in the {NATIONAL_DEX}
           </button>
@@ -475,21 +532,14 @@ function NameList({
   );
 }
 
-function OtherKind({
-  kind,
-  filters,
-  game,
-  listKey,
-}: {
-  kind: Exclude<Kind, 'pokemon' | 'moves' | 'types'>;
-  filters: Filters;
-  game: GameIndex;
-  listKey: string;
-}) {
+type OtherKinds = 'abilities' | 'items' | 'natures';
+
+/** What an ability, an item or a nature is listed as. */
+function useOtherRows(kind: AnyKind, filters: Filters, game: GameIndex) {
   const { abilities } = useCore();
   const more = useMore();
   const q = filters.q ?? '';
-  const rows = React.useMemo(() => {
+  return React.useMemo(() => {
     if (kind === 'abilities') {
       return abilities
         .filter(([, , , gen]) => gen <= game.generation)
@@ -502,10 +552,11 @@ function OtherKind({
     }
     if (kind === 'items') {
       return more.items
-        .map(([slug, name, category, cost]) => ({
+        .map(([slug, name, category, cost, generations]) => ({
           to: `/item/${slug}`,
           name,
           item: slug,
+          generations,
           category: more.categories[category],
           note: [
             getDisplayName(more.categories[category]),
@@ -517,9 +568,11 @@ function OtherKind({
         .filter(
           (row) =>
             matches(q, row.name) &&
+            hasItem(game, row.generations) &&
             (!filters.category || row.category === filters.category)
         );
     }
+    if (kind !== 'natures') return [];
     return more.natures
       .map(([slug, up, down]) => ({
         to: `/guide/nature/${slug}`,
@@ -538,6 +591,82 @@ function OtherKind({
           (!filters.down || row.down === filters.down)
       );
   }, [kind, abilities, more, game, q, filters]);
+}
+
+/** What every kind but the Pokémon themselves looks like on a console. */
+function OtherScreen({
+  kind,
+  filters,
+  game,
+  moves,
+  title,
+  empty,
+}: {
+  kind: AnyKind;
+  filters: Filters;
+  game: GameIndex;
+  moves: GameMove[];
+  title: string;
+  empty: string | undefined;
+}) {
+  const others = useOtherRows(kind, filters, game);
+  const q = filters.q ?? '';
+  const rows = React.useMemo((): ConsoleAnswer[] => {
+    switch (kind) {
+      case 'moves':
+        return moves.map((move) => ({
+          to: `/move/${move.slug}`,
+          name: move.name,
+          note: String(move.power > 1 ? move.power : '-'),
+          type: move.type,
+          about: moveFacts(move),
+        }));
+      case 'types':
+        return game.types.map((type) => {
+          const strong = game.types.filter((t) => game.effect(type, [t]) > 1);
+          return {
+            to: `/type/${type}`,
+            name: getDisplayName(type),
+            type,
+            about: strong.length
+              ? `Strong against ${strong.map((t) => getDisplayName(t)).join(', ')}.`
+              : 'Strong against nothing.',
+          };
+        });
+      case 'places':
+        return game.places
+          .filter((place) => matches(q, place.name))
+          .map((place) => ({
+            to: `/location/${place.slug}`,
+            name: place.name,
+            note: String(place.mons.length),
+            about: place.mons.map((mon) => mon.name).join(', '),
+          }));
+      case 'more':
+        return GUIDE_RESOURCES.map(({ id, title, blurb }) => ({
+          to: `/guide/${id}`,
+          name: title,
+          about: blurb,
+        }));
+      default:
+        return others.map(({ to, name, note }) => ({ to, name, about: note }));
+    }
+  }, [kind, moves, game, q, others]);
+  return <Screen name="list" title={title} rows={rows} empty={empty} />;
+}
+
+function OtherKind({
+  kind,
+  filters,
+  game,
+  listKey,
+}: {
+  kind: OtherKinds;
+  filters: Filters;
+  game: GameIndex;
+  listKey: string;
+}) {
+  const rows = useOtherRows(kind, filters, game);
 
   if (kind === 'abilities' && !hasAbilities(game.name, game.generation)) {
     return game.generation < 3 ? (
@@ -547,6 +676,13 @@ function OtherKind({
     ) : (
       <EmptyState title="No abilities here">
         Pokémon do without them in this game.
+      </EmptyState>
+    );
+  }
+  if (kind === 'natures' && game.generation < 3) {
+    return (
+      <EmptyState title="No natures yet">
+        They arrived in Generation III.
       </EmptyState>
     );
   }
@@ -589,8 +725,8 @@ function NameChoices({
     )
   ) : (
     <>
-      {choice('up', 'Raises any stat', stats('Raises'))}
-      {choice('down', 'Lowers any stat', stats('Lowers'))}
+      {choice('up', 'Raises any', stats('Raises'))}
+      {choice('down', 'Lowers any', stats('Lowers'))}
     </>
   );
 }
@@ -730,31 +866,53 @@ function Dex() {
       { replace }
     );
   }
-  const hasTools = kind !== 'more' && kind !== 'types';
+  const hasTools =
+    kind !== 'more' &&
+    kind !== 'types' &&
+    // nothing to look through in a game without them
+    !(kind === 'abilities' && !hasAbilities(game.name, game.generation)) &&
+    !(kind === 'natures' && game.generation < 3);
   const spare =
     kind === 'pokemon' &&
     !filters.all &&
+    !filters.q && // a search looks through them all as it is
     game.roster.length < whole.mons.length;
   const named = tokens.filter((token) => !token.key.startsWith('q-'));
   const chips = named.length > 0 || spare || (pokedex && kind === 'pokemon');
+  const focusAfter = useFocusAfter(
+    [pokedex, ...named.map(({ key }) => key)].join()
+  );
   const clear = (without: Filters) =>
     go(kind, { ...without, ...(sorted && { sort: sorted }) }, true);
 
+  // why the console has nothing to show
+  const quiet = !(isList && waiting)
+    ? undefined
+    : !missing
+      ? 'Looking…'
+      : selected
+        ? 'Nobody has recorded what they learn here.'
+        : 'Choose a game first.';
+
   return (
     <Page>
-      <Screen
-        name="dex"
-        mons={isList && kind === 'pokemon' ? mons : undefined}
-        empty={
-          !(isList && waiting)
-            ? undefined
-            : !missing
-              ? 'Looking…'
-              : selected
-                ? 'Nobody has recorded what they learn here.'
-                : 'Choose a game first.'
-        }
-      />
+      {kind === 'pokemon' ? (
+        <Screen name="dex" mons={mons} empty={quiet} />
+      ) : (
+        <OtherScreen
+          kind={kind}
+          filters={shownFilters}
+          game={game}
+          moves={moves}
+          title={DEX_PARTS.find((k) => k.id === kind)?.label ?? ''}
+          empty={
+            quiet ??
+            (kind === 'places' && !game.places.length
+              ? 'Nobody has recorded its places.'
+              : undefined)
+          }
+        />
+      )}
       <div
         ref={rowRef}
         className="-mx-1 mb-6 flex scroll-row gap-2 p-1"
@@ -827,17 +985,27 @@ function Dex() {
             )}
           </div>
         )}
+        {narrowing && isList && (
+          <Narrow
+            kind={kind}
+            filters={filters}
+            game={game}
+            set={setParam}
+            count={waiting || isPending ? undefined : count}
+          />
+        )}
         {hasTools && chips && (
           <div className="flex flex-wrap items-center gap-2">
             {pokedex && kind === 'pokemon' && (
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  focusAfter(`chip-${named[0]?.key}`, 'results');
                   void navigate(
                     { pathname: '/dex', search: params.toString() },
                     { replace: true }
-                  )
-                }
+                  );
+                }}
                 className={buttonClass('primary', 'sm', 'h-11 pr-3')}
               >
                 {dexName}
@@ -845,11 +1013,16 @@ function Dex() {
                 <span className="sr-only">, remove</span>
               </button>
             )}
-            {named.map((token) => (
+            {named.map((token, index) => (
               <button
                 key={token.key}
+                id={`chip-${token.key}`}
                 type="button"
-                onClick={() => clear(token.without)}
+                onClick={() => {
+                  const next = named[index + 1] ?? named[index - 1];
+                  focusAfter(next ? `chip-${next.key}` : '', 'results');
+                  clear(token.without);
+                }}
                 className={buttonClass('primary', 'sm', 'h-11 pr-3')}
               >
                 {token.label}
@@ -870,13 +1043,15 @@ function Dex() {
             )}
           </div>
         )}
-        {narrowing && isList && (
-          <Narrow kind={kind} filters={filters} game={game} set={setParam} />
-        )}
       </div>
 
       <div
-        className={cn('transition-opacity', isPending && 'opacity-60')}
+        id="results"
+        tabIndex={-1}
+        className={cn(
+          'transition-opacity outline-none',
+          isPending && 'opacity-60'
+        )}
         aria-busy={isPending}
       >
         {isList && waiting ? (
@@ -897,7 +1072,7 @@ function Dex() {
             </p>
           )
         ) : isList && !count ? (
-          <Nothing filters={filters} game={whole} clear={clear} />
+          <Nothing kind={kind} filters={filters} game={whole} clear={clear} />
         ) : kind === 'pokemon' ? (
           <MonList
             mons={mons}

@@ -19,12 +19,16 @@ export interface Fight {
   point: (index: number) => void;
   /** Sends out the next that could answer */
   swap: (() => void) | undefined;
-  /** Uses a move, to see what is left of the other */
+  /** Uses a move: what it takes adds up until the other faints */
   attack: (index: number) => void;
   /** One was used, and what came of it is being told */
   used: boolean;
-  /** Goes back to choosing */
+  /** Goes back to choosing, against a fresh one if it fainted */
   again: () => void;
+  /** From full health, once any has gone */
+  restart: (() => void) | undefined;
+  /** Where to go for someone to send in */
+  next: { to: string; label: string };
   /** Health left on the other side, 0 to 1 */
   left: number;
   /** Why there is no attack to choose */
@@ -41,8 +45,12 @@ export function useFight(
   up: (name: string) => string = (name) => name
 ): Fight {
   const { game: selected } = useSelection();
-  const { learnsets, missing } = useLearnsets(selected);
-  const [turn, setTurn] = useState({ who: 0, at: 0, used: false });
+  const { learnsets, missing, failed } = useLearnsets(selected);
+  // who could stand in for a team takes the moves to work out
+  const working = !learnsets && !missing;
+  const fresh = { used: false, dealt: 0 };
+  const [turn, setTurn] = useState({ who: 0, at: 0, ...fresh });
+  const over = turn.dealt >= 1;
   const who = turn.who % (fighters.length || 1);
   const fighter = fighters[who] as (typeof fighters)[number] | undefined;
   const hits = useMemo(
@@ -66,7 +74,6 @@ export function useFight(
   const at = Math.min(turn.at, Math.max(0, hits.length - 1));
   const hit = hits[at] as Hit | undefined;
   const name = fighter ? up(fighter.mon.name) : '';
-  const known = hit && !hit.fixed;
   // of a set amount, only whether it does anything matters
   const effect =
     !hit || hit.fixed === 'set'
@@ -80,6 +87,7 @@ export function useFight(
             : hit.fixed
               ? ''
               : `It takes ${percentOf(hit)}.`;
+  const choosing = { used: false, dealt: over ? 0 : turn.dealt };
   return {
     foe,
     me: fighter?.mon,
@@ -88,32 +96,57 @@ export function useFight(
     at,
     who,
     send: (index) =>
-      index !== who && setTurn({ who: index, at: 0, used: false }),
+      index !== who && setTurn({ who: index, at: 0, ...choosing }),
     point: (index) =>
-      index !== at && setTurn({ ...turn, at: index, used: false }),
+      index !== at && setTurn({ ...turn, at: index, ...choosing }),
     swap:
       fighters.length > 1
-        ? () => setTurn({ who: who + 1, at: 0, used: false })
+        ? () => setTurn({ who: who + 1, at: 0, ...choosing })
         : undefined,
-    attack: (index) => setTurn({ ...turn, at: index, used: true }),
+    attack: (index) => {
+      if (over) return setTurn({ ...turn, at: index, ...fresh });
+      const one = hits[index] as Hit | undefined;
+      const takes = one && !one.fixed ? (one.low + one.high) / 200 : 0;
+      setTurn({ ...turn, at: index, used: true, dealt: turn.dealt + takes });
+    },
     used: turn.used && Boolean(hit),
-    again: () => setTurn({ ...turn, used: false }),
-    left: turn.used && known ? 1 - (hit.low + hit.high) / 200 : 1,
+    again: () => setTurn({ ...turn, ...choosing }),
+    restart: turn.dealt ? () => setTurn({ ...turn, ...fresh }) : undefined,
+    next: selected
+      ? { to: '/team', label: 'Your team' }
+      : { to: '/games', label: 'Choose a game' },
+    left: Math.max(0, 1 - turn.dealt),
     none: !fighter
-      ? 'Start a team to see who could win.'
+      ? working
+        ? 'Looking…'
+        : selected
+          ? 'Start a team to see who could win.'
+          : 'Choose a game to see who could win.'
       : learnsets || fighter.moves?.length
         ? 'It has no attack to use.'
         : !selected
           ? 'Choose a game to see its attacks.'
-          : missing
-            ? 'Nobody has recorded its moves.'
-            : 'Looking…',
+          : failed
+            ? 'Its moves could not be loaded.'
+            : missing
+              ? 'Nobody has recorded its moves.'
+              : 'Looking…',
     says: !fighter
-      ? [`Wild ${up(foe.name)} appeared!`, 'Your team is empty.']
+      ? [
+          `Wild ${up(foe.name)} appeared!`,
+          working
+            ? ''
+            : selected
+              ? 'Your team is empty.'
+              : 'Choose a game to fight it.',
+        ]
       : !hit
         ? ['What will', `${name} do?`]
         : turn.used
-          ? [`${name} used ${hit.move.name}!`, effect]
+          ? [
+              `${name} used ${hit.move.name}!`,
+              over ? `${up(foe.name)} fainted!` : effect,
+            ]
           : ['What will', `${name} do?`],
   };
 }

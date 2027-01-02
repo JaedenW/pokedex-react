@@ -3,10 +3,11 @@ import type { GameIndex, Learnsets, Mon } from '../data/decode';
 import { STATS } from '../data/filters';
 import { currentTeam, saveTeam, useTeams } from '../data/teams';
 import { useGameIndex, useLearnsets } from '../data/load';
-import { isHere, speciesOf, useTeammates } from '../data/team';
+import { matesIn, pageOf, speciesOf, useTeammates } from '../data/team';
 import { alongside } from '../data/trail';
 import { effectLabel } from '../data/battle';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
+import { useFocusAfter } from '../Hooks/useFocusAfter';
 import { announce } from '../Utils/announce';
 import { cn } from '../Utils/cn';
 import { useSelection } from '../Utils/selection';
@@ -103,16 +104,23 @@ function Compare({
   mons,
   names,
   game,
+  focusAfter,
+  more,
 }: {
   mons: Mon[];
   /** What each is called in the address, which says which form it is */
   names: string[];
   game: GameIndex;
+  /** Where to go when what was pressed has gone */
+  focusAfter: (...ids: string[]) => void;
+  /** What comes straight after them */
+  more?: React.ReactNode;
 }) {
   const { game: selected } = useSelection();
   const { learnsets } = useLearnsets(selected);
   const linkTo = useLinkTo();
   const members = parseTeam(useTeams()[selected ?? ''] ?? null);
+  const focusAfterKeeping = useFocusAfter(members.length);
   const columns = {
     gridTemplateColumns: `repeat(${mons.length}, minmax(0, 1fr))`,
   };
@@ -152,13 +160,19 @@ function Compare({
             <PlainLink
               to={linkTo(names.filter((_, other) => other !== index))}
               replace
+              onClick={() => {
+                const next = names[index + 1] ?? names[index - 1];
+                focusAfter(next ? `column-${next}` : '', 'add-another');
+                announce(`${mon.name} taken out`);
+              }}
               aria-label={`Take ${mon.name} out`}
               className="absolute top-1 right-1 z-10 flex size-11 items-center justify-center rounded-full hover:bg-black/10"
             >
               <CloseIcon className="size-5" />
             </PlainLink>
             <Link
-              to={`/pokemon/${mon.slug}`}
+              id={`column-${names[index]}`}
+              to={pageOf({ member: { name: names[index], moves: [] }, mon })}
               className="flex w-full flex-col items-center"
             >
               <Art
@@ -178,6 +192,7 @@ function Compare({
           </li>
         ))}
       </ul>
+      {more}
       {/* whose column is whose, once they no longer stand in one row */}
       {many && (
         <div
@@ -290,7 +305,11 @@ function Compare({
             <MoveFacts mons={mons} game={game} learnsets={learnsets} />
           </section>
         )}
-      <div className="mt-8 flex flex-wrap gap-2">
+      <div
+        id="keep-them"
+        tabIndex={-1}
+        className="mt-8 flex flex-wrap gap-2 outline-none"
+      >
         {selected &&
           members.length < MAX_TEAM &&
           mons
@@ -301,6 +320,7 @@ function Compare({
                 key={mon.form}
                 type="button"
                 onClick={() => {
+                  focusAfterKeeping('keep-them');
                   // read afresh: two may be added before this is drawn again
                   const now = parseTeam(currentTeam(selected));
                   saveTeam(
@@ -346,14 +366,12 @@ export default function ComparePage() {
   const slugs = [
     ...new Set(params.get('with')?.split(',').filter(Boolean)),
   ].slice(0, MOST);
-  const found = useTeammates(
+  const found = matesIn(
     game,
-    slugs.map((name) => ({ name, moves: [] }))
-  ).filter(
-    ({ mon }, index, all) =>
-      isHere(game, mon) &&
-      // a form can be the one the game has anyway
-      all.findIndex((other) => other.mon.form === mon.form) === index
+    useTeammates(
+      game,
+      slugs.map((name) => ({ name, moves: [] }))
+    )
   );
   const mons = found.map(({ mon }) => mon);
   const names = found.map(({ member }) => member.name);
@@ -363,6 +381,33 @@ export default function ComparePage() {
       !mons.some((mon) => mon === speciesOf(game, slug))
   );
   useDocumentTitle('Compare');
+  const focusAfter = useFocusAfter(names.join());
+  const picker = mons.length < MOST && (
+    <section
+      id="add-another"
+      tabIndex={-1}
+      className={cn('outline-none', mons.length > 0 && 'mt-10')}
+    >
+      <Heading
+        as={mons.length ? 'h2' : 'h1'}
+        title={mons.length ? 'Add another' : 'Compare Pokémon'}
+        note={
+          mons.length ? undefined : 'Pick up to four and see them side by side.'
+        }
+      />
+      <PickOne
+        mons={game.roster.filter((mon) => !mons.includes(mon))}
+        all={game.mons.filter((mon) => !mons.includes(mon))}
+        to={(mon) => linkTo([...names, mon.slug])}
+        replace
+        onPick={(mon) => {
+          focusAfter(`column-${mon.slug}`);
+          announce(`${mon.name} added`);
+          document.querySelector('[data-scroll-root]')?.scrollTo({ top: 0 });
+        }}
+      />
+    </section>
+  );
 
   return (
     <Page>
@@ -372,26 +417,17 @@ export default function ComparePage() {
           {absent.map((slug) => getDisplayName(slug)).join(', ')}.
         </p>
       )}
-      {mons.length > 0 && <Compare mons={mons} names={names} game={game} />}
-      {mons.length < MOST && (
-        <section className={cn(mons.length > 0 && 'mt-10')}>
-          <Heading
-            as={mons.length ? 'h2' : 'h1'}
-            title={mons.length ? 'Add another' : 'Compare Pokémon'}
-            note={
-              mons.length
-                ? undefined
-                : 'Pick up to four and see them side by side.'
-            }
-          />
-          <PickOne
-            mons={game.roster.filter((mon) => !mons.includes(mon))}
-            all={game.mons.filter((mon) => !mons.includes(mon))}
-            to={(mon) => linkTo([...names, mon.slug])}
-            replace
-          />
-        </section>
+      {mons.length > 0 && (
+        <Compare
+          mons={mons}
+          names={names}
+          game={game}
+          focusAfter={focusAfter}
+          // one alone is waiting for another
+          more={mons.length === 1 && picker}
+        />
       )}
+      {mons.length !== 1 && picker}
     </Page>
   );
 }

@@ -8,7 +8,7 @@ import {
 } from '../../api/pokeapi';
 import { officialArtworkUrl, pokemonSpriteUrl } from '../../api/sprites';
 import { matches, searchNames } from '../../Utils/search';
-import { formatDexNumber, getDisplayName } from '../../Utils/text';
+import { getDisplayName } from '../../Utils/text';
 import { cn } from '../../Utils/cn';
 import { FIRST_FORM_ID, isFormOffered } from '../../Utils/forms';
 import { damageClassIn, moveValuesIn } from '../../Utils/history';
@@ -27,6 +27,8 @@ function PokemonResults({
   inGame,
   gameForms,
   taken,
+  isTaken,
+  numberOf,
   onPick,
 }: {
   roster: Set<string> | null;
@@ -35,6 +37,8 @@ function PokemonResults({
   /** The ids of the forms it has */
   gameForms: Set<number>;
   taken: string[];
+  isTaken: (id: number) => boolean;
+  numberOf: (id: number) => number;
   onPick: (name: string) => void;
 }) {
   const forms = useApi<NamedAPIResourceList>(pokemonIndexPath);
@@ -43,6 +47,11 @@ function PokemonResults({
   // regional Pokédexes leave out Pokémon a game has, so offer the rest too
   const [regional, setRegional] = React.useState(true);
   const limitToRoster = roster && regional;
+  // as the Dex counts them in this game
+  const numbered = (id: number) => {
+    const number = numberOf(id);
+    return number ? `No. ${number}` : `National ${id}`;
+  };
 
   const available = React.useMemo(() => {
     const species = index.results.filter((s) =>
@@ -65,6 +74,7 @@ function PokemonResults({
   return (
     <>
       <SearchInput
+        first
         label="Find a Pokémon"
         placeholder={`Search ${available.length} Pokémon…`}
         value={query}
@@ -81,7 +91,8 @@ function PokemonResults({
       {results.length ? (
         <ul className="grid gap-1.5 sm:grid-cols-2">
           {results.map((species) => {
-            const inTeam = taken.includes(species.name);
+            const inTeam =
+              taken.includes(species.name) || isTaken(idFromUrl(species.url));
             return (
               <li key={species.name}>
                 <button
@@ -103,7 +114,7 @@ function PokemonResults({
                     {inTeam
                       ? 'In team'
                       : idFromUrl(species.url) < FIRST_FORM_ID
-                        ? formatDexNumber(idFromUrl(species.url))
+                        ? numbered(idFromUrl(species.url))
                         : 'Form'}
                   </span>
                 </button>
@@ -125,6 +136,8 @@ export function PokemonPicker({
   inGame,
   gameForms,
   taken,
+  isTaken,
+  numberOf,
   onPick,
 }: {
   open: boolean;
@@ -134,10 +147,14 @@ export function PokemonPicker({
   /** The ids of the forms it has */
   gameForms: Set<number>;
   taken: string[];
+  /** Whether the team has one with this number, whatever it is called */
+  isTaken: (id: number) => boolean;
+  /** Its number in the game's Pokédex, or 0 */
+  numberOf: (id: number) => number;
   onPick: (name: string) => void;
 }) {
   return (
-    <Modal open={open} onClose={onClose} label="Add a Pokémon">
+    <Modal open={open} onClose={onClose} label="Add a Pokémon" search>
       <PartBoundary>
         <React.Suspense fallback={<Loading />}>
           <PokemonResults
@@ -145,6 +162,8 @@ export function PokemonPicker({
             inGame={inGame}
             gameForms={gameForms}
             taken={taken}
+            isTaken={isTaken}
+            numberOf={numberOf}
             onPick={onPick}
           />
         </React.Suspense>
@@ -207,7 +226,7 @@ export function MovePicker({
   name: string;
 }) {
   return (
-    <Modal open={open} onClose={onClose} label={`Moves for ${name}`}>
+    <Modal open={open} onClose={onClose} label={`Moves for ${name}`} search>
       {/* inside, so that a search doesn't outlive the dialog */}
       <MoveOptions {...options} />
     </Modal>
@@ -245,6 +264,7 @@ function MoveOptions({
   return (
     <>
       <SearchInput
+        first
         label="Filter moves"
         placeholder={`Search ${names.length} moves…`}
         value={query}

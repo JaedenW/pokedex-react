@@ -1,4 +1,6 @@
 import type {
+  Ability,
+  FlavorTextEntry,
   MoveMeta,
   Move,
   NamedAPIResource,
@@ -9,7 +11,7 @@ import type {
 } from '../types/pokeapi';
 import { formGeneration, formRegion } from './forms';
 import { baseGame, generationNumber } from './games';
-import { compareVersionGroups, englishEffect } from './text';
+import { compareVersionGroups, englishEffect, englishFlavorText } from './text';
 
 /*
   PokeAPI records history two ways. Moves list their old values against the
@@ -26,6 +28,55 @@ export interface MoveValues {
   type: NamedAPIResource;
 }
 
+/** The changes that came after a game, the first of them first. */
+const laterThan = <T extends { version_group: NamedAPIResource }>(
+  changes: T[] | undefined,
+  game: string
+) =>
+  (changes ?? [])
+    .filter((past) => compareVersionGroups(past.version_group.name, game) > 0)
+    .sort((a, b) =>
+      compareVersionGroups(a.version_group.name, b.version_group.name)
+    );
+
+/** The words a game itself has for something, or else the newest. */
+const wordsIn = (entries: FlavorTextEntry[], game: string | null) => {
+  const all = englishFlavorText(entries);
+  const own = game ? [game, baseGame(game)] : [];
+  return (
+    all.findLast((e) => own.includes(e.version_group?.name ?? '')) ?? all.at(-1)
+  )?.flavor_text;
+};
+
+/** What a move did in a game, in a line and in full. */
+export function moveEffectIn(move: Move, game: string | null) {
+  const then = (game ? laterThan(move.past_values, game) : [])
+    .map((past) => englishEffect(past.effect_entries))
+    .find(Boolean);
+  const effect = then ?? englishEffect(move.effect_entries);
+  const words = effect ? undefined : wordsIn(move.flavor_text_entries, game);
+  return {
+    short: effect?.short_effect || effect?.effect || words,
+    full: effect?.effect || words,
+  };
+}
+
+/** The same for an ability, whose older texts come only in full. */
+export function abilityEffectIn(ability: Ability, game: string | null) {
+  const then = (game ? laterThan(ability.effect_changes, game) : [])
+    .map((change) => englishEffect(change.effect_entries)?.effect)
+    .find(Boolean);
+  if (then) {
+    return { short: then.split(/(?<=[a-z%]{2}\.)\s+(?=[A-Z])/)[0], full: then };
+  }
+  const effect = englishEffect(ability.effect_entries);
+  const words = effect ? undefined : wordsIn(ability.flavor_text_entries, game);
+  return {
+    short: effect?.short_effect || effect?.effect || words,
+    full: effect?.effect || words,
+  };
+}
+
 // PokeAPI gives some moves without a set power 0 rather than null
 const powerOf = (power: number | null) => power || null;
 
@@ -40,11 +91,7 @@ export function moveValuesIn(move: Move, game: string | null): MoveValues {
   };
   if (!game) return values;
 
-  const later = (move.past_values ?? [])
-    .filter((past) => compareVersionGroups(past.version_group.name, game) > 0)
-    .sort((a, b) =>
-      compareVersionGroups(a.version_group.name, b.version_group.name)
-    );
+  const later = laterThan(move.past_values, game);
   // each field comes from the first later change that touched it
   const first = <K extends keyof PastMoveValues>(key: K) =>
     later.find((past) => past[key] !== null)?.[key];

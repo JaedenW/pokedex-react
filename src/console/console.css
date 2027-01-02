@@ -110,11 +110,6 @@
       radial-gradient(circle, #fff 0 18%, #303038 20% 30%, transparent 32%),
       linear-gradient(#e83830 0 45%, #303038 45% 57%, #f8f8f8 57%);
   }
-  .pball.sm {
-    flex: none;
-    width: calc(var(--u) * 9);
-    height: calc(var(--u) * 9);
-  }
   .pball.off {
     background: none;
     opacity: 0.35;
@@ -145,27 +140,9 @@
       0 calc(var(--u) * 1) #505058,
       calc(var(--u) * 1) calc(var(--u) * 1) #505058;
   }
-  .red {
-    color: #c02818;
-  }
   .dsx .big {
     font-size: calc(var(--u) * 32);
     line-height: calc(var(--u) * 26);
-  }
-  .field {
-    background:
-      linear-gradient(
-        #0000 calc(var(--u) * 88),
-        #c8b078 calc(var(--u) * 88) calc(var(--u) * 108),
-        #0000 calc(var(--u) * 108)
-      ),
-      radial-gradient(
-          circle at calc(var(--u) * 3) calc(var(--u) * 3),
-          #58b048 calc(var(--u) * 1),
-          #0000 calc(var(--u) * 1.4)
-        )
-        0 0 / calc(var(--u) * 12) calc(var(--u) * 10),
-      #78c860;
   }
   .tree {
     background:
@@ -191,11 +168,6 @@
     border-radius: calc(var(--u) * 4);
     box-shadow: inset 0 0 0 calc(var(--u) * 1) #b8c0cc;
   }
-  a.dwin.on,
-  .dwin.on {
-    border-color: #e85038;
-    box-shadow: inset 0 0 0 calc(var(--u) * 1) #f8b0a0;
-  }
   .dmsg {
     background: #f8f8f8;
     border: calc(var(--u) * 3) solid #485060;
@@ -217,9 +189,6 @@
   .dxt {
     background: linear-gradient(#484858, #282834);
     border-bottom: calc(var(--u) * 2) solid #f8f8f8 !important;
-  }
-  .dxt.sum {
-    background: linear-gradient(#4870b0, #305088);
   }
   .dxc {
     background: repeating-linear-gradient(
@@ -1441,7 +1410,7 @@
   .la .hpb > i {
     background: #4c9c48;
   }
-  .hpb.st > i,
+  .la .hpb.st > i,
   .la .st > i {
     background: #2c4a68;
   }
@@ -1602,6 +1571,9 @@
   .ab.none {
     opacity: 0.45;
   }
+  .ab.foot {
+    align-content: center;
+  }
   .ab.mid-text {
     text-align: center;
   }
@@ -1755,7 +1727,6 @@
     --bar-ink: #fff;
     --key: linear-gradient(#4878c8, #284890);
     --key-ink: #fff;
-    --main: linear-gradient(#d84838, #981c18);
     --on: #f8d858;
     --on-ink: #302820;
     --corner: 4;
@@ -1822,7 +1793,7 @@
   }
   /* black would show through a picture drawn on white paper */
   .gb:not(.gbc) .cm-row.on:has(.mon) {
-    background: var(--paper, #f8f8f8);
+    background: #f8f8f8;
     color: inherit;
     box-shadow: inset 0 0 0 calc(var(--u) * 2) currentColor;
   }
@@ -1836,9 +1807,6 @@
     color: var(--key-ink);
     border-radius: calc(var(--u) * var(--corner));
     box-shadow: inset 0 0 0 calc(var(--u) * 1) #ffffff70;
-  }
-  .cm-key.main {
-    background: var(--main);
   }
   .cm-key:disabled {
     opacity: 0.5;
@@ -1881,6 +1849,23 @@
     flex-direction: column;
     justify-content: space-evenly;
     padding: calc(var(--u) * 5) calc(var(--u) * 8);
+  }
+  .cm-about {
+    justify-content: flex-start;
+    gap: calc(var(--u) * 5);
+    overflow: hidden;
+  }
+  /* a finger finds more than the eye does */
+  .tap::after {
+    content: '';
+    position: absolute;
+    inset: -12px 0 0;
+  }
+  .tap.low::after {
+    inset: 0 0 -14px;
+  }
+  .tap.all::after {
+    inset: -11px -8px;
   }
   .cm-lines .chp {
     align-self: flex-start;
@@ -1963,7 +1948,6 @@
     --bar: #f8f8f8;
     --bar-ink: #101010;
     --key: #f8f8f8;
-    --main: #f8f8f8;
     --key-ink: #101010;
     --on: #101010;
     --on-ink: #f8f8f8;
@@ -2114,7 +2098,6 @@
     --corner: 3;
     --bar: linear-gradient(#383840 45%, #18181c 45%);
     --key: linear-gradient(#484c58 48%, #30343c 48%);
-    --main: linear-gradient(#1c6c98 48%, #0c5880 48%);
     --on: #18181c;
     --on-ink: #f8f8f8;
     --back: repeating-linear-gradient(
@@ -2145,7 +2128,6 @@
     --corner: 8;
     --bar: linear-gradient(90deg, #a86808, #a8680800);
     --key: linear-gradient(90deg, #302c88, #252168);
-    --main: linear-gradient(90deg, #a86808, #704404);
     --on: linear-gradient(90deg, #a86808, #5c3c30);
     --on-ink: #fff;
     --back: radial-gradient(circle at 70% 20%, #4038a0, #14123c 70%);
@@ -2183,7 +2165,6 @@
     --bar-ink: var(--on-strong);
     --key: linear-gradient(#fff, #cce4f0);
     --key-ink: #20304c;
-    --main: linear-gradient(#ffe88c, #ffcc48);
     --on: #ffe070;
     --on-ink: #20304c;
     --back: linear-gradient(160deg, #c8f0f8, #f8fcff 55%, #a8dcf0);
@@ -2218,7 +2199,6 @@
     --corner: 11;
     --bar: #14141c;
     --key: #14141c;
-    --main: var(--strong);
     --on: #14141c;
     --on-ink: #fff;
     --back: linear-gradient(
@@ -2232,10 +2212,6 @@
   .nx .cm-key {
     box-shadow: none;
     border-radius: calc(var(--u) * 15);
-  }
-  .nx .cm-key.main {
-    color: var(--on-strong);
-    box-shadow: inset 0 0 0 calc(var(--u) * 2) #fff;
   }
   .nx .cm-row:not(.cm-cell) {
     border-radius: calc(var(--u) * 14);
@@ -2283,7 +2259,6 @@
     --corner: 1;
     --bar: #2c4a68;
     --key: #2c4a68;
-    --main: #a82c20;
     --on: #2c4a68;
     --back: #f1e6cb;
     --back-ink: #2c2620;
@@ -2295,9 +2270,6 @@
   .hs .cm-row:not(.cm-cell),
   .hs .cm-sign {
     border-radius: calc(var(--u) * 1);
-  }
-  .hs .cm-key.main {
-    color: #fff;
   }
   .hs .cm-row {
     border-bottom: calc(var(--u) * 1) solid #b8a478;

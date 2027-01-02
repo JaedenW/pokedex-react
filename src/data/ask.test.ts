@@ -22,6 +22,19 @@ const list = (kind: string, filters: Record<string, string>) => ({
 
 // what people type, and what it should be read as
 const SAMPLES: [string, unknown][] = [
+  ['base stat total over 500', list('pokemon', { total: '501..' })],
+  [
+    'dragon total over 600',
+    list('pokemon', { type: 'dragon', total: '601..' }),
+  ],
+  ['gen 4', list('pokemon', { gen: '4' })],
+  ['gen 4 moves', list('moves', { gen: '4' })],
+  [
+    'pokemon weak to ice dragon type',
+    list('pokemon', { weak: 'ice', type: 'dragon' }),
+  ],
+  ['weak to fire, steel and ice', list('pokemon', { weak: 'fire,steel,ice' })],
+  ['surf move', { type: 'open', kind: 'move', slug: 'surf' }],
   [
     'electric moves over 80 power',
     list('moves', { type: 'electric', power: '81..' }),

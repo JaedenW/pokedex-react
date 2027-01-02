@@ -27,16 +27,6 @@ export interface Region {
   version_groups: NamedAPIResource[];
 }
 
-export interface Pokedex {
-  name: string;
-  region: NamedAPIResource | null;
-  pokemon_entries: {
-    entry_number: number;
-    pokemon_species: NamedAPIResource;
-  }[];
-  version_groups: NamedAPIResource[];
-}
-
 export interface FlavorTextEntry {
   // items call this field `text`
   flavor_text?: string;
@@ -333,11 +323,6 @@ export interface Type {
     damage_relations: Record<string, NamedAPIResource[]>;
   }[];
   pokemon: { slot: number; pokemon: NamedAPIResource }[];
-  moves: NamedAPIResource[];
-}
-
-export interface DamageClass {
-  name: string;
   moves: NamedAPIResource[];
 }
 

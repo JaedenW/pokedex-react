@@ -1,6 +1,11 @@
 import React from 'react';
 import { ask, closest, type Answer } from '../data/ask';
-import type { GameIndex, GameMove, Mon } from '../data/decode';
+import {
+  placesOf,
+  type GameIndex,
+  type GameMove,
+  type Mon,
+} from '../data/decode';
 import {
   filterMons,
   filterMoves,
@@ -8,14 +13,29 @@ import {
   tokensOf,
   type Filters,
   type Kind,
+  STATS,
 } from '../data/filters';
-import { useCore, useGameIndex, useLearnsets, usePeekMore } from '../data/load';
+import {
+  hasItem,
+  useCore,
+  useGameIndex,
+  useLearnsets,
+  usePeekMore,
+} from '../data/load';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import { useUrlFilters } from '../Hooks/useUrlFilters';
 import { cn } from '../Utils/cn';
 import { useSelection } from '../Utils/selection';
 import { searchNames } from '../Utils/search';
-import { getDisplayName, versionGroupLabel, gameInWords } from '../Utils/text';
+import { GUIDE_RESOURCES } from '../Utils/guide';
+import { pokemonIndexPath, useApiQuery } from '../api/pokeapi';
+import {
+  getDisplayName,
+  locationLabel,
+  versionGroupLabel,
+  gameInWords,
+} from '../Utils/text';
+import type { NamedAPIResourceList } from '../types/pokeapi';
 import { SearchIcon, SwordsIcon } from '../Components/Icons';
 import ItemImage from '../Components/ItemImage';
 import { Heading, MonRow, TypeDot } from '../Components/kit';
@@ -57,15 +77,82 @@ const Row = ({
 const abilityWords = (slug: string, name: string) =>
   name || getDisplayName(slug);
 
+interface Named {
+  name: string;
+  label: string;
+  kind: string;
+  /** Its page, when that isn't under its kind and name */
+  to?: string;
+  /** What kind of thing it is, in words */
+  is?: string;
+}
+
+const linkOf = (hit: Named) => hit.to ?? `/${hit.kind}/${hit.name}`;
+
+const FORMS: [ending: RegExp, words: string][] = [
+  [/-alola$/, 'Alolan'],
+  [/-galar$/, 'Galarian'],
+  [/-hisui$/, 'Hisuian'],
+  [/-paldea/, 'Paldean'],
+  [/-mega(?=$|-)/, 'Mega'],
+  [/-gmax$/, 'Gigantamax'],
+  [/-primal$/, 'Primal'],
+];
+
+/** The forms people have names for: "Alolan Vulpix", "Mega Charizard X". */
+function useForms(game: GameIndex, wanted: boolean) {
+  const list = useApiQuery<NamedAPIResourceList>(pokemonIndexPath, wanted).data;
+  return React.useMemo(
+    () =>
+      (list?.results ?? []).flatMap(({ name }): Named[] => {
+        const form = FORMS.find(([ending]) => ending.test(name));
+        if (!form) return [];
+        const [slug, rest = ''] = name.split(form[0]);
+        const mon = game.monBySlug.get(slug);
+        return mon
+          ? [
+              {
+                name,
+                label: `${form[1]} ${mon.name}${rest && ` ${getDisplayName(rest.replace(/^-/, ''))}`}`,
+                kind: 'pokemon',
+                to: `/pokemon/${slug}?form=${name}`,
+                is: 'Pokémon, in another form',
+              },
+            ]
+          : [];
+      }),
+    [list, game]
+  );
+}
+
+/** The Pokémon a question is about, when it asks what can't be answered. */
+function namedIn(game: GameIndex, query: string) {
+  const plain = (words: string) =>
+    ` ${words
+      .toLowerCase()
+      .replace(/[^\p{L}\d♀♂]+/gu, ' ')
+      .trim()} `;
+  const words = plain(query);
+  return game.mons
+    .filter((mon) => words.includes(plain(mon.name)))
+    .sort((a, b) => b.name.length - a.name.length)
+    .slice(0, 1)
+    .map((mon): Named => ({
+      name: mon.slug,
+      label: mon.name,
+      kind: 'pokemon',
+    }));
+}
+
 /** Everything there is by a name, the closest first. */
 function useNames(game: GameIndex, query: string) {
-  const { abilities } = useCore();
+  const { abilities, places } = useCore();
   const more = usePeekMore();
+  const forms = useForms(game, Boolean(query));
   return React.useMemo(() => {
-    type Named = { name: string; label: string; kind: string };
     const of = (kind: string, list: { slug: string; name: string }[]) =>
       list.map(({ slug, name }): Named => ({ name: slug, label: name, kind }));
-    const all = [
+    const all: Named[] = [
       ...of('pokemon', game.mons),
       ...of(
         'type',
@@ -79,36 +166,73 @@ function useNames(game: GameIndex, query: string) {
           name: abilityWords(slug, name),
         }))
       ),
-      ...of('location', game.places),
-      ...of('item', more?.items.map(([slug, name]) => ({ slug, name })) ?? []),
+      // no one game's places, so those of them all
+      ...of(
+        'location',
+        game.name
+          ? game.places
+          : places.map(([, slug, name, region]) => ({
+              slug,
+              name: name || locationLabel(slug, region),
+            }))
+      ),
+      ...of(
+        'region',
+        [...new Set(places.map(([, , , region]) => region))]
+          .filter(Boolean)
+          .map((region) => ({ slug: region, name: getDisplayName(region) }))
+      ),
+      ...forms,
+      ...(game.generation < 3 ? [] : (more?.natures ?? [])).map(
+        ([slug]): Named => ({
+          name: slug,
+          label: `${getDisplayName(slug)} nature`,
+          kind: 'nature',
+          to: `/guide/nature/${slug}`,
+        })
+      ),
+      {
+        name: 'type-chart',
+        label: 'Type chart',
+        kind: 'guide',
+        to: '/dex?kind=types',
+        is: 'What beats what',
+      },
+      ...GUIDE_RESOURCES.map(({ id, title, blurb }): Named => ({
+        name: id,
+        label: title,
+        kind: 'guide',
+        is: blurb,
+      })),
+      ...of(
+        'item',
+        (more?.items ?? [])
+          .filter((item) => hasItem(game, item[4]))
+          .map(([slug, name]) => ({ slug, name }))
+      ),
     ];
-    return { found: searchNames(query, all, SHOWN), all };
-  }, [game, abilities, more, query]);
+    const found = searchNames(query, all, SHOWN);
+    return { found: found.length ? found : namedIn(game, query), all };
+  }, [game, abilities, places, forms, more, query]);
 }
 
-function NameRow({
-  hit,
-  game,
-}: {
-  hit: { name: string; label: string; kind: string };
-  game: GameIndex;
-}) {
+function NameRow({ hit, game }: { hit: Named; game: GameIndex }) {
   const { kind, name, label } = hit;
-  if (kind === 'pokemon') {
+  if (kind === 'pokemon' && !hit.to) {
     const mon = game.monBySlug.get(name);
     return mon ? <MonRow mon={mon} note="Pokémon" /> : null;
   }
   const move = kind === 'move' ? game.moveBySlug.get(name) : undefined;
   return (
     <Row
-      to={`/${kind}/${name}`}
+      to={linkOf(hit)}
       name={label}
       note={
         move
           ? `Move. ${moveFacts(move)}`
           : kind === 'location'
             ? 'Place'
-            : getDisplayName(kind)
+            : (hit.is ?? getDisplayName(kind))
       }
       mark={
         move ? (
@@ -164,13 +288,16 @@ function ListAnswer({
         ))}
       </p>
       {needs && !learnsets ? (
-        <p role="status" className="mt-8 t-body text-muted">
-          {!missing
-            ? 'Looking through what everything learns…'
-            : selected
-              ? `Nobody has recorded what Pokémon learn in ${label}.`
-              : 'What a Pokémon learns depends on the game, so choose one first.'}
-        </p>
+        <div className="mt-8">
+          <p role="status" className="t-body text-muted">
+            {!missing
+              ? 'Looking through what everything learns…'
+              : selected
+                ? `Nobody has recorded what Pokémon learn in ${label}.`
+                : 'What a Pokémon learns depends on the game, so choose one first.'}
+          </p>
+          {!selected && <ChooseGame />}
+        </div>
       ) : (
         <>
           <h1 className="mt-8 mb-3 t-h2" aria-live="polite">
@@ -206,12 +333,23 @@ function ListAnswer({
   );
 }
 
-const noteFor = (mon: Mon, filters: Filters) =>
-  filters.speed
-    ? `Speed ${mon.stats[5]}`
-    : filters.attack
-      ? `Attack ${mon.stats[1]}`
-      : `Stats ${mon.total}`;
+const ChooseGame = () => (
+  <Link
+    to="/games"
+    data-answer
+    className={buttonClass('primary', 'md', 'mt-4')}
+  >
+    Choose a game
+  </Link>
+);
+
+/** The stat that was asked about, or all of them together. */
+function noteFor(mon: Mon, filters: Filters) {
+  const asked = STATS.findIndex(({ id }) => filters[id]);
+  return asked < 0
+    ? `Stats ${mon.total}`
+    : `${STATS[asked].label} ${mon.stats[asked]}`;
+}
 
 function MonAnswer({
   answer,
@@ -230,6 +368,7 @@ function MonAnswer({
         <Matchups game={game} types={mon.types} />
         <Link
           to={`/battle/${mon.slug}`}
+          data-answer
           className={buttonClass('primary', 'md', 'mt-5')}
         >
           <SwordsIcon className="size-5" />
@@ -239,20 +378,23 @@ function MonAnswer({
     );
   }
   const recorded = game.places.length > 0;
-  const places = game.places.filter((place) => place.mons.includes(mon));
+  const { wild, given } = placesOf(game, mon);
+  const places = [...wild, ...given];
   const from = game.mon.get(mon.from);
   return (
     <div className="mt-8">
       <Heading
         as="h1"
         title={
-          places.length
-            ? `${mon.name} lives in ${places.length} place${places.length > 1 ? 's' : ''}`
-            : from
-              ? `${mon.name} evolves from ${from.name}`
-              : recorded
-                ? `${mon.name} is not found in the wild`
-                : `Where ${mon.name} lives`
+          wild.length
+            ? `${mon.name} lives in ${wild.length} place${wild.length > 1 ? 's' : ''}`
+            : given.length
+              ? `${mon.name} is given or traded`
+              : from
+                ? `${mon.name} evolves from ${from.name}`
+                : recorded
+                  ? `${mon.name} is not found in the wild`
+                  : `Where ${mon.name} lives`
         }
         note={
           recorded
@@ -262,13 +404,22 @@ function MonAnswer({
               : 'Choose a game to see its places: they differ from one to the next.'
         }
       />
+      {!recorded && !selected && (
+        <div className="-mt-2 mb-4">
+          <ChooseGame />
+        </div>
+      )}
       <div className="grid gap-2">
         {places.slice(0, SHOWN).map((place) => (
           <Row
             key={place.id}
             to={`/location/${place.slug}`}
             name={place.name}
-            note={`${place.mons.length} kinds of Pokémon`}
+            note={
+              place.given.has(mon)
+                ? 'Given or traded here'
+                : `${place.mons.length} kinds of Pokémon`
+            }
           />
         ))}
         <MonRow
@@ -289,7 +440,7 @@ function AskScreen({
   onWords,
 }: {
   answer: Answer;
-  found: { name: string; label: string; kind: string }[];
+  found: Named[];
   game: GameIndex;
   words: string;
   onWords: (words: string) => void;
@@ -321,6 +472,7 @@ function AskScreen({
     type: move.type,
   });
   const mon = 'mon' in answer ? game.monBySlug.get(answer.mon) : undefined;
+  const { wild, given } = mon ? placesOf(game, mon) : { wild: [], given: [] };
   const answers =
     answer.type === 'list'
       ? answer.kind === 'moves'
@@ -335,16 +487,14 @@ function AskScreen({
           ? [{ to: `/battle/${mon.slug}`, name: `Battle ${mon.name}` }]
           : answer.type === 'where' && mon
             ? [
-                ...game.places
-                  .filter((place) => place.mons.includes(mon))
-                  .map((place) => ({
-                    to: `/location/${place.slug}`,
-                    name: place.name,
-                  })),
+                ...[wild, given].flat().map((place) => ({
+                  to: `/location/${place.slug}`,
+                  name: place.name,
+                })),
                 ofMon(mon),
               ]
             : found.map((hit) => ({
-                to: `/${hit.kind}/${hit.name}`,
+                to: linkOf(hit),
                 name: hit.label,
                 note: getDisplayName(hit.kind),
               }));
@@ -366,8 +516,31 @@ const EXAMPLES = [
   'dragons with over 100 speed',
   'who learns Earthquake',
   'electric moves over 80 power',
-  'water types that resist grass',
+  'water types that resist electric',
+  'fire types with over 100 attack',
+  'moves that go first',
 ];
+
+/** Whether a question has an answer in this game, to be worth suggesting. */
+function answers(answer: Answer, game: GameIndex) {
+  switch (answer.type) {
+    case 'none':
+    case 'open':
+      return false;
+    case 'where': {
+      const mon = game.monBySlug.get(answer.mon);
+      return Boolean(mon && game.places.length);
+    }
+    case 'list': {
+      const { kind, filters } = answer;
+      if (filters.learns || filters.learner) return Boolean(game.name);
+      return kind === 'moves'
+        ? filterMoves(filters, { game }).length > 0
+        : filterMons(filters, { game }).length > 0;
+    }
+  }
+  return true;
+}
 
 export default function AskPage() {
   const { game: selected } = useSelection();
@@ -407,9 +580,8 @@ export default function AskPage() {
     [nameless, words, found, all]
   );
   const examples = React.useMemo(
-    () =>
-      EXAMPLES.filter((q) => ask(q, vocabulary).type !== 'none').slice(0, 5),
-    [vocabulary]
+    () => EXAMPLES.filter((q) => answers(ask(q, vocabulary), game)).slice(0, 5),
+    [vocabulary, game]
   );
   // one that is meant exactly is not worth offering with everything like it
   const compare = answer.type === 'compare' ? answer.mons : null;
@@ -420,7 +592,10 @@ export default function AskPage() {
         role="search"
         onSubmit={(event) => {
           event.preventDefault();
-          const first = resultRef.current?.querySelector('a');
+          const results = resultRef.current;
+          const first =
+            results?.querySelector('a[data-answer]') ??
+            results?.querySelector('a');
           const to = first?.getAttribute('href');
           if (to) void follow(to);
         }}
@@ -489,6 +664,7 @@ export default function AskPage() {
             </div>
             <Link
               to={`/compare?with=${compare.join(',')}`}
+              data-answer
               className={buttonClass('primary', 'md', 'mt-4')}
             >
               Compare them
@@ -502,7 +678,9 @@ export default function AskPage() {
                 ? 'By that name'
                 : near.length
                   ? 'Did you mean'
-                  : `Nothing found for “${words}”`}
+                  : / /.test(words)
+                    ? `I didn’t understand “${words}”`
+                    : `Nothing found for “${words}”`}
             </h1>
             {found.length > 0 ? (
               <ul className="grid gap-3">

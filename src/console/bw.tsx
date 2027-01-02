@@ -5,6 +5,7 @@ import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
 import { Backdrop } from '../Components/Backdrop';
 import {
+  BackKey,
   B,
   Chip,
   Glass,
@@ -17,6 +18,7 @@ import {
   colourOf,
   useCursor,
   useWorld,
+  Says,
 } from './draw';
 import {
   AMOUNT,
@@ -52,9 +54,9 @@ const Foot = ({
   <B x={0} y={168} w={W} h={24} c="nbar">
     {children}
     {back && (
-      <K to={back} x={224} y={1} w={28} h={21} c="nbk" label="Back">
+      <BackKey to={back} x={224} y={1} w={28} h={21} c="nbk" label="Back">
         ↩
-      </K>
+      </BackKey>
     )}
   </B>
 );
@@ -111,7 +113,7 @@ function Data({ mon }: { mon: Mon | undefined }) {
     return (
       <Glass w={W} h={H} c="bw">
         <Top left="Pokédex" />
-        <Foot back="/dex" />
+        <Foot back="/games" />
       </Glass>
     );
   return (
@@ -265,7 +267,7 @@ export function Team({ mons }: { mons: Mon[] }) {
             </K>
           );
         })}
-        <Foot back="/">
+        <Foot back="/dex">
           <K
             to={mons.length ? '/battle' : '/dex'}
             x={4}
@@ -325,18 +327,16 @@ export function Battle({ fight }: { fight: Fight }) {
             </T>
           </B>
         )}
-        <B x={0} y={used ? 158 : 166} w={W} h={used ? 34 : 26} c="nbar">
-          <P x={10} y={used ? 1 : 4} w={238} lines={2} c="w">
-            {used ? (
-              <>
-                {says[0]}
-                <br />
-                {says[1]}
-              </>
-            ) : (
-              says.join(' ')
-            )}
-          </P>
+        <B x={0} y={used ? 156 : 166} w={W} h={used ? 36 : 26} c="nbar">
+          {used ? (
+            <B x={10} y={1} w={238} c="w">
+              <Says lines={says} w={238} />
+            </B>
+          ) : (
+            <Name x={10} y={4} w={238} c="w">
+              {says.join(' ')}
+            </Name>
+          )}
         </B>
       </Glass>
       <Glass w={W} h={H} c="bw bwt">
@@ -376,13 +376,13 @@ export function Battle({ fight }: { fight: Fight }) {
               Send in another
             </K>
           ) : (
-            <K to="/team" x={6} y={5} w={150} h={29} c="nbt">
-              Your team
+            <K to={fight.next.to} x={6} y={5} w={150} h={29} c="nbt">
+              {fight.next.label}
             </K>
           )}
-          <K to="/battle" x={166} y={5} w={84} h={29} c="nbt">
+          <BackKey to="/battle" x={166} y={5} w={84} h={29} c="nbt">
             Back
-          </K>
+          </BackKey>
         </B>
       </Glass>
     </div>

@@ -1,9 +1,11 @@
+import { percentOf } from '../data/battle';
 import type React from 'react';
 import { useState } from 'react';
 import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
 import { Backdrop } from '../Components/Backdrop';
 import {
+  BackKey,
   B,
   Chip,
   Glass,
@@ -75,14 +77,14 @@ export function Dex({ mons }: { mons: Mon[] }) {
         {mon && <Sprite mon={mon} view="model" x={64} y={196} z={120} />}
         <Foot>
           {mon && (
-            <K to={`/pokemon/${mon.slug}`} x={14} y={1} w={70} h={16}>
+            <K to={`/pokemon/${mon.slug}`} x={14} y={1} w={70} h={16} c="tap">
               A Open
             </K>
           )}
-          <K to="/games" x={90} y={1} w={70} h={16}>
+          <BackKey to="/games" x={90} y={1} w={70} h={16} c="tap">
             B Back
-          </K>
-          <K to="/ask" x={230} y={1} w={76} h={16}>
+          </BackKey>
+          <K to="/ask" x={230} y={1} w={76} h={16} c="tap">
             Y Search
           </K>
         </Foot>
@@ -153,10 +155,11 @@ function Data({ mon, text = false }: { mon: Mon | undefined; text?: boolean }) {
           y={1}
           w={76}
           h={16}
+          c="tap"
         >
           L Moves
         </K>
-        <K to={`/battle/${mon.slug}`} x={96} y={1} w={80} h={16}>
+        <K to={`/battle/${mon.slug}`} x={96} y={1} w={80} h={16} c="tap">
           R Battle
         </K>
       </Foot>
@@ -214,10 +217,10 @@ export function Team({ mons }: { mons: Mon[] }) {
           );
         })}
         <Foot>
-          <K to="/battle" x={14} y={1} w={100} h={16}>
+          <K to="/battle" x={14} y={1} w={100} h={16} c="tap">
             A Try a battle
           </K>
-          <K to="/dex" x={130} y={1} w={100} h={16}>
+          <K to="/dex" x={130} y={1} w={100} h={16} c="tap">
             B The Dex
           </K>
         </Foot>
@@ -296,9 +299,9 @@ export function Battle({ fight }: { fight: Fight }) {
           </B>
         )}
         <B x={0} y={214} w={W} h={26} c="xft tl">
-          <T x={18} y={4}>
+          <Name x={18} y={4} w={W - 36}>
             {says.join(' ')}
-          </T>
+          </Name>
         </B>
       </Glass>
       <Glass w={W} h={H} c="xd">
@@ -319,7 +322,7 @@ export function Battle({ fight }: { fight: Fight }) {
             {foe.types.map((type) => getDisplayName(type)).join(' and ')}
           </T>
         </B>
-        {hits.map(({ move, fixed, high }, k) => (
+        {hits.map(({ move, fixed, ...share }, k) => (
           <K
             key={move.id}
             row={k}
@@ -340,7 +343,7 @@ export function Battle({ fight }: { fight: Fight }) {
               PP {move.pp}
             </T>
             <T r={12} y={7}>
-              {fixed ? fixed : `${high}%`}
+              {fixed ? fixed : percentOf(share).replace(' to ', '–')}
             </T>
           </K>
         ))}
@@ -351,17 +354,17 @@ export function Battle({ fight }: { fight: Fight }) {
         )}
         <Foot>
           {fight.swap ? (
-            <K onPress={fight.swap} x={14} y={1} w={120} h={16}>
+            <K onPress={fight.swap} x={14} y={1} w={120} h={16} c="tap">
               Y Send in another
             </K>
           ) : (
-            <K to="/team" x={14} y={1} w={120} h={16}>
-              Y Your team
+            <K to={fight.next.to} x={14} y={1} w={120} h={16} c="tap">
+              Y {fight.next.label}
             </K>
           )}
-          <K to="/battle" x={160} y={1} w={140} h={16}>
+          <BackKey to="/battle" x={160} y={1} w={140} h={16} c="tap">
             B Another opponent
-          </K>
+          </BackKey>
         </Foot>
       </Glass>
     </div>

@@ -7,7 +7,14 @@ import arceus from './index/games/legends-arceus.json';
 import colosseum from './index/games/colosseum.json';
 import ultraSun from './index/games/ultra-sun-ultra-moon.json';
 import learn from './index/learn/platinum.json';
-import { decodeGame, decodeLearnsets, type Core, type RawGame } from './decode';
+import learnSv from './index/learn/scarlet-violet.json';
+import {
+  decodeGame,
+  decodeLearnsets,
+  placesOf,
+  type Core,
+  type RawGame,
+} from './decode';
 
 const read = (name: string, raw: unknown) =>
   decodeGame(core as unknown as Core, raw as RawGame, name);
@@ -93,14 +100,30 @@ describe('learnsets', () => {
   });
 
   it('counts what earlier stages can pass on', () => {
-    const from = new Map(
-      (core as unknown as Core).species.map(([id, , , , before]) => [
-        id,
-        before,
-      ])
-    );
-    const passed = decodeLearnsets(learn as never, from);
-    for (const id of passed.get(443)!.all)
-      expect(passed.get(445)!.all.has(id)).toBe(true);
+    for (const id of sets.get(443)!.all)
+      expect(sets.get(445)!.all.has(id)).toBe(true);
+  });
+
+  it('passes on the moves of the form each evolved from', () => {
+    const scarlet = decodeLearnsets(learnSv as never);
+    const knows = (id: number, move: number) => scarlet.get(id)!.all.has(move);
+    expect(knows(195, 441)).toBe(false); // Quagsire, Gunk Shot
+    expect(knows(980, 441)).toBe(true); // Clodsire
+    expect(knows(903, 58)).toBe(false); // Sneasler, Ice Beam
+    expect(knows(902, 854)).toBe(true); // Basculegion, Last Respects
+  });
+});
+
+describe('where a Pokémon is found', () => {
+  const found = (slug: string) => {
+    const { wild, given } = placesOf(pt, pt.monBySlug.get(slug)!);
+    return [wild, given].map((places) => places.map((place) => place.slug));
+  };
+
+  it('tells the wild ones from those given or traded', () => {
+    expect(found('porygon')).toEqual([[], ['veilstone-city']]);
+    expect(found('haunter')[1]).toContain('snowpoint-city');
+    expect(found('haunter')[0]).not.toContain('snowpoint-city');
+    expect(found('bidoof')[0].length).toBeGreaterThan(5);
   });
 });

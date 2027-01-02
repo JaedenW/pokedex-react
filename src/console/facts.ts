@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { segment, useApiQuery } from '../api/pokeapi';
 import { LEVEL, battleStats, typeGaps } from '../data/battle';
-import type { GameIndex, GameMove, Mon } from '../data/decode';
+import {
+  placesOf,
+  type GameIndex,
+  type GameMove,
+  type Mon,
+} from '../data/decode';
 import { useLearnsets } from '../data/load';
 import { useGame } from '../Hooks/useGame';
 import { defaultVersion } from '../Utils/games';
@@ -97,8 +102,7 @@ export function weaknesses(game: GameIndex, mon: Mon) {
 }
 
 export const placeOf = (game: GameIndex, mon: Mon) =>
-  // by id: a regional Pokédex has copies with its own numbers
-  game.places.find((place) => place.mons.some(({ id }) => id === mon.id));
+  placesOf(game, mon).wild.at(0);
 
 /** The last moves it learns by level, as it would know them by then. */
 export const knownMoves = (moves: GameMove[]) => moves.slice(-4).reverse();
@@ -108,6 +112,9 @@ export function warning(game: GameIndex, mons: Mon[]) {
   if (!mons.length) return 'Nobody is with you yet.';
   const [worst] = typeGaps(game, mons);
   const type = getDisplayName(worst.type);
+  // as the team's own page judges it
+  if (mons.length > 2 && worst.weak.length - worst.safe.length < 2)
+    return 'No gaps to worry about.';
   if (worst.weak.length > worst.safe.length)
     return `${worst.weak.length} of ${mons.length} ${worst.weak.length === 1 ? 'is' : 'are'} weak to ${type}.`;
   return 'No type has the upper hand.';

@@ -40,7 +40,7 @@ export default function SelectBox({
   const [at, setAt] = React.useState(chosen);
 
   // under the button, or over it where there is more room
-  const place = React.useCallback(() => {
+  const place = () => {
     const button = buttonRef.current;
     const list = listRef.current;
     if (!button || !list) return;
@@ -55,16 +55,15 @@ export default function SelectBox({
     list.style.left = `${Math.max(EDGE, Math.min(box.left, width - list.offsetWidth - EDGE))}px`;
     list.style.top = up ? 'auto' : `${box.bottom + GAP}px`;
     list.style.bottom = up ? `${window.innerHeight - box.top + GAP}px` : 'auto';
-  }, []);
+    const row = list.querySelector<HTMLElement>('[data-at]');
+    if (row)
+      list.scrollTop =
+        row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+  };
 
   React.useLayoutEffect(() => {
     if (!open) return;
-    place();
     const list = listRef.current;
-    const row = list?.children[at] as HTMLElement | undefined;
-    if (list && row)
-      list.scrollTop =
-        row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
     const close = (event: Event) => {
       if (event.type === 'scroll' && event.target === list) return;
       list?.hidePopover();
@@ -76,7 +75,7 @@ export default function SelectBox({
       window.removeEventListener('scroll', close, true);
       window.removeEventListener('resize', close);
     };
-  }, [open, place]);
+  }, [open]);
 
   const show = (index: number) => {
     setAt(index);
@@ -188,7 +187,10 @@ export default function SelectBox({
         aria-label={label}
         onToggle={(event) => setOpen(event.newState === 'open')}
         onBeforeToggle={(event) => {
-          if (event.newState === 'open' && !byKey.current) setAt(chosen);
+          if (event.newState !== 'open') return;
+          if (!byKey.current) setAt(chosen);
+          // `toggle` comes only after it has been painted once
+          requestAnimationFrame(place);
         }}
         className="fixed inset-auto m-0 overflow-y-auto overscroll-contain menu p-1.5"
       >
@@ -198,12 +200,13 @@ export default function SelectBox({
             id={`${id}-${index}`}
             role="option"
             aria-selected={index === chosen}
+            data-at={index === at || undefined}
             // the button keeps the focus, and with it the keys
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => pick(index)}
             onPointerMove={() => index !== at && setAt(index)}
             className={cn(
-              'flex min-h-11 cursor-pointer items-center gap-3 rounded-[calc(var(--row-radius)*0.7)] py-2 pr-3 pl-3 t-body',
+              'flex min-h-11 cursor-pointer items-center gap-3 rounded-[calc(var(--row-corner,var(--row-radius))*0.7)] py-2 pr-3 pl-3 t-body',
               index === at && 'bg-strong text-on-strong',
               index === chosen && 'font-bold'
             )}

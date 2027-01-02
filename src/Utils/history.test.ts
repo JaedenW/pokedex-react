@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  abilityEffectIn,
+  moveEffectIn,
   abilitiesInGeneration,
   damageClassIn,
   hasAbilities,
@@ -13,7 +15,7 @@ import {
   statsInGeneration,
 } from './history';
 import { compareVersionGroups, englishName, locationLabel } from './text';
-import type { Move, MoveMeta, Pokemon } from '../types/pokeapi';
+import type { Ability, Move, MoveMeta, Pokemon } from '../types/pokeapi';
 
 const r = (name: string) => ({ name, url: '' });
 const past = (
@@ -409,5 +411,63 @@ describe('metaIn', () => {
     });
     expect(metaIn(meta as MoveMeta, 30, 30)).toEqual(meta);
     expect(metaIn(null, 30, 10)).toBeNull();
+  });
+});
+
+describe('what something did in a game', () => {
+  const en = { name: 'en', url: '' };
+  const entry = (effect: string) => [
+    { effect, short_effect: effect, language: en },
+  ];
+
+  it('takes a move’s effect from before it changed', () => {
+    const move = {
+      effect_entries: entry('Now.'),
+      past_values: [
+        {
+          version_group: { name: 'x-y', url: '' },
+          effect_entries: entry('Then.'),
+        },
+      ],
+      flavor_text_entries: [],
+    } as unknown as Move;
+    expect(moveEffectIn(move, 'platinum').full).toBe('Then.');
+    expect(moveEffectIn(move, 'x-y').full).toBe('Now.');
+    expect(moveEffectIn(move, null).full).toBe('Now.');
+  });
+
+  it('falls back on the words of the game', () => {
+    const move = {
+      effect_entries: [],
+      past_values: [],
+      flavor_text_entries: [
+        {
+          flavor_text: 'A blow.',
+          language: en,
+          version_group: { name: 'x-y', url: '' },
+        },
+      ],
+    } as unknown as Move;
+    expect(moveEffectIn(move, 'x-y').short).toBe('A blow.');
+  });
+
+  it('keeps an old ability text short on its row', () => {
+    const ability = {
+      effect_entries: entry('Now.'),
+      effect_changes: [
+        {
+          version_group: { name: 'black-white', url: '' },
+          effect_entries: [
+            { effect: 'Draws moves in. It takes no harm.', language: en },
+          ],
+        },
+      ],
+      flavor_text_entries: [],
+    } as unknown as Ability;
+    expect(abilityEffectIn(ability, 'platinum')).toEqual({
+      short: 'Draws moves in.',
+      full: 'Draws moves in. It takes no harm.',
+    });
+    expect(abilityEffectIn(ability, 'black-white').full).toBe('Now.');
   });
 });

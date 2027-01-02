@@ -1,3 +1,4 @@
+import { stepsBackTo } from '../Hooks/useVisited';
 import React from 'react';
 import { useNavigate, useNavigationType, useSearchParams } from 'react-router';
 import type { GameIndex } from '../data/decode';
@@ -41,7 +42,9 @@ function facts(game: GameIndex): [string, string][] {
       'Pokémon',
       !game.name
         ? `All ${game.mons.length.toLocaleString('en')}, by their National numbers`
-        : `${game.roster.length} in its Pokédex${game.mons.length > game.roster.length ? `, and ${game.mons.length} in all` : ''}`,
+        : !game.dexes.length
+          ? `${game.mons.length} in all, with no Pokédex of its own`
+          : `${game.roster.length} in its Pokédex${game.mons.length > game.roster.length ? `, and ${game.mons.length} in all` : ''}`,
     ],
     [
       'Types',
@@ -145,6 +148,12 @@ export default function GamesPage() {
     if (!chosen || !/^\/games\/*$/.test(window.location.pathname)) return;
     const led = trailOf(params);
     // back to what was being read, now as it was in that game
+    const last = led.at(-1);
+    const steps = last && withoutGame(last) === last ? stepsBackTo(last) : 0;
+    if (steps) {
+      void navigate(-steps);
+      return;
+    }
     void navigate(
       led.length ? withoutGame(backTo(led, led.length - 1)) : '/dex',
       {

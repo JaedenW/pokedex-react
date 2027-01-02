@@ -164,12 +164,12 @@ function Data({ mon }: { mon: Mon | undefined }) {
       {mon && (
         <>
           <Sprite mon={mon} x={36} y={62} c="flip" />
-          <T x={72} y={16}>
+          <Name x={72} y={16} w={79}>
             {up(mon.name)}
-          </T>
-          <T x={72} y={32}>
+          </Name>
+          <Name x={72} y={32} w={79}>
             {up(entry.kind)}
-          </T>
+          </Name>
           <T x={72} y={48}>
             {entry.height && `HT ${entry.height}`}
           </T>
@@ -207,9 +207,9 @@ export function Entry({ mon }: { mon: Mon }) {
         <T x={8} y={56}>
           №{number(mon)}
         </T>
-        <T x={72} y={8}>
+        <Name x={72} y={8} w={79}>
           {up(mon.name)}
-        </T>
+        </Name>
         <T x={112} y={18}>
           :L{level}
         </T>
@@ -363,7 +363,7 @@ export function Team({ mons }: { mons: Mon[] }) {
               <G x={1} y={3 + i * 1.8}>
                 {type.toUpperCase()}
               </G>
-              <Name x={72} y={t(3 + i * 1.8)} w={80} c="right">
+              <Name x={76} y={t(3 + i * 1.8)} w={76} c="right">
                 {up(mon.name)}
               </Name>
             </span>
@@ -582,12 +582,12 @@ function ColourData({ mon }: { mon: Mon | undefined }) {
       {mon && (
         <>
           <Sprite mon={mon} x={36} y={64} />
-          <T x={72} y={10}>
+          <Name x={72} y={10} w={79}>
             {up(mon.name)}
-          </T>
-          <T x={72} y={26}>
+          </Name>
+          <Name x={72} y={26} w={79}>
             {up(entry.kind)}
-          </T>
+          </Name>
           <T x={72} y={42}>
             {entry.height && `HT ${entry.height}`}
           </T>
@@ -662,9 +662,9 @@ function Status({ mon }: { mon: Mon }) {
       <T x={68} y={2}>
         №.{number(mon)} :L{level}
       </T>
-      <T x={68} y={13}>
+      <Name x={68} y={13} w={88}>
         {up(mon.name)}
-      </T>
+      </Name>
       {mon.types.map((type, i) => (
         <T key={type} x={68} y={24 + i * 9}>
           {type.toUpperCase()}
@@ -681,7 +681,7 @@ function Status({ mon }: { mon: Mon }) {
           y={43}
           w={15}
           h={12}
-          c={`cpg c${i} ${i === page ? 'on' : ''}`}
+          c={`cpg tap all c${i} ${i === page ? 'on' : ''}`}
         />
       ))}
       <B x={0} y={58} w={W} h={86} c={page ? 'cgn' : 'cpk'} />

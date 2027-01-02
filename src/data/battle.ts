@@ -81,8 +81,20 @@ export const percentOf = ({ low, high }: Pick<Hit, 'low' | 'high'>) =>
 // what Low Kick, Grass Knot, Return and the like come to on a usual day
 const TYPICAL_POWER = 60;
 
+// three hits, each stronger than the last: six times the first in all
+const RISING = new Set(['triple-kick', 'triple-axel']);
+
 // special moves that a Pokémon's Defense stands up to
 const ON_DEFENSE = new Set(['psyshock', 'psystrike', 'secret-sword']);
+
+/** The types a move does more than usual to. */
+export const strongAgainst = (game: GameIndex, move: GameMove) =>
+  game.types.filter(
+    (type) =>
+      game.effect(move.type, [type]) > 1 ||
+      // ice isn't, but this is
+      (move.slug === 'freeze-dry' && type === 'water')
+  );
 
 /** What one move does; null when it isn't an attack. */
 export function strike(
@@ -117,12 +129,18 @@ export function strike(
     sameType: from.types.includes(move.type),
     effect,
   });
-  const [least, most] = move.hits ?? [1, 1];
+  // a power that isn't known is for all of its hits together
+  const [least, most] = !move.power
+    ? [1, 1]
+    : RISING.has(move.slug)
+      ? [6, 6]
+      : (move.hits ?? [1, 1]);
   const share = (hp: number) =>
     // whatever hurts one with a single HP takes all of it
     theirs[0] === 1 && hp ? 100 : Math.round((100 * hp) / theirs[0]);
-  // two to five hits are three, more often than not
-  const likely = share(high * Math.min(most, Math.max(least, 3)));
+  // two to five hits are three, more often than not, and up to ten are six
+  const usual = most > 6 ? 6 : 3;
+  const likely = share(high * Math.min(most, Math.max(least, usual)));
   return move.power
     ? {
         move,
@@ -136,6 +154,7 @@ export function strike(
 }
 
 // they win a sum and lose a battle: the user faints, waits, or needs a set-up
+// that a plain exchange of attacks doesn't give
 const COSTLY = new Set([
   'explosion',
   'self-destruct',
@@ -180,6 +199,12 @@ const COSTLY = new Set([
   'fake-out',
   'first-impression',
   'spit-up',
+  'steel-roller',
+  'poltergeist',
+  'shell-trap',
+  'chloroblast',
+  'gigaton-hammer',
+  'blood-moon',
 ]);
 
 /** What it likely takes, when that can be told. */

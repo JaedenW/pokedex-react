@@ -11,6 +11,7 @@
 */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { preEvolutionForm } from '../src/Utils/formFamily.ts';
 
 const SOURCE =
   'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv';
@@ -155,6 +156,8 @@ await Promise.all(
     ],
     machines: ['version_group_id', 'item_id', 'move_id'],
     items: ['id', 'identifier', 'category_id', 'cost'],
+    item_game_indices: ['item_id', 'generation_id'],
+    item_flavor_text: ['item_id', 'version_group_id'],
     item_names: ['item_id', 'local_language_id', 'name'],
     item_categories: ['id', 'pocket_id', 'identifier'],
     abilities: ['id', 'identifier', 'generation_id', 'is_main_series'],
@@ -262,6 +265,17 @@ const hits = Object.fromEntries(
     .filter((m) => num(m.max_hits) > 1)
     .map((m) => [m.move_id, [num(m.min_hits), num(m.max_hits)]])
 );
+// the newest have no such numbers in PokéAPI yet, only words that say so
+for (const [slug, times] of Object.entries({
+  'tachyon-cutter': [2, 2],
+  'twin-beam': [2, 2],
+  'triple-dive': [3, 3],
+  'population-bomb': [1, 10],
+})) {
+  const move = T.moves.find((m) => m.identifier === slug);
+  if (!move) throw new Error(`There is no move called ${slug}`);
+  hits[move.id] ??= times;
+}
 const abilityName = english(T.ability_names, 'ability_id');
 const abilityText = english(T.ability_prose, 'ability_id', 'short_effect');
 const plain = (text) =>
@@ -281,6 +295,20 @@ const abilities = T.abilities
     num(a.generation_id),
   ]);
 
+/** The generations each item is in, a bit for each. */
+const itemGenerations = new Map();
+const itemSeen = (item, generation) =>
+  itemGenerations.set(
+    item,
+    (itemGenerations.get(item) ?? 0) | (1 << num(generation))
+  );
+for (const row of T.item_game_indices) itemSeen(row.item_id, row.generation_id);
+const gameOf = byId(T.version_groups);
+for (const row of T.item_flavor_text)
+  itemSeen(row.item_id, gameOf.get(row.version_group_id).generation_id);
+for (const row of T.machines)
+  itemSeen(row.item_id, gameOf.get(row.version_group_id).generation_id);
+
 const itemName = english(T.item_names, 'item_id');
 const categories = byId(T.item_categories);
 const categoryNames = [...new Set(T.item_categories.map((c) => c.identifier))];
@@ -291,6 +319,7 @@ const items = T.items
     itemName.get(i.id) ?? '',
     categoryNames.indexOf(categories.get(i.category_id).identifier),
     num(i.cost),
+    itemGenerations.get(i.id) ?? 0,
   ]);
 
 const natures = T.natures
@@ -337,6 +366,8 @@ const order = (id) => num(groups.get(id).order);
 const speciesById = byId(T.pokemon_species);
 const pokemonOf = group(T.pokemon, 'species_id');
 const speciesOf = new Map(T.pokemon.map((p) => [p.id, num(p.species_id)]));
+const slugs = new Map(T.pokemon.map((p) => [p.id, p.identifier]));
+const MANAPHY = 490;
 const typesNow = group(T.pokemon_types, 'pokemon_id');
 const typesPast = group(T.pokemon_types_past, 'pokemon_id');
 const statsNow = group(T.pokemon_stats, 'pokemon_id');
@@ -578,23 +609,52 @@ function buildGame(name) {
   );
 
   const places = new Map();
+  const livesAt = new Set();
   for (const e of met.get(vg.id) ?? []) {
     const place = areaPlace.get(e.location_area_id);
     if (!places.has(place)) places.set(place, new Set());
-    places.get(place).add(speciesOf.get(e.pokemon_id));
+    const one = speciesOf.get(e.pokemon_id);
+    places.get(place).add(one);
+    if (wildSlots.has(e.encounter_slot_id)) livesAt.add(`${place}|${one}`);
   }
   for (const place of places.keys()) encounterPlaces.add(place);
 
+  // what a form keeps from before it evolved, as the form it was then
+  function kept(s, slug) {
+    const from = speciesById.get(String(s)).evolves_from_species_id;
+    // PokéAPI says Manaphy comes from Phione, though neither ever evolves
+    if (!num(from) || s === MANAPHY) return [];
+    const varieties = pokemonOf
+      .get(from)
+      .toSorted((a, b) => num(b.is_default) - num(a.is_default));
+    const before = preEvolutionForm(
+      slug,
+      varieties.map((p) => p.identifier)
+    );
+    const { id } = varieties.find((p) => p.identifier === before);
+    const [level, ...rest] = learn[id] ?? [new Map()];
+    return [
+      ...level.keys(),
+      ...rest.flatMap((set) => [...set]),
+      ...kept(num(from), before),
+    ];
+  }
   const learnFile = Object.fromEntries(
     mons
       .filter(([, id]) => learn[id])
       .map(([s, id]) => {
-        const [level, ...rest] = learn[id];
+        const [level, machine, egg, other] = learn[id];
+        const own = new Set([...level.keys(), ...machine, ...egg, ...other]);
+        const earlier = kept(s, slugs.get(String(id))).filter(
+          (move) => !own.has(move)
+        );
         return [
           s,
           [
             [...level].sort((a, b) => a[1] - b[1]).flat(),
-            ...rest.map((set) => [...set].sort((a, b) => a - b)),
+            ...[machine, egg, new Set([...other, ...earlier])].map((set) =>
+              [...set].sort((a, b) => a - b)
+            ),
           ],
         ];
       })
@@ -615,7 +675,10 @@ function buildGame(name) {
       tms,
       places: [...places].map(([id, set]) => [
         num(id),
-        [...set].sort((a, b) => a - b),
+        // those that are only handed over there go below zero
+        [...set]
+          .sort((a, b) => a - b)
+          .map((s) => (livesAt.has(`${id}|${s}`) ? s : -s)),
       ]),
     },
     learn: learnFile,

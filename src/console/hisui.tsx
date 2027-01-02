@@ -82,6 +82,7 @@ export function Entry({ mon }: { mon: Mon }) {
     ['Weak to', worst ? getDisplayName(worst.type) : 'Nothing'],
     ['Evolves from', from?.name ?? (mon.from ? 'Not in this game' : 'Nothing')],
   ];
+  const onTeam = team.some((t) => t.mon.slug === mon.slug);
   return (
     <div className="la book2">
       <Page mon={mon} />
@@ -97,9 +98,9 @@ export function Entry({ mon }: { mon: Mon }) {
         </ul>
         <h3>Your notes</h3>
         <ul className="chk">
-          <li className={team.some((t) => t.mon.slug === mon.slug) ? 'd' : ''}>
+          <li className={onTeam ? 'd' : ''}>
             <K to="/team" c="line">
-              On the team
+              {onTeam ? 'On the team' : 'Open your team'}
             </K>
           </li>
           <li>

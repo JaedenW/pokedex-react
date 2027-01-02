@@ -1,4 +1,5 @@
-import { useSuspenseQueries } from '@tanstack/react-query';
+import { queryOptions, useSuspenseQueries } from '@tanstack/react-query';
+import { HttpError } from '../Utils/fetchJson';
 import { apiQuery, segment } from '../api/pokeapi';
 import {
   abilitiesInGeneration,
@@ -63,9 +64,27 @@ export function asForm(game: GameIndex, mon: Mon, form: Pokemon): Mon {
 
 /** Whether a game has a Pokémon in the form given. */
 export const isHere = (game: GameIndex, mon: Mon) =>
+  !game.name || // every game together has them all
   mon.form < FIRST_FORM_ID ||
   game.forms.has(mon.form) ||
   game.mon.get(mon.id)?.form === mon.form;
+
+/** A form by its name; null when there is none. */
+const formQuery = (name: string) =>
+  queryOptions({
+    queryKey: ['form', name],
+    queryFn: ({ client }) =>
+      client
+        .fetchQuery(apiQuery<Pokemon>(`pokemon/${segment(name)}`))
+        .catch((error: unknown) => {
+          if (error instanceof HttpError && error.status === 404) return null;
+          throw error;
+        }),
+  });
+
+/** The address of a Pokémon's page, in the form it has in a team. */
+export const pageOf = ({ member, mon }: Teammate) =>
+  `/pokemon/${mon.slug}${member.name === mon.slug ? '' : `?form=${member.name}`}`;
 
 /** A team as the game has it; forms bring their own types and stats. */
 export function useTeammates(game: GameIndex, members: TeamMember[]) {
@@ -75,21 +94,28 @@ export function useTeammates(game: GameIndex, members: TeamMember[]) {
   });
   const forms = known.filter(({ member, mon }) => member.name !== mon.slug);
   const loaded = useSuspenseQueries({
-    queries: forms.map(({ member }) =>
-      apiQuery<Pokemon>(`pokemon/${segment(member.name)}`)
-    ),
+    queries: forms.map(({ member }) => formQuery(member.name)),
   });
-  return known.map(({ member, mon }): Teammate => {
+  return known.flatMap(({ member, mon }): Teammate[] => {
     const at = forms.findIndex((form) => form.member === member);
-    if (at < 0) return { member, mon };
-    return { member, mon: asForm(game, mon, loaded[at].data) };
+    if (at < 0) return [{ member, mon }];
+    const form = loaded[at].data;
+    return form ? [{ member, mon: asForm(game, mon, form) }] : [];
   });
 }
+
+/** Those of them the game has, each once: a form may be its usual one. */
+export const matesIn = (game: GameIndex, mates: Teammate[]) =>
+  mates.filter(
+    ({ mon }, index) =>
+      isHere(game, mon) &&
+      mates.findIndex((other) => other.mon.form === mon.form) === index
+  );
 
 /** The team kept for the selected game. */
 export function useMyTeam(game: GameIndex) {
   const { game: selected } = useSelection();
   const teams = useTeams();
   const mates = useTeammates(game, parseTeam(teams[selected ?? ''] ?? null));
-  return mates.filter(({ mon }) => isHere(game, mon));
+  return matesIn(game, mates);
 }

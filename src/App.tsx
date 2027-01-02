@@ -12,6 +12,7 @@ import Tooltip from './Components/Tooltip';
 import { buttonClass } from './Components/ui';
 import { MOVED, newAddress } from './data/redirects';
 import { useScrollRestoration } from './Hooks/useScrollRestoration';
+import { useVisited } from './Hooks/useVisited';
 import { ANNOUNCER_ID } from './Utils/announce';
 import { useSelection } from './Utils/selection';
 import './index.css';
@@ -46,6 +47,7 @@ function App() {
   const scrollRef = React.useRef<HTMLElement>(null);
 
   useScrollRestoration(scrollRef);
+  useVisited();
   useAskKeys();
 
   // where most visits go next; fetched once the first page has settled

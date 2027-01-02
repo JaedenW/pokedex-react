@@ -14,6 +14,7 @@ export default function PickOne({
   all = mons,
   to,
   replace = false,
+  onPick,
 }: {
   /** Shown to begin with */
   mons: Mon[];
@@ -22,6 +23,7 @@ export default function PickOne({
   to: (mon: Mon) => string;
   /** It only changes this page, and is no step on the trail */
   replace?: boolean;
+  onPick?: (mon: Mon) => void;
 }) {
   const [query, setQuery] = React.useState('');
   const found = query.trim()
@@ -45,6 +47,10 @@ export default function PickOne({
               <Way
                 to={to(mon)}
                 replace={replace}
+                onClick={() => {
+                  setQuery('');
+                  onPick?.(mon);
+                }}
                 className="flex min-h-16 items-center gap-2 row row-hover px-2 transition max-[22.5rem]:gap-1 max-[22.5rem]:pr-1"
               >
                 <PokemonSprite

@@ -3,7 +3,13 @@ import { useGameIndex } from '../data/load';
 import type { GameDesign } from '../theme/games';
 import { useSelection } from '../Utils/selection';
 import { gameLabel } from '../Utils/text';
-import { AskScreen, MoveScreen, PlaceScreen, CompareScreen } from './common';
+import {
+  AskScreen,
+  ListScreen,
+  MoveScreen,
+  PlaceScreen,
+  CompareScreen,
+} from './common';
 import { useFight } from '../Hooks/useFight';
 import { WorldProvider, useWorld, type World } from './draw';
 import { loadFamily, type Own } from './families';
@@ -18,7 +24,20 @@ function Battle({
   Drawn: Own['Battle'];
 }) {
   const { game, up } = useWorld();
-  return <Drawn fight={useFight(mon, fighters, game, up)} />;
+  const fight = useFight(mon, fighters, game, up);
+  return (
+    <>
+      {/* the consoles set it in boxes of their own, some of it twice */}
+      <p className="sr-only" aria-live="polite">
+        {fight.says.join(' ')}
+        {fight.used &&
+          fight.left > 0 &&
+          fight.left < 1 &&
+          ` ${fight.foe.name} has ${Math.ceil(100 * fight.left)}% left.`}
+      </p>
+      <Drawn fight={fight} />
+    </>
+  );
 }
 
 function Drawn({ world, ...props }: ScreenProps & { world: World }) {
@@ -26,6 +45,8 @@ function Drawn({ world, ...props }: ScreenProps & { world: World }) {
   switch (props.name) {
     case 'dex':
       return <own.Dex mons={props.mons ?? world.game.roster} />;
+    case 'list':
+      return <ListScreen {...props} />;
     case 'entry':
       return <own.Entry mon={props.mon} />;
     case 'team':

@@ -6,6 +6,8 @@ import { apiQuery, pathFromUrl, useApi, useItem } from '../api/pokeapi';
 import { useDocumentTitle } from '../Hooks/useDocumentTitle';
 import DetailBanner from '../Components/DetailBanner';
 import GameTextPanel from '../Components/GameTextPanel';
+import NotInGame from '../Components/NotInGame';
+import { hasItem, useGameIndex, usePeekMore } from '../data/load';
 import ItemImage from '../Components/ItemImage';
 import PokemonLinkGrid from '../Components/PokemonLinkGrid';
 import {
@@ -28,6 +30,8 @@ import {
   versionGroupLabel,
 } from '../Utils/text';
 import type { Item, ItemCategory, Machine } from '../types/pokeapi';
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
 
 // PokeAPI gives 0 for an item that can't be bought or sold
 const hasPrice = (value: number | null): value is number =>
@@ -141,6 +145,11 @@ export default function ItemPage() {
     effect?.effect ||
     effect?.short_effect ||
     englishFlavorText(item.flavor_text_entries).at(-1)?.flavor_text;
+  const index = useGameIndex(selected);
+  // the same machine teaches something else from game to game
+  const taught =
+    selected && index.moves.find((move) => move.tm?.toLowerCase() === name);
+  const listed = usePeekMore()?.items.find(([slug]) => slug === name);
   const category = useApi<ItemCategory>(`item-category/${item.category.name}`);
 
   return (
@@ -167,9 +176,26 @@ export default function ItemPage() {
         media={<ItemImage name={name} className="size-20 row p-2 sm:size-28" />}
       />
 
+      {selected && listed && !hasItem(index, listed[4]) && (
+        <NotInGame>
+          This is not among the items of Generation {ROMAN[index.generation]},
+          which {versionGroupLabel(selected)} belongs to.
+        </NotInGame>
+      )}
+
       <div className="pairs mb-4">
         <Panel title="What it does">
-          <Prose>{description || 'No description available.'}</Prose>
+          {taught ? (
+            <p className="t-body">
+              Teaches{' '}
+              <Link to={`/move/${taught.slug}`} className="font-bold underline">
+                {taught.name}
+              </Link>{' '}
+              in {versionGroupLabel(selected ?? '')}.
+            </p>
+          ) : (
+            <Prose>{description || 'No description available.'}</Prose>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             {item.attributes.map((attribute) => (
               <Link

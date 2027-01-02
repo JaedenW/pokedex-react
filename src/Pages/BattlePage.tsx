@@ -25,7 +25,11 @@ interface Fighter {
   moves?: string[];
 }
 
-const FighterRow = ({ mon, hit }: Fighter) => (
+const FighterRow = ({
+  mon,
+  hit,
+  waiting = false,
+}: Fighter & { waiting?: boolean }) => (
   <li>
     <Link
       to={hit ? `/move/${hit.move.slug}` : `/pokemon/${mon.slug}`}
@@ -42,6 +46,8 @@ const FighterRow = ({ mon, hit }: Fighter) => (
                 {hit.move.name}
                 {hit.fixed !== 'set' && `, ${effectLabel(hit.effect)}`}
               </>
+            ) : waiting ? (
+              'Working out its moves…'
             ) : (
               'No attack to use'
             )}
@@ -238,7 +244,11 @@ function Against({ game, foe }: { game: GameIndex; foe: Mon }) {
           />
           <ul className="grid gap-3">
             {fighters.map((fighter) => (
-              <FighterRow key={fighter.mon.form} {...fighter} />
+              <FighterRow
+                key={fighter.mon.form}
+                {...fighter}
+                waiting={!learnsets && !missing}
+              />
             ))}
           </ul>
         </section>

@@ -2,6 +2,7 @@ import type { Mon } from '../data/decode';
 import { getDisplayName } from '../Utils/text';
 import { Backdrop } from '../Components/Backdrop';
 import {
+  BackKey,
   B,
   Ball,
   Chip,
@@ -16,6 +17,7 @@ import {
   number,
   useCursor,
   useWorld,
+  Says,
 } from './draw';
 import {
   levelled,
@@ -139,9 +141,9 @@ export function Dex({ mons }: { mons: Mon[] }) {
             OK
           </K>
         )}
-        <K to="/games" x={192} y={158} w={60} h={30} c="dbt b">
+        <BackKey to="/games" x={192} y={158} w={60} h={30} c="dbt b">
           BACK
-        </K>
+        </BackKey>
       </Glass>
     </div>
   );
@@ -288,9 +290,9 @@ export function Entry({ mon }: { mon: Mon }) {
         >
           COMPARE
         </K>
-        <K to="/dex" x={168} y={156} w={80} h={28} c="dbt b">
+        <BackKey to="/dex" x={168} y={156} w={80} h={28} c="dbt b">
           BACK
-        </K>
+        </BackKey>
       </Glass>
     </div>
   );
@@ -393,7 +395,7 @@ export function Battle({ fight }: { fight: Fight }) {
         <Sprite mon={foe} x={194} y={86} />
         {me && <Sprite mon={me} view="back" x={62} y={146} />}
         <B x={0} y={22} w={118} h={34} c="hbx foe">
-          <Name x={8} y={3} w={72}>
+          <Name x={8} y={3} w={66}>
             {foe.name.toUpperCase()}
           </Name>
           <T r={14} y={3}>
@@ -406,7 +408,7 @@ export function Battle({ fight }: { fight: Fight }) {
         </B>
         {me && mine && (
           <B x={134} y={94} w={122} h={46} c="hbx">
-            <Name x={16} y={3} w={70}>
+            <Name x={16} y={3} w={66}>
               {me.name.toUpperCase()}
             </Name>
             <T r={6} y={3}>
@@ -422,11 +424,9 @@ export function Battle({ fight }: { fight: Fight }) {
           </B>
         )}
         <B x={2} y={146} w={252} h={44} c="dmsg">
-          <P x={12} y={4} w={226} lines={2}>
-            {says[0]}
-            <br />
-            {says[1]}
-          </P>
+          <B x={12} y={4} w={226}>
+            <Says lines={says} w={226} />
+          </B>
         </B>
       </Glass>
       <Glass w={W} h={H} c="dsx tchbg">
@@ -461,8 +461,8 @@ export function Battle({ fight }: { fight: Fight }) {
             SWITCH POKéMON
           </K>
         ) : (
-          <K to="/team" x={12} y={150} w={232} h={36} c="dbt b lg">
-            YOUR TEAM
+          <K to={fight.next.to} x={12} y={150} w={232} h={36} c="dbt b lg">
+            {fight.next.label.toUpperCase()}
           </K>
         )}
       </Glass>

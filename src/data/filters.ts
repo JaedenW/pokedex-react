@@ -287,7 +287,7 @@ function labelOf(key: string, value: string, game: GameIndex): string | null {
     case 'rank':
       return own(RANK_LABEL, value) ?? null;
     case 'place':
-      return `Lives at ${game.placeBySlug.get(value)?.name ?? name}`;
+      return `Found at ${game.placeBySlug.get(value)?.name ?? name}`;
     case 'all':
       return `Everything in the game`;
     case 'class':

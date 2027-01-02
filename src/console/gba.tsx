@@ -18,6 +18,7 @@ import {
   number,
   useCursor,
   useWorld,
+  Says,
 } from './draw';
 import {
   levelled,
@@ -35,12 +36,14 @@ const H = 160;
 export function Dex({ mons }: { mons: Mon[] }) {
   const { empty, game, up } = useWorld();
   const cursor = useCursor(mons, 7);
+  // as tall as a finger needs
+  const foot = useMedia('(max-width: 639px)') ? 27 : 16;
   const mon = cursor.item;
   return (
     <div className="console-duo" {...cursor.keys}>
-      <Glass w={W} h={H} c="gba edx">
+      <Glass w={W} h={144 + foot} c="gba edx">
         <B x={0} y={0} w={W} h={16} c="edt" />
-        <B x={0} y={144} w={W} h={16} c="edt" />
+        <B x={0} y={144} w={W} h={foot} c="edt" />
         <B x={8} y={20} w={56} h={58} c="eds">
           <T x={5} y={2} c="w">
             LIST
@@ -79,10 +82,10 @@ export function Dex({ mons }: { mons: Mon[] }) {
             </P>
           )}
         </B>
-        <K to="/ask" x={4} y={144} w={110} h={16} c="w">
+        <K to="/ask" x={4} y={144} w={110} h={foot} c="w foot">
           SELECT: SEARCH
         </K>
-        <K to="/games" x={166} y={144} w={72} h={16} c="w right">
+        <K to="/games" x={166} y={144} w={72} h={foot} c="w right foot">
           START: MENU
         </K>
       </Glass>
@@ -108,7 +111,7 @@ function Info({ mon }: { mon: Mon | undefined }) {
             y={0}
             w={48}
             h={16}
-            c="w mid-text"
+            c="w mid-text tap low"
           >
             INFO
           </K>
@@ -122,7 +125,7 @@ function Info({ mon }: { mon: Mon | undefined }) {
             y={0}
             w={48}
             h={16}
-            c="w mid-text"
+            c="w mid-text tap low"
           >
             AREA
           </K>
@@ -132,7 +135,7 @@ function Info({ mon }: { mon: Mon | undefined }) {
             y={0}
             w={52}
             h={16}
-            c="w mid-text"
+            c="w mid-text tap low"
           >
             MOVES
           </K>
@@ -142,7 +145,7 @@ function Info({ mon }: { mon: Mon | undefined }) {
             y={0}
             w={60}
             h={16}
-            c="w mid-text"
+            c="w mid-text tap low"
           >
             BATTLE
           </K>
@@ -410,11 +413,9 @@ export function Battle({ fight }: { fight: Fight }) {
         )}
         <B x={0} y={112} w={W} h={menu} c="etx">
           {!used && (
-            <P x={12} y={phone ? 21 : 5} w={104} lines={2} c="w">
-              {says[0]}
-              <br />
-              {says[1]}
-            </P>
+            <B x={12} y={phone ? 21 : 5} w={104} c="w">
+              <Says lines={says} w={104} />
+            </B>
           )}
         </B>
         {/* one button for both, so the keyboard stays where it is */}
@@ -430,9 +431,7 @@ export function Battle({ fight }: { fight: Fight }) {
         >
           {used ? (
             <span>
-              {says[0]}
-              <br />
-              {says[1]} ▼
+              <Says lines={[says[0], `${says[1]} ▼`]} w={204} />
             </span>
           ) : (
             <>
@@ -461,9 +460,9 @@ export function Battle({ fight }: { fight: Fight }) {
       <Glass w={W} h={112 + head + menu} c="gba">
         <B x={0} y={0} w={W} h={112 + head} c="ebg" />
         <B x={12} y={8} w={216} h={96 + head} c="ewn">
-          <T x={8} y={3 + head / 2} w={fight.swap ? 134 : 196} c="cut">
-            {up(foe.name)} {foe.types.map(up).join('/')}
-          </T>
+          <Name x={8} y={3 + head / 2} w={fight.swap ? 134 : 196}>
+            {`${up(foe.name)} ${foe.types.map(up).join('/')}`}
+          </Name>
           <B x={8} y={21 + head} w={196} h={1} c="rule" />
           {hits.map((one, i) => (
             <span key={one.move.id}>

@@ -4,13 +4,8 @@ import { useMove, useOptionalApi } from '../api/pokeapi';
 import { generationNumber } from '../Utils/games';
 import type { VersionGroup } from '../types/pokeapi';
 import { useGame } from '../Hooks/useGame';
-import { damageClassIn, moveValuesIn } from '../Utils/history';
-import {
-  englishEffect,
-  englishFlavorText,
-  englishName,
-  getDisplayName,
-} from '../Utils/text';
+import { damageClassIn, moveEffectIn, moveValuesIn } from '../Utils/history';
+import { englishName, getDisplayName } from '../Utils/text';
 import { cn } from '../Utils/cn';
 import TypeBadge from './TypeBadge';
 import { ChevronRightIcon } from './Icons';
@@ -72,10 +67,10 @@ export default function MoveRow({
   const values = moveValuesIn(move, game);
   const [open, setOpen] = React.useState(false);
   const title = englishName(move.names, name);
-  const effect = englishEffect(move.effect_entries)?.short_effect;
-  const description = effect
-    ? effectText(effect, values.effect_chance)
-    : englishFlavorText(move.flavor_text_entries).at(-1)?.flavor_text;
+  const description = effectText(
+    moveEffectIn(move, game).short ?? '',
+    values.effect_chance
+  );
 
   return (
     <li className="row">

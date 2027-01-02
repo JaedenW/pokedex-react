@@ -91,16 +91,26 @@ const pageFallback: Fallback = (error, retry) => (
 export default function ErrorBoundary({
   children,
   resetKey,
+  onReset,
   fallback = pageFallback,
 }: {
   children: ReactNode;
   resetKey: string;
+  /** Before trying again */
+  onReset?: () => void;
   fallback?: Fallback;
 }) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
-        <Boundary resetKey={resetKey} onReset={reset} fallback={fallback}>
+        <Boundary
+          resetKey={resetKey}
+          onReset={() => {
+            reset();
+            onReset?.();
+          }}
+          fallback={fallback}
+        >
           {children}
         </Boundary>
       )}
@@ -112,15 +122,18 @@ export default function ErrorBoundary({
 export function PartBoundary({
   children,
   resetKey = '',
+  onReset,
   className = '',
 }: {
   children: ReactNode;
   resetKey?: string;
+  onReset?: () => void;
   className?: string;
 }) {
   return (
     <ErrorBoundary
       resetKey={resetKey}
+      onReset={onReset}
       fallback={(_, retry) => (
         <div
           role="alert"

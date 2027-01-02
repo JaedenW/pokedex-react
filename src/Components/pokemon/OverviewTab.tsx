@@ -5,7 +5,6 @@ import { useAbility } from '../../api/pokeapi';
 import { Loading, Panel } from '../ui';
 import ItemImage from '../ItemImage';
 import {
-  englishEffect,
   englishFlavorText,
   formatDexNumber,
   formatGeneration,
@@ -18,6 +17,7 @@ import { useGame } from '../../Hooks/useGame';
 import { useVersionChoice } from '../../Hooks/useVersionChoice';
 import {
   abilitiesInGeneration,
+  abilityEffectIn,
   hasAbilities,
   statsInGeneration,
 } from '../../Utils/history';
@@ -97,7 +97,13 @@ function Fact({
   );
 }
 
-function Facts({ species, pokemon }: TabProps) {
+function Facts({
+  species,
+  pokemon,
+  generation,
+}: TabProps & { generation: number | null }) {
+  // genders, Eggs and friendship all came with the second generation
+  const bred = generation !== 1;
   const gender = genderRatio(species.gender_rate);
   const heightM = pokemon.height / 10;
   const totalInches = Math.round(heightM * 39.3701);
@@ -124,50 +130,58 @@ function Facts({ species, pokemon }: TabProps) {
           </>
         )}
       </Fact>
-      <Fact label="Gender">
-        {gender ? (
-          <span>
-            <span className="text-[color-mix(in_srgb,#3a6be0_60%,var(--ink))]">
-              ♂ {gender.male}%
-            </span>{' '}
-            <span className="text-[color-mix(in_srgb,#e0305f_60%,var(--ink))]">
-              ♀ {gender.female}%
+      {bred && (
+        <Fact label="Gender">
+          {gender ? (
+            <span>
+              <span className="text-[color-mix(in_srgb,#3a6be0_60%,var(--ink))]">
+                ♂ {gender.male}%
+              </span>{' '}
+              <span className="text-[color-mix(in_srgb,#e0305f_60%,var(--ink))]">
+                ♀ {gender.female}%
+              </span>
             </span>
-          </span>
-        ) : (
-          'Genderless'
-        )}
-      </Fact>
+          ) : (
+            'Genderless'
+          )}
+        </Fact>
+      )}
       <Fact label="Catch rate">
         {species.capture_rate}{' '}
         <span className={note}>
           (~{catchChance(species.capture_rate).toFixed(1)}%)
         </span>
       </Fact>
-      <Fact label="Base friendship">{species.base_happiness ?? '—'}</Fact>
+      {bred && (
+        <Fact label="Base friendship">{species.base_happiness ?? '—'}</Fact>
+      )}
       <Fact label="Base EXP">{pokemon.base_experience ?? '—'}</Fact>
       <Fact label="Growth rate">
         <GuideLink to={`growth-rate/${species.growth_rate.name}`}>
           {getDisplayName(species.growth_rate.name)}
         </GuideLink>
       </Fact>
-      <Fact label="Egg groups">
-        {species.egg_groups.length
-          ? species.egg_groups.map((group, index) => (
-              <span key={group.name}>
-                {index > 0 && ', '}
-                <GuideLink to={`egg-group/${group.name}`}>
-                  {getDisplayName(group.name)}
-                </GuideLink>
-              </span>
-            ))
-          : '—'}
-      </Fact>
-      <Fact label="Hatch steps">
-        {species.hatch_counter !== null && hatches(species)
-          ? hatchSteps(species.hatch_counter).toLocaleString()
-          : '—'}
-      </Fact>
+      {bred && (
+        <Fact label="Egg groups">
+          {species.egg_groups.length
+            ? species.egg_groups.map((group, index) => (
+                <span key={group.name}>
+                  {index > 0 && ', '}
+                  <GuideLink to={`egg-group/${group.name}`}>
+                    {getDisplayName(group.name)}
+                  </GuideLink>
+                </span>
+              ))
+            : '—'}
+        </Fact>
+      )}
+      {bred && (
+        <Fact label="Hatch steps">
+          {species.hatch_counter !== null && hatches(species)
+            ? hatchSteps(species.hatch_counter).toLocaleString()
+            : '—'}
+        </Fact>
+      )}
       <Fact label="Habitat">
         {species.habitat ? (
           <GuideLink to={`pokemon-habitat/${species.habitat.name}`}>
@@ -209,9 +223,8 @@ function Facts({ species, pokemon }: TabProps) {
 
 function AbilityRow({ name, hidden }: { name: string; hidden: boolean }) {
   const ability = useAbility(name);
-  const text =
-    englishEffect(ability.effect_entries)?.short_effect ||
-    englishFlavorText(ability.flavor_text_entries).at(-1)?.flavor_text;
+  const { game } = useGame();
+  const text = abilityEffectIn(ability, game).short;
 
   return (
     <li className="row p-3.5">
@@ -347,7 +360,7 @@ export default function OverviewTab({ species, pokemon }: TabProps) {
       </div>
       <div className="space-y-4">
         <Panel title="Details">
-          <Facts species={species} pokemon={pokemon} />
+          <Facts species={species} pokemon={pokemon} generation={generation} />
         </Panel>
         <Panel title="Abilities">
           {abilities.length ? (

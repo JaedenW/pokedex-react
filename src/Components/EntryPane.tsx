@@ -1,6 +1,8 @@
 import React, { type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import type { GameIndex, GameMove, Mon } from '../data/decode';
+import { usePokemon } from '../api/pokeapi';
+import { asForm } from '../data/team';
 import { useGameIndex, useLearnsets } from '../data/load';
 import type { Pokemon } from '../types/pokeapi';
 import { cn } from '../Utils/cn';
@@ -93,18 +95,55 @@ export function LevelMoves({
   );
 }
 
-function Pane({ name, to }: { name: string; to: string }) {
+interface PaneProps {
+  name: string;
+  to: string;
+  /** The form its page was showing, when that was chosen */
+  form: string | null;
+}
+
+function Pane({ name, to, form }: PaneProps) {
   const { game: selected } = useSelection();
   const game = useGameIndex(selected);
   const mon = game.monBySlug.get(name);
-  return mon ? <PaneOf game={game} mon={mon} to={to} /> : null;
+  if (!mon) return null;
+  return form?.startsWith(`${name}-`) ? (
+    <PaneOfForm game={game} mon={mon} to={to} name={form} />
+  ) : (
+    <PaneOf game={game} mon={mon} to={to} />
+  );
 }
 
-function PaneOf({ game, mon, to }: { game: GameIndex; mon: Mon; to: string }) {
+function PaneOfForm({
+  name,
+  ...props
+}: {
+  game: GameIndex;
+  mon: Mon;
+  to: string;
+  name: string;
+}) {
+  const form = usePokemon(name);
+  return (
+    <PaneOf {...props} mon={asForm(props.game, props.mon, form)} form={form} />
+  );
+}
+
+function PaneOf({
+  game,
+  mon,
+  to,
+  form,
+}: {
+  game: GameIndex;
+  mon: Mon;
+  to: string;
+  form?: Pokemon;
+}) {
   const { game: selected } = useSelection();
   const { learnsets } = useLearnsets(selected);
   const { pathname } = useLocation();
-  const rows = useLevelMoves(mon) ?? [];
+  const rows = useLevelMoves(mon, form) ?? [];
   // the move being read, when it is learnt in some other way
   const open = /^\/move\/([^/]+)/.exec(pathname)?.[1];
   const current = open ? game.moveBySlug.get(open) : undefined;
@@ -162,7 +201,7 @@ export default function EntryPane({
       className={cn(shown && 'mx-auto flex max-w-[100rem] items-start xl:pl-6')}
     >
       {shown && (
-        <ErrorBoundary resetKey={shown.name} fallback={() => null}>
+        <ErrorBoundary resetKey={shown.to} fallback={() => null}>
           <React.Suspense fallback={null}>
             <Pane {...shown} />
           </React.Suspense>
